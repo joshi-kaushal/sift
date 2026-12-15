@@ -24,9 +24,9 @@ function statesKeys() {
   return Object.keys(states) as (keyof typeof states)[]
 }
 
-export function createDevice(key: string, transport: typeof fetch = fetch): Device {
+export function gateway(key: string, transport: typeof fetch) {
   if (!key) throw Error('Missing gateway credentials')
-  async function call(path: string, body?: object, image = false) {
+  return async function call(path: string, body?: object, image = false) {
     const response = await transport('http://sift-gateway:3000/api/' + path, {
       method: body ? 'POST' : 'GET',
       headers: {
@@ -41,6 +41,10 @@ export function createDevice(key: string, transport: typeof fetch = fetch): Devi
     if (!response.ok) throw Error('Gateway request failed')
     return response
   }
+}
+
+export function createDevice(key: string, transport: typeof fetch = fetch): Device {
+  const call = gateway(key, transport)
   async function status(): Promise<LinkState> {
     const result = await call('sessions?all=true')
     const [session] = sessions.parse(await result.json())

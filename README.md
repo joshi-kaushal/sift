@@ -10,7 +10,7 @@ The official app stays on your phone. Sift will use an unofficial linked device 
 
 The Phase 1 mock inbox runs locally with fictional conversations. It has no WhatsApp connection or owner authentication. Keep it on loopback and use fictional messages only. All browsers of one server share the same in-memory data. Restarting the API resets it. Reloading clears drafts.
 
-Phase 2 adds a separate [local pairing preview](#local-pairing-preview). It can manage a secondary account's connection. The live inbox, read receipts and sending are still pending.
+Phase 2 adds a separate [local pairing preview](#local-pairing-preview) with a read-only Personal inbox for one spare account. Sending, read receipts and automatic inbox updates remain disabled.
 
 ## Run locally
 
@@ -57,6 +57,12 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
 4. Wait for **Spare account connected** and verify the device on the phone. Signing out leaves the phone link active. To revoke it, use **Unlink device** and verify removal on the phone. Revoke on the phone directly if needed.
 
 Stop both services with `docker compose --env-file .local/pairing/link.env -f compose.link.yaml stop`. Stopping preserves volumes and the device link. Keep the preview on loopback.
+
+### Browse the spare account
+
+After signing in, choose **Open personal chats**. The list shows personal conversations from a page of up to 30 recent gateway chats. Use **Load more chats** to go further, even if a page has only groups. Search covers loaded chats. Select a person to fetch history. Older messages load as you scroll up. Names can be missing, and attachment previews show labels and available captions only.
+
+Use **Refresh** to fetch a new snapshot. The preview sends no messages or read requests. Switching away from the tab closes the inbox view. Use the back arrow beside Personal to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
 
 ## Project guides
 

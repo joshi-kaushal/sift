@@ -26,7 +26,17 @@ export function filterChats(chats: Chat[], filter: Filter, query: string) {
       c.name.toLowerCase().includes(query.trim().toLowerCase()),
   )
 }
-function ChatRow({ chat, active, open }: { chat: Chat; active: boolean; open: () => void }) {
+export function ChatRow({
+  chat,
+  active,
+  open,
+  readOnly = false,
+}: {
+  chat: Chat
+  active: boolean
+  open: () => void
+  readOnly?: boolean
+}) {
   const { last, unread } = chat
   return (
     <button className="chat-row" aria-current={active ? 'true' : undefined} onClick={open}>
@@ -41,11 +51,11 @@ function ChatRow({ chat, active, open }: { chat: Chat; active: boolean; open: ()
           )}
         </span>
         <span className="preview">
-          {last?.from === 'me' && <CheckCheck size={16} />}
+          {last?.from === 'me' && (readOnly ? 'You · ' : <CheckCheck size={16} />)}
           {last?.type === 'attachment' && <Image size={15} />}
           <span className="truncate">
             {last?.sender && last.sender + ': '}
-            {last?.text ?? 'No messages yet'}
+            {last?.text ?? (readOnly ? 'Preview unavailable' : 'No messages yet')}
           </span>
           {!!unread && (
             <span className="count" aria-label={unread + ' unread'}>

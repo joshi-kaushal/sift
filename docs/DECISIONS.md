@@ -59,3 +59,7 @@ After a disk-full failure the cached Bookworm image contained an empty Node exec
 On 2026-12-15 the owner approved pairing a spare account locally. Use a separate Compose project, owner credential, linked-device volume and loopback port. Keep the fictional inbox independent. Launching the stack makes no request to create a WhatsApp session. The owner explicitly starts pairing and scans the code. Restrict this step to sign-in, connection status, pairing, sign-out and unlink. Review live chat access separately.
 
 Compose defaults to the pinned GOWS release. A damaged local Docker cache required an isolated builder to copy the filesystem from that digest into a fresh local image. The ignored environment file selects this machine's local image through `SIFT_WAHA_IMAGE`. Its image digest differs from upstream. Keep the upstream pin for clean installs and treat overrides as privileged configuration.
+
+## D13 · Start with opt-in personal snapshots
+
+After the owner confirmed pairing, enable read-only browsing in the authenticated preview. Require a deliberate action to show previews and another to load a thread. Close the inbox on tab hide or a lost session. Reuse the mock layout with initials, manual refresh and no delivery assertions. Keep group browsing, automatic updates, read receipts, media downloads and sends gated separately.

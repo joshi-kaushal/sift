@@ -1,6 +1,12 @@
 # Proposed architecture
 
-The mock build implements the web client, Express REST API, shared schemas and an in-memory adapter. The gateway, owner sessions, WebSockets and live synchronization below are planned. The [decision log](DECISIONS.md) records the reasoning and the [Phase 0 report](PHASE-0.md) identifies evidence gaps.
+The default build uses an in-memory adapter. The separate linked preview uses authenticated REST and WAHA for device management and personal snapshots. WebSockets and webhooks are planned. The [decision log](DECISIONS.md) records the reasoning and the [Phase 0 report](PHASE-0.md) identifies evidence gaps.
+
+## Implemented personal snapshots
+
+The owner opens the inbox explicitly. The app fetches `GET /api/link/personal?offset=0` and posts the selected ID and optional cursor to `/api/link/history` to keep identifiers out of URLs. Both require an active owner session and connected device. The adapter uses only GET requests to WAHA for these reads. It requests merged identifiers, disables history media downloads and returns an allowlist of fields. No second archive is created.
+
+Each page covers up to 30 raw records. The history cursor combines an inclusive timestamp with the number of raw records already consumed at that second. Merge by message ID and preserve the scroll position. This assumes stable gateway ordering within the second. Concurrent changes can still shift offsets. Manual refresh resets paging. Do not treat this snapshot as an event stream.
 
 ## Runtime and ownership
 

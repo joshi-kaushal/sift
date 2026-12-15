@@ -13,6 +13,19 @@ const colors = [
   ['#f4bcb0', '#ffc494', '#733b2d', '#ac4841'],
 ]
 export function Avatar({ chat }: { chat: Chat }) {
+  if (chat.avatar === null)
+    return (
+      <span className="avatar group-icon font-semibold" aria-hidden="true">
+        {chat.name.startsWith('+')
+          ? chat.name.slice(-2)
+          : chat.name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((word) => Array.from(word)[0])
+              .join('')
+              .toUpperCase()}
+      </span>
+    )
   if (chat.kind === 'group')
     return <span className="avatar group-icon">{chat.avatar === 9 ? <Coffee /> : <Palette />}</span>
   const i = chat.avatar % colors.length

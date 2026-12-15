@@ -23,7 +23,11 @@ const base = z.object({
   sender: z.string().optional(),
 })
 export const messageSchema = z.discriminatedUnion('type', [
-  base.extend({ type: z.literal('text'), text: textSchema, operationId: z.uuid().optional() }),
+  base.extend({
+    type: z.literal('text'),
+    text: z.string().min(1),
+    operationId: z.uuid().optional(),
+  }),
   base.extend({
     type: z.literal('attachment'),
     text: z.string(),
@@ -35,12 +39,24 @@ export const chatSchema = z.object({
   id,
   name: z.string().min(1),
   kind: z.enum(['personal', 'group']),
-  avatar: z.number().int().nonnegative(),
+  avatar: z.number().int().nonnegative().nullable(),
   unread: z.number().int().nonnegative().optional(),
   last: messageSchema.nullable(),
 })
 export type Chat = z.infer<typeof chatSchema>
 export const chatsSchema = chatSchema.array()
+export const personalId = z.string().regex(/^[0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net)$/)
+export const overviewSchema = z.object({
+  chats: chatsSchema,
+  next: z.number().int().nonnegative().nullable(),
+})
+export const personalQuery = z.strictObject({
+  chatId: personalId,
+  before: z
+    .string()
+    .regex(/^\d{1,10}:\d{1,7}$/)
+    .optional(),
+})
 export const querySchema = z.strictObject({
   before: id.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(12),

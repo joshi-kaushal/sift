@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 15 December 2026** — The [mock inbox](README.md#run-locally) runs locally and in Docker. The separate [pairing preview](README.md#local-pairing-preview) is ready for the owner to link a spare account. Real chats and sends remain disabled.
+**Current checkpoint · 15 December 2026** — The owner paired a spare account. The separate [Personal preview](README.md#browse-the-spare-account) supports read-only browsing. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -8,7 +8,8 @@
 - [x] Compare engines, verify the release and image digest, review licensing, storage, history, events and media. See [Phase 0](docs/PHASE-0.md).
 - [x] Verify offline startup, version, authorization, empty session list and installed schema. Record [route differences](docs/PHASE-0.md#installed-contract--2026-12-15).
 - [x] Test WAHA session state, creation, QR responses and logout with synthetic gateway responses.
-- [ ] Add synthetic contract tests for chat, message and event schemas before enabling the live inbox.
+- [x] Add synthetic tests for personal chat and history snapshots.
+- [ ] Test event schemas, ordering and gaps before enabling automatic synchronization.
 - [ ] Resolve any mismatch before implementing the affected live adapter method. Mock work can proceed independently.
 
 ## 1 · Mock foundation
@@ -63,8 +64,12 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Implement owner setup, rate-limited login, sign-out, device status, explicit pairing, QR display and confirmed unlink.
 - [x] Verify type checking, lint, formatting, build, 14 Vitest checks and seven mock Playwright tests. Exercise the setup, QR, connected and signed-out screens in Chrome with a simulated device.
 - [x] Start both Docker services. Verify the setup page at 390 and 1366 pixels, writable owner storage, unauthorized status denial and an empty gateway session list.
-- [ ] Owner scans privately from the spare number. Check the phone and Sift agree. Verify session recovery after restart, sign-out and revocation with the test account.
+- [x] Owner paired the spare account privately and reported a connected screen. The gateway independently confirmed the working session.
+- [ ] Check phone-side device listing, gateway restart recovery, sign-out and revocation separately.
 
 ### 2B · Personal inbox
 
-Validate chat and history payloads, event continuity and reconnect behavior before connecting the Personal list. Start with read-only browsing. Keep automatic reads and sending disabled until the relevant [secondary-account checks](docs/PHASE-0.md#secondary-account-checks) pass.
+- [x] Validate personal chat summaries and history, add opt-in read-only browsing and manual refresh. Exclude groups, Status, broadcasts and Channels.
+- [x] Pass 17 Vitest checks and nine Playwright tests including synthetic desktop and mobile browsing. Verify the deployed adapter against an approved spare account and signed-out denial in Chrome. See [linked observations](docs/PHASE-0.md#secondary-account-checks).
+- [ ] Compare the preview against the phone, including missing names, mixed identifiers and same-second history boundaries. Check edits and deletions while paging.
+- [ ] Verify event continuity and reconnect behavior before automatic updates. Keep automatic reads and sending disabled until the relevant [secondary-account checks](docs/PHASE-0.md#secondary-account-checks) pass.

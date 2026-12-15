@@ -1,8 +1,8 @@
 import express from 'express'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
-import { loginSchema } from '@sift/shared'
-import type { Device } from '@sift/whatsapp-adapter'
+import { loginSchema, personalQuery } from '@sift/shared'
+import type { Device, Inbox } from '@sift/whatsapp-adapter'
 
 const origin = 'http://localhost:3120'
 const cookie = 'sift_test_session'
@@ -57,6 +57,7 @@ export function createLinkApp(
   device: Device,
   owner: ReturnType<typeof fileOwner>,
   clock = Date.now,
+  inbox?: Inbox,
 ) {
   const app = express()
   app.disable('x-powered-by')
@@ -148,6 +149,37 @@ export function createLinkApp(
   routes.get('/session', async (_req, res) => {
     res.json({ state: await device.status() })
   })
+  if (inbox) {
+    const respond = async (res: express.Response, load: () => Promise<unknown>) => {
+      if ((await device.status()) !== 'connected') {
+        res.sendStatus(409)
+        return
+      }
+      const result = await load()
+      if ((signedIn.get(res.locals.id) ?? 0) <= clock()) {
+        res.sendStatus(401)
+        return
+      }
+      res.json(result)
+    }
+    routes.get('/personal', async (req, res) => {
+      const offset = req.query.offset ?? '0'
+      if (typeof offset !== 'string' || !/^\d{1,7}$/.test(offset)) {
+        res.sendStatus(400)
+        return
+      }
+      await respond(res, () => inbox.overview(Number(offset)))
+    })
+    // Keep chat identifiers out of browser URLs and access logs.
+    routes.post('/history', async (req, res) => {
+      const parsed = personalQuery.safeParse(req.body)
+      if (!parsed.success) {
+        res.sendStatus(400)
+        return
+      }
+      await respond(res, () => inbox.history(parsed.data))
+    })
+  }
   routes.post('/start', async (req, res) => {
     if (req.body?.spareAccount !== true) {
       res.sendStatus(400)

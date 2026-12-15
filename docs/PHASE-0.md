@@ -1,6 +1,6 @@
 # Phase 0 · Gateway feasibility
 
-**Reviewed 2026-12-15.** The pinned GOWS image passed offline startup, authentication and schema inspection in a clean builder. Linked-device behavior remains unverified.
+**Reviewed 2026-12-15.** The pinned GOWS image passed offline startup, authentication and schema inspection in a clean builder. A spare device subsequently passed initial connection and read-only snapshot checks.
 
 ## Environment
 
@@ -88,6 +88,8 @@ These mappings come from the installed OpenAPI schema. Only the server version, 
 4. Check logs for secret exposure. Stop before creating a linked session or requesting a QR. Document any gaps and resolve them before relying on the relevant behavior.
 
 ## Secondary-account checks
+
+**2026-12-15 · GOWS 2026.11.1, local filesystem copy of the pinned release.** The owner observed a successful scan. The adapter confirmed the connection before and after replacing the Sift app container. The gateway stayed running. The overview returned personal rows with names sometimes absent. The history endpoint accepted descending timestamp order, an inclusive timestamp filter and offset with media downloads disabled. A sample yielded ordered history and a second page with an advancing cursor and no repeated IDs. Only test outcomes and field types were inspected. No real send, read update, media download or gateway restart was tested. Matching the phone and proving stability during concurrent changes remain open.
 
 Only with explicit approval and a secondary test account. Record version, case, expected result, observed result and pass or failure. Keep payloads and real identifiers out of evidence.
 

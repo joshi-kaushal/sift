@@ -1,0 +1,106 @@
+import { z } from 'zod'
+import {
+  mergeMessages,
+  overviewSchema,
+  pageSchema,
+  personalId,
+  personalQuery,
+  type Message,
+} from '@sift/shared'
+import { gateway } from './device.js'
+
+const summary = z.object({ id: z.string(), name: z.string().nullish(), lastMessage: z.unknown() })
+const entry = z.object({
+  id: z.string().min(1).max(256),
+  timestamp: z.number().int().min(0).max(9999999999),
+  fromMe: z.boolean(),
+  from: z.string().nullish(),
+  to: z.string().nullish(),
+  body: z.string().nullish(),
+  isGroupStatus: z.boolean().nullish(),
+  hasMedia: z.boolean(),
+  media: z.object({ mimetype: z.string().nullish() }).nullish(),
+})
+type Entry = z.infer<typeof entry>
+function normalize(item: Entry, chatId: string): Message | null {
+  const peer = item.fromMe ? item.to : item.from
+  if (item.isGroupStatus || (peer && !personalId.safeParse(peer).success)) return null
+  const base = {
+    id: item.id,
+    chatId,
+    at: item.timestamp * 1000,
+    from: item.fromMe ? ('me' as const) : ('them' as const),
+  }
+  const body = item.body?.trim()
+  if (item.hasMedia) {
+    const kind = item.media?.mimetype?.split('/')[0]
+    const label =
+      kind === 'image'
+        ? 'Photo'
+        : kind === 'video'
+          ? 'Video'
+          : kind === 'audio'
+            ? 'Audio'
+            : kind === 'application'
+              ? 'Document'
+              : 'Attachment'
+    return { ...base, type: 'attachment', text: body ? label + ' · ' + body : label }
+  }
+  return { ...base, type: 'text', text: body || 'Unsupported message' }
+}
+
+export type Inbox = ReturnType<typeof createInbox>
+export function createInbox(key: string, transport: typeof fetch = fetch) {
+  const call = gateway(key, transport)
+  async function get(path: string) {
+    const response = await call('default/chats/' + path)
+    return response.json() as Promise<unknown>
+  }
+  return {
+    async overview(offset: number) {
+      const limit = 30
+      const rows = z
+        .array(summary)
+        .parse(await get('overview?limit=' + limit + '&merge=true&offset=' + offset))
+      const chats = rows.flatMap(({ id, name, lastMessage }) => {
+        if (!personalId.safeParse(id).success) return []
+        const parsed = entry.safeParse(lastMessage)
+        const last = parsed.success ? normalize(parsed.data, id) : null
+        const fallback = id.endsWith('@lid')
+          ? 'Contact · ' + id.split('@')[0].slice(-4)
+          : '+' + id.split('@')[0]
+        return [{ id, kind: 'personal', name: name?.trim() || fallback, avatar: null, last }]
+      })
+      return overviewSchema.parse({ chats, next: rows.length === limit ? offset + limit : null })
+    },
+    async history(input: z.infer<typeof personalQuery>) {
+      const { chatId, before } = personalQuery.parse(input)
+      const limit = 30
+      const [until, skipped] = before?.split(':').map(Number) ?? []
+      const filter = before ? '&filter.timestamp.lte=' + until + '&offset=' + skipped : ''
+      const rows = z
+        .array(entry)
+        .parse(
+          await get(
+            encodeURIComponent(chatId) +
+              '/messages?limit=' +
+              limit +
+              '&downloadMedia=false&merge=true&sortBy=timestamp&sortOrder=desc' +
+              filter,
+          ),
+        )
+      const oldest = rows.at(-1)?.timestamp
+      // Count raw rows at the inclusive boundary, including filtered records.
+      const count =
+        rows.filter((row) => row.timestamp === oldest).length +
+        (oldest === until ? (skipped ?? 0) : 0)
+      const next = rows.length === limit ? oldest + ':' + count : null
+      const messages = rows.map((row) => normalize(row, chatId)).filter((row) => row !== null)
+      return pageSchema.parse({
+        messages: mergeMessages([], messages),
+        next,
+        earlierUnavailable: next === null,
+      })
+    },
+  }
+}

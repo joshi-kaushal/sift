@@ -27,24 +27,26 @@ type Props = {
   chat: Chat
   online: boolean
   back: () => void
-  draft: string
-  setDraft: (text: string) => void
-  pending?: Pending
-  setPending: (item?: Pending) => void
-  sent: (msg: Message) => void
-  onRead: (chat: Chat) => void
-}
-export function Thread({
-  chat,
-  online,
-  back,
-  draft,
-  setDraft,
-  pending,
-  setPending,
-  sent,
-  onRead,
-}: Props) {
+} & (
+  | {
+      history: typeof api.history
+      refresh: () => void
+    }
+  | {
+      history?: never
+      draft: string
+      setDraft: (text: string) => void
+      pending?: Pending
+      setPending: (item?: Pending) => void
+      sent: (msg: Message) => void
+      onRead: (chat: Chat) => void
+    }
+)
+export function Thread(props: Props) {
+  const { chat, online, back } = props
+  const historyLoader = props.history ?? api.history
+  const compose = props.history ? undefined : props
+  const { draft = '', pending, onRead } = compose ?? {}
   const [page, setPage] = useState<Page>()
   const [failure, fail] = useState(false)
   const [busy, setBusy] = useState(true)
@@ -65,8 +67,7 @@ export function Thread({
     let stale = false
     fail(false)
     setBusy(true)
-    api
-      .history(id)
+    historyLoader(id)
       .then((data) => {
         if (stale) return
         bottom.current = true
@@ -81,16 +82,16 @@ export function Thread({
     return () => {
       stale = true
     }
-  }, [id, attempt])
+  }, [id, attempt, historyLoader])
 
   useEffect(() => {
-    if (latest?.from === 'me')
+    if (!props.history && latest?.from === 'me')
       setPage((p) => {
         if (!p || p.messages.some((m) => m.id === latest.id)) return p
         bottom.current = true
         return { ...p, messages: mergeMessages(p.messages, [latest]) }
       })
-  }, [latest])
+  }, [latest, props.history])
   useLayoutEffect(() => {
     const el = log.current
     if (!el || !page) return
@@ -112,7 +113,17 @@ export function Thread({
 
   useEffect(() => {
     const el = log.current
-    if (!el || !page || !online || search !== undefined || !chat.unread || showArt || resend) return
+    if (
+      !onRead ||
+      !el ||
+      !page ||
+      !online ||
+      search !== undefined ||
+      !chat.unread ||
+      showArt ||
+      resend
+    )
+      return
     const messages = page.messages
     const nodes = el.querySelectorAll<HTMLElement>('[data-bubble]')
     const seen = new Set<string>()
@@ -141,7 +152,7 @@ export function Thread({
       api
         .read(id, ids)
         .then((result) => {
-          if (!stopped) onRead(result)
+          if (!stopped) onRead?.(result)
         })
         .catch(() => {
           /* Keep the count until a confirmed read. */
@@ -167,7 +178,7 @@ export function Thread({
     setBusy(true)
     fail(false)
     try {
-      const chunk = await api.history(id, page.next)
+      const chunk = await historyLoader(id, page.next)
       if (first && top !== undefined) {
         anchor.current = { node: first, top: top + initialScroll - (log.current?.scrollTop ?? 0) }
       }
@@ -179,6 +190,8 @@ export function Thread({
     }
   }
   async function send(text: string, again = false) {
+    if (!compose) return
+    const { setDraft, setPending, sent } = compose
     if (!text.trim() || !online || !page || (!again && pending)) return
     const request = { chatId: id, text: text.trim(), operationId: crypto.randomUUID() }
     if (!again) setDraft('')
@@ -234,7 +247,7 @@ export function Thread({
       )}
       {!online && (
         <p className="notice" role="status">
-          Offline · You can still draft a message
+          {compose ? 'Offline · You can still draft a message' : 'Offline'}
         </p>
       )}
       <div
@@ -268,7 +281,13 @@ export function Thread({
               page.earlierUnavailable && <p className="notice">Earlier history is unavailable</p>
             ))}
           {results?.length === 0 && (
-            <p className="notice">{search ? 'No matching messages' : 'No messages yet'}</p>
+            <p className="notice">
+              {search
+                ? 'No matching messages'
+                : compose
+                  ? 'No messages yet'
+                  : 'No messages available in this history'}
+            </p>
           )}
           {results?.map((message, index) => {
             const date = dayLabel(message.at)
@@ -312,7 +331,9 @@ export function Thread({
                   )}
                   <time>
                     {time(message.at)}
-                    {message.from === 'me' && <CheckCheck size={16} aria-label="Sent in mock" />}
+                    {compose && message.from === 'me' && (
+                      <CheckCheck size={16} aria-label="Sent in mock" />
+                    )}
                   </time>
                 </div>
               </div>
@@ -333,7 +354,7 @@ export function Thread({
                       <button disabled={!online} onClick={() => confirm(true)}>
                         Resend
                       </button>
-                      <button onClick={() => setPending()}>Dismiss</button>
+                      <button onClick={() => compose?.setPending()}>Dismiss</button>
                     </>
                   )}
                 </div>
@@ -342,61 +363,74 @@ export function Thread({
           )}
         </div>
       </div>
-      <div className="composer-area">
-        {emoji && (
-          <div className="emojis">
-            {['😀', '😂', '🥹', '😍', '❤️', '👍', '🙌', '✨', '🔥', '🌞', '👋', '🎉'].map(
-              (value) => (
-                <button
-                  key={value}
-                  onClick={() => {
-                    if (draft.length + value.length <= 4096) setDraft(draft + value)
-                    pickEmoji(false)
-                    composer.current?.focus()
-                  }}
-                >
-                  {value}
-                </button>
-              ),
-            )}
+      {compose ? (
+        <div className="composer-area">
+          {emoji && (
+            <div className="emojis">
+              {['😀', '😂', '🥹', '😍', '❤️', '👍', '🙌', '✨', '🔥', '🌞', '👋', '🎉'].map(
+                (value) => (
+                  <button
+                    key={value}
+                    onClick={() => {
+                      if (draft.length + value.length <= 4096) compose.setDraft(draft + value)
+                      pickEmoji(false)
+                      composer.current?.focus()
+                    }}
+                  >
+                    {value}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+          <div className="composer">
+            <Button aria-label="Emoji" aria-expanded={emoji} onClick={() => pickEmoji(!emoji)}>
+              <Smile size={23} />
+            </Button>
+            <textarea
+              rows={1}
+              maxLength={4096}
+              aria-label="Message"
+              placeholder="Write a message…"
+              ref={composer}
+              value={draft}
+              onChange={(e) => compose.setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  !matchMedia('(pointer: coarse)').matches
+                ) {
+                  e.preventDefault()
+                  void send(draft)
+                }
+                if (e.key === 'Escape') pickEmoji(false)
+              }}
+            />
+            <Button
+              className="send"
+              aria-label="Send message"
+              variant="default"
+              disabled={!online || !draft.trim() || !!pending || !page}
+              onClick={() => void send(draft)}
+            >
+              <ArrowUp size={23} strokeWidth={2.3} />
+            </Button>
           </div>
-        )}
-        <div className="composer">
-          <Button aria-label="Emoji" aria-expanded={emoji} onClick={() => pickEmoji(!emoji)}>
-            <Smile size={23} />
-          </Button>
-          <textarea
-            rows={1}
-            maxLength={4096}
-            aria-label="Message"
-            placeholder="Write a message…"
-            ref={composer}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (
-                e.key === 'Enter' &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                !matchMedia('(pointer: coarse)').matches
-              ) {
-                e.preventDefault()
-                void send(draft)
-              }
-              if (e.key === 'Escape') pickEmoji(false)
-            }}
-          />
-          <Button
-            className="send"
-            aria-label="Send message"
-            variant="default"
-            disabled={!online || !draft.trim() || !!pending || !page}
-            onClick={() => void send(draft)}
-          >
-            <ArrowUp size={23} strokeWidth={2.3} />
-          </Button>
         </div>
-      </div>
+      ) : (
+        <div className="foot">
+          Read only · No read receipts{' '}
+          <button
+            className="ml-auto font-semibold"
+            disabled={!online || busy}
+            onClick={props.history ? props.refresh : undefined}
+          >
+            Refresh
+          </button>
+        </div>
+      )}
       {showArt && (
         <Modal title={showArt.title} onClose={() => preview(undefined)}>
           <img src={showArt.src} alt={showArt.alt} />

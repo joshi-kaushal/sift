@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import express from 'express'
-import { createDevice, mockAdapter } from '@sift/whatsapp-adapter'
+import { createDevice, createInbox, mockAdapter } from '@sift/whatsapp-adapter'
 import { readFileSync } from 'node:fs'
 import { createApp } from './app.js'
 import { createLinkApp, fileOwner } from './link.js'
@@ -10,6 +10,8 @@ const app = pairing
   ? createLinkApp(
       createDevice(process.env.SIFT_GATEWAY_KEY ?? ''),
       fileOwner('/sift/state/owner', process.env.SIFT_SETUP_DIGEST ?? ''),
+      Date.now,
+      createInbox(process.env.SIFT_GATEWAY_KEY ?? ''),
     )
   : createApp(mockAdapter())
 const port = Number(process.env.PORT ?? 3100)

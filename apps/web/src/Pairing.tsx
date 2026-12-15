@@ -12,17 +12,8 @@ import { linkSchema, ownerSchema, type LinkState } from '@sift/shared'
 import { Modal } from './ui'
 import './pairing.css'
 
-async function request(path: string, data?: object) {
-  const response = await fetch('/api/link/' + path, {
-    method: data ? 'POST' : 'GET',
-    headers: { 'X-Sift': 'pairing', ...(data ? { 'Content-Type': 'application/json' } : {}) },
-    cache: 'no-store',
-    body: data ? JSON.stringify(data) : undefined,
-    signal: AbortSignal.timeout(15000),
-  })
-  if (!response.ok) throw response.status
-  return response
-}
+import { linkRequest as request } from './linkRequest'
+import { Personal } from './Personal'
 type Owner = { setup: boolean; signedIn: boolean }
 
 export function Pairing() {
@@ -33,6 +24,7 @@ export function Pairing() {
   const [warning, warn] = useState('')
   const [busy, working] = useState(false)
   const [confirm, confirmUnlink] = useState(false)
+  const [browsing, browse] = useState(false)
   const [attempt, retry] = useState(0)
   const signedIn = owner?.signedIn
   useEffect(() => {
@@ -61,6 +53,7 @@ export function Pairing() {
         const result = linkSchema.parse(await (await request('session')).json())
         if (stopped) return
         update(result.state)
+        if (result.state !== 'connected') browse(false)
         if (result.state !== 'scan') {
           clearQR()
           if (result.state === 'connected') show(false)
@@ -75,6 +68,7 @@ export function Pairing() {
       } catch (error) {
         if (stopped) return
         clearQR()
+        browse(false)
         if (error === 401) {
           account(undefined)
           show(false)
@@ -90,6 +84,7 @@ export function Pairing() {
       if (document.hidden) {
         clearQR()
         show(false)
+        browse(false)
       } else retry((n) => n + 1)
     }
     document.addEventListener('visibilitychange', visibility)
@@ -143,6 +138,7 @@ export function Pairing() {
     })
   }
   const connected = state === 'connected'
+  if (signedIn && connected && browsing) return <Personal close={() => browse(false)} />
   return (
     <main className="pairing">
       <section className="pair-card">
@@ -196,10 +192,10 @@ export function Pairing() {
               <>
                 <CheckCircle2 className="pair-icon" />
                 <h1>Spare account connected</h1>
-                <p>
-                  WhatsApp is linked to this computer. This preview only manages the connection. The
-                  separate mock inbox still uses fictional chats.
-                </p>
+                <p>Browse personal chats on this computer. Sending and read receipts are off.</p>
+                <button className="pair-action" onClick={() => browse(true)}>
+                  Open personal chats <ArrowRight size={19} />
+                </button>
               </>
             ) : (
               <>
