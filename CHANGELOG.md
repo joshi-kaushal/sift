@@ -13,6 +13,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 - Added shared runtime schemas, an in-memory adapter, REST endpoints, browser tests and an optional Compose configuration.
 - Added an opt-in local preview for spare-account pairing with one-time owner setup, passphrase login, private QR display, connection status, sign-out and confirmed unlink. Default development still uses fictional data.
 - Added a separate read-only Personal view for the linked spare account, with paged chats and history, search, manual refresh and attachment labels.
+- Extended mobile and desktop tests to check that opening a single preview shows multiple messages and loading older history prepends them.
 
 ### Fixed
 

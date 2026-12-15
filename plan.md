@@ -71,5 +71,6 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 - [x] Validate personal chat summaries and history, add opt-in read-only browsing and manual refresh. Exclude groups, Status, broadcasts and Channels.
 - [x] Pass 17 Vitest checks and nine Playwright tests including synthetic desktop and mobile browsing. Verify the deployed adapter against an approved spare account and signed-out denial in Chrome. See [linked observations](docs/PHASE-0.md#secondary-account-checks).
-- [ ] Compare the preview against the phone, including missing names, mixed identifiers and same-second history boundaries. Check edits and deletions while paging.
+- [x] Owner confirmed recent personal previews match the phone. Desktop and mobile tests distinguish the single list preview from multiple messages in an open chat and verify loading an older page.
+- [ ] Confirm history depth inside an opened thread on the spare account. The owner reported seeing only one message. Check missing names, mixed identifiers, same-second boundaries, edits and deletions while paging.
 - [ ] Verify event continuity and reconnect behavior before automatic updates. Keep automatic reads and sending disabled until the relevant [secondary-account checks](docs/PHASE-0.md#secondary-account-checks) pass.

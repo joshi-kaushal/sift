@@ -37,7 +37,20 @@ for (const width of [390, 1366]) {
           ],
           next: null,
         },
-        '/api/link/history': { messages: [last], next: null, earlierUnavailable: true },
+        '/api/link/history': route.request().postDataJSON()?.before
+          ? {
+              messages: [{ ...last, id: 'older', at: last.at - 60000, text: 'Earlier message' }],
+              next: null,
+              earlierUnavailable: true,
+            }
+          : {
+              messages: [
+                { ...last, id: 'previous', at: last.at - 1000, text: 'Previous message' },
+                last,
+              ],
+              next: '1699999999:1',
+              earlierUnavailable: false,
+            },
       }
       if (!response[path]) return route.abort()
       return route.fulfill({ json: response[path] })
@@ -48,9 +61,17 @@ for (const width of [390, 1366]) {
     expect(requests).not.toContain('GET /api/link/personal')
     await open.click()
     await expect(page.getByText('Test Reader')).toBeVisible()
+    await expect(page.getByText('Previous message')).toHaveCount(0)
     expect(requests).not.toContain('POST /api/link/history')
     await page.getByText('Test Reader').click()
-    await expect(page.locator('.bubble')).toContainText('Test preview')
+    const bubbles = page.locator('.bubble')
+    await expect(bubbles).toHaveCount(2)
+    await expect(bubbles.first()).toContainText('Previous message')
+    await expect(bubbles.last()).toContainText('Test preview')
+    await page.getByRole('button', { name: 'Load earlier messages' }).click()
+    await expect(bubbles).toHaveCount(3)
+    await expect(bubbles.first()).toContainText('Earlier message')
+    await expect(page.getByText('Earlier history is unavailable')).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveCount(0)
     await expect(page.getByText('Read only · No read receipts')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
@@ -58,6 +79,9 @@ for (const width of [390, 1366]) {
     await page.getByLabel('Manage device').click()
     await expect(open).toBeVisible()
     await expect(page.getByText('Test Reader')).toHaveCount(0)
-    expect(requests.filter((req) => req.startsWith('POST'))).toEqual(['POST /api/link/history'])
+    expect(requests.filter((req) => req.startsWith('POST'))).toEqual([
+      'POST /api/link/history',
+      'POST /api/link/history',
+    ])
   })
 }
