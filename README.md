@@ -23,4 +23,8 @@ As of 15 December 2026 this repository contains the design and Phase 0 research.
 | Instructions for coding agents | [AGENTS.md](AGENTS.md) |
 | Changes since the last release | [Changelog](CHANGELOG.md) |
 
-Sift is intended to be open source. The project license is still undecided. Choose it before publishing.
+## License
+
+Copyright © 2026 Kaushal
+
+Sift is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).

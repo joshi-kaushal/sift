@@ -23,7 +23,7 @@ The sandbox resolved Node 24.22.3 and could not resolve npm. Check the active sh
 devlikeapro/waha:gows-2026.11.1@sha256:21fe3a3be3f500764ab7705609ad045e147845726423e896a90f7ba4ca179b76
 ```
 
-The [WAHA repository](https://github.com/devlikeapro/waha) declares Apache-2.0. [Core includes former Plus functionality](https://waha.devlike.pro/docs/how-to/waha-plus/) since 2026.6.1, including multimedia and storage. No paid tier is indicated for this scope. Review notices and bundled dependencies before redistributing images. Sift's own license remains open.
+The [WAHA repository](https://github.com/devlikeapro/waha) declares Apache-2.0. [Core includes former Plus functionality](https://waha.devlike.pro/docs/how-to/waha-plus/) since 2026.6.1, including multimedia and storage. No paid tier is indicated for this scope. Review notices and bundled dependencies before redistributing images. Sift has its own [AGPL v3 license](../LICENSE).
 
 ## Engine comparison
 

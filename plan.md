@@ -16,6 +16,7 @@ Deliver each slice as a reviewable change. Keep normal development and tests ind
 ### 1A · Workspace and contracts
 
 - [ ] Create the [workspace layout](docs/ARCHITECTURE.md). Pick a supported Node version compatible with the chosen toolchain. Record the choice, commit the npm lockfile and set up strict TypeScript, linting and formatting.
+- [ ] Set the root and Sift workspace manifests' `license` field to `AGPL-3.0-only` to match the [project license](LICENSE).
 - [ ] Define the minimal runtime-validated chat, message, connection and paging contracts needed for the first screen. Add the adapter interface and deterministic fictional fixtures.
 - [ ] Include a busy group, a personal conversation with no count, equal timestamps, non-phone identifiers, an attachment and a missing-history boundary. Keep fixture controls out of live mode.
 

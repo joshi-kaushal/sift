@@ -38,4 +38,8 @@ Start with GOWS to avoid Chromium. Keep NOWEB as a deliberate fallback if valida
 
 ## D09 · Deliver documentation first
 
-This pass ends with local documentation and research. The mock application is the next increment. Choose Sift's distribution license before publication. Defer release numbering until there is a release candidate.
+This pass ends with local documentation and research. The mock application is the next increment. Defer release numbering until there is a release candidate.
+
+## D10 · License Sift under AGPL v3 only
+
+On 2026-12-15 the owner chose [GNU AGPL version 3 only](../LICENSE) (`AGPL-3.0-only`). People who use a modified Sift instance over a network should be able to inspect the code they rely on. Section 13 requires those who modify Sift to prominently offer remote users the corresponding source of that version at no charge.
