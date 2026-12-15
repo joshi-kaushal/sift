@@ -1,4 +1,27 @@
 import { test, expect } from '@playwright/test'
+test('Eli’s photo and Maya’s print open their own images', async ({ page }) => {
+  await page.goto('/')
+  for (const [name, source] of [
+    ['Eli Parker', '/beach.jpg'],
+    ['Maya Chen', '/lake.svg'],
+  ]) {
+    await page.locator('.sidebar').getByText(name).click()
+    const thumb = page.locator('.art img')
+    await expect(thumb).toHaveAttribute('src', source)
+    await expect
+      .poll(() => thumb.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0)
+    await thumb.click()
+    await expect(page.getByRole('dialog').getByRole('img')).toHaveAttribute('src', source)
+    await page.keyboard.press('Escape')
+  }
+})
+test('shows unavailable when a mock image cannot load', async ({ page }) => {
+  await page.route('**/beach.jpg', (route) => route.abort())
+  await page.goto('/')
+  await page.locator('.sidebar').getByText('Eli Parker').click()
+  await expect(page.getByText('Photo · Unavailable')).toBeVisible()
+})
 test('personal first, drafts, keyboard, search and in-memory send', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Maya Chen' })).toBeVisible()

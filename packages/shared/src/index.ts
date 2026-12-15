@@ -18,7 +18,7 @@ export const messageSchema = z.discriminatedUnion('type', [
   base.extend({
     type: z.literal('attachment'),
     text: z.string(),
-    art: z.literal('alpine').optional(),
+    art: z.enum(['alpine', 'beach']).optional(),
   }),
 ])
 export type Message = z.infer<typeof messageSchema>

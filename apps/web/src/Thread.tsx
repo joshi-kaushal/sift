@@ -6,6 +6,23 @@ import type { Pending } from './App'
 import { Button, Modal } from './ui'
 import { Avatar } from './Avatar'
 
+const images = {
+  alpine: {
+    src: '/lake.svg',
+    title: 'Alpine lake print',
+    alt: 'A cabin among pine trees beside a lake at sunset',
+    width: 680,
+    height: 380,
+  },
+  beach: {
+    src: '/beach.jpg',
+    title: 'Photo from Eli Parker',
+    alt: 'A golden retriever puppy playing on the beach',
+    width: 1200,
+    height: 800,
+  },
+}
+
 type Props = {
   chat: Chat
   online: boolean
@@ -32,7 +49,8 @@ export function Thread({
   const [failure, fail] = useState(false)
   const [busy, setBusy] = useState(true)
   const [attempt, retry] = useState(0)
-  const [showArt, preview] = useState(false)
+  const [showArt, preview] = useState<(typeof images)[keyof typeof images]>()
+  const [failedImage, setFailedImage] = useState<string>()
   const [emoji, pickEmoji] = useState(false)
   const [search, find] = useState<string>()
   const [resend, confirm] = useState(false)
@@ -255,6 +273,10 @@ export function Thread({
           {results?.map((message, index) => {
             const date = dayLabel(message.at)
             const previous = results[index - 1]
+            const photo =
+              message.type === 'attachment' && message.art && message.id !== failedImage
+                ? images[message.art]
+                : undefined
             const separate = !previous || dayLabel(previous.at) !== date
             return (
               <div
@@ -266,17 +288,18 @@ export function Thread({
                 key={message.id}
               >
                 {separate && <div className="day">{date}</div>}
-                <div
-                  data-bubble
-                  className={
-                    'bubble ' + (message.type === 'attachment' && message.art ? 'art' : '')
-                  }
-                >
+                <div data-bubble className={'bubble ' + (photo ? 'art' : '')}>
                   {message.sender && <strong>{message.sender}</strong>}
                   {message.type === 'attachment' ? (
-                    message.art ? (
-                      <button onClick={() => preview(true)} aria-label="Enlarge alpine lake print">
-                        <img src="/lake.svg" width="680" height="380" alt={message.text} />
+                    photo ? (
+                      <button onClick={() => preview(photo)} aria-label={'Enlarge ' + photo.title}>
+                        <img
+                          src={photo.src}
+                          width={photo.width}
+                          height={photo.height}
+                          alt={photo.alt}
+                          onError={() => setFailedImage(message.id)}
+                        />
                       </button>
                     ) : (
                       <span className="flex items-center gap-2">
@@ -375,8 +398,8 @@ export function Thread({
         </div>
       </div>
       {showArt && (
-        <Modal title="Alpine lake print" onClose={() => preview(false)}>
-          <img src="/lake.svg" alt="A cabin among pine trees beside a lake at sunset" />
+        <Modal title={showArt.title} onClose={() => preview(undefined)}>
+          <img src={showArt.src} alt={showArt.alt} />
         </Modal>
       )}
       {resend && pending && (

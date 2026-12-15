@@ -40,7 +40,7 @@ export function fixtures(now: number) {
       text: string,
       ago: number,
       from: Message['from'] = 'them',
-      type: Message['type'] = 'text',
+      art?: Extract<Message, { type: 'attachment' }>['art'],
     ) {
       const fields = {
         id: id + '#' + String(messages.length).padStart(4, '0'),
@@ -50,18 +50,14 @@ export function fixtures(now: number) {
         sender: from === 'them' ? sender : undefined,
         text,
       }
-      messages.push(
-        type === 'text'
-          ? { ...fields, type }
-          : { ...fields, type, art: avatar === 0 ? 'alpine' : undefined },
-      )
+      messages.push(art ? { ...fields, type: 'attachment', art } : { ...fields, type: 'text' })
     }
     if (avatar === 0) {
       older.forEach((text, i) => add(text, 1440 + (older.length - i) * 3, i % 2 ? 'them' : 'me'))
       add('Hey! Remember that little cabin by the lake?', 14)
       add('Of course. Best part of the trail!', 12, 'me')
       add('I finally finished the print ✨', 9)
-      add('Alpine lake print', 9, 'them', 'attachment')
+      add('Alpine lake print', 9, 'them', 'alpine')
       add('Oh wow, I love the colors. Save me one?', 4, 'me')
     } else if (sender && unread) {
       for (let i = 1; i < unread; i++)
@@ -69,7 +65,7 @@ export function fixtures(now: number) {
     } else if (avatar === 1) add('Hey, just checking in.', 3)
     else if (avatar === 3) add('How about half past six?', 5)
     else if (avatar === 4) add('How was your week?', 14, 'me')
-    add(last, 0, avatar === 3 ? 'me' : 'them', avatar === 5 ? 'attachment' : 'text')
+    add(last, 0, avatar === 3 ? 'me' : 'them', id === 'eli@demo' ? 'beach' : undefined)
     const chat: Chat = {
       id,
       name,
