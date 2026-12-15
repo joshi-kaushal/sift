@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react'
+
+// This stream carries refresh hints only. Recheck snapshots after gaps and periodically
+// so a dropped event cannot leave the current thread permanently stale.
+export function useChanges() {
+  const [revision, revise] = useState(0)
+  const [streaming, stream] = useState(false)
+  const [online, connect] = useState(navigator.onLine)
+  useEffect(() => {
+    let stopped = false
+    let queued: number | undefined
+    let retry: number
+    let timeout: number
+    let controller: AbortController | undefined
+    function changed() {
+      if (queued !== undefined || document.hidden || !navigator.onLine) return
+      queued = window.setTimeout(() => {
+        queued = undefined
+        revise((n) => n + 1)
+      }, 300)
+    }
+    async function listen() {
+      const current = new AbortController()
+      controller = current
+      const arm = () => {
+        clearTimeout(timeout)
+        timeout = window.setTimeout(() => current.abort(), 35000)
+      }
+      arm()
+      try {
+        const res = await fetch('/api/link/changes', {
+          headers: { 'X-Sift': 'pairing' },
+          cache: 'no-store',
+          signal: current.signal,
+        })
+        if (!res.ok || !res.body) throw Error()
+        const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+        let buffer = ''
+        while (!stopped) {
+          const { done, value } = await reader.read()
+          if (done || stopped || current !== controller) break
+          arm()
+          const lines = (buffer + value).split('\n')
+          buffer = lines.pop() ?? ''
+          for (const line of lines) {
+            if (line === 'ready') {
+              stream(true)
+              changed()
+            }
+            if (line === 'refresh') changed()
+          }
+        }
+      } catch {
+        /* Reconnect without replaying any sends. */
+      } finally {
+        if (!stopped && current === controller) {
+          clearTimeout(timeout)
+          stream(false)
+          retry = window.setTimeout(listen, 5000)
+        }
+      }
+    }
+    function network() {
+      connect(navigator.onLine)
+      stream(false)
+      clearTimeout(retry)
+      clearTimeout(timeout)
+      controller?.abort()
+      controller = undefined
+      if (navigator.onLine) {
+        changed()
+        void listen()
+      }
+    }
+    window.addEventListener('online', network)
+    window.addEventListener('offline', network)
+    if (navigator.onLine) void listen()
+    const fallback = setInterval(changed, 30000)
+    return () => {
+      stopped = true
+      controller?.abort()
+      clearTimeout(queued)
+      clearTimeout(timeout)
+      clearTimeout(retry)
+      clearInterval(fallback)
+      window.removeEventListener('online', network)
+      window.removeEventListener('offline', network)
+    }
+  }, [])
+  return { revision, streaming, online }
+}

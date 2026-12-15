@@ -63,3 +63,9 @@ Compose defaults to the pinned GOWS release. A damaged local Docker cache requir
 ## D13 · Start with opt-in personal snapshots
 
 After the owner confirmed pairing, enable read-only browsing in the authenticated preview. Require a deliberate action to show previews and another to load a thread. Close the inbox on tab hide or a lost session. Reuse the mock layout with initials, manual refresh and no delivery assertions. Keep group browsing, automatic updates, read receipts, media downloads and sends gated separately.
+
+## D14 · Refresh from gateway events and enable deliberate replies
+
+On 2026-12-16 advance D13 to automatic personal updates and opt-in text sends on the spare account. The existing `ws` package is now a direct runtime dependency so the API can bound payload size and check heartbeats. WAHA closed a header-only WebSocket with code 1008 immediately after upgrading. Use its [private socket authentication](SECURITY.md#local-pairing) and wait for a pong before reporting readiness. The browser uses streaming fetch for one-way refresh signals. This avoids changing the linked session's webhook configuration or exposing a new listener. One private connection per open inbox is acceptable for one owner. Periodic snapshots cover missed signals.
+
+Use the gateway's generated ID to help reconcile ambiguous outcomes. Keep one pending send per chat and protect against replay within the running API. A gateway response alone cannot prove recipient delivery. Leave reads disabled until targeted behavior is verified.

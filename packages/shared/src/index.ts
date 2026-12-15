@@ -46,6 +46,7 @@ export const chatSchema = z.object({
 export type Chat = z.infer<typeof chatSchema>
 export const chatsSchema = chatSchema.array()
 export const personalId = z.string().regex(/^[0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net)$/)
+export const replySchema = sendSchema.extend({ chatId: personalId })
 export const overviewSchema = z.object({
   chats: chatsSchema,
   next: z.number().int().nonnegative().nullable(),

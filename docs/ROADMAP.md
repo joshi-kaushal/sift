@@ -8,8 +8,8 @@ The first usable release is **personal text**. The mock build is a development c
 | --- | --- | --- |
 | 0 · Feasibility | Local inventory, gateway selection, contract checks | [Running image and installed OpenAPI checked](PHASE-0.md). Verify each feature against the gateway before enabling it. |
 | 1 · Foundation | npm workspaces, mock API and responsive client | Local inbox, tests and mock Docker health verified. Real mobile keyboard check remains open. |
-| 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Spare account linked. Personal snapshots available. Gateway restart recovery, phone comparison and event sync pending. |
-| 3 · Messaging | Personal text milestone, then group text and richer actions | Pass the release scenarios below. Track later actions independently by verified capability. |
+| 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Spare account linked. Personal previews match phone. Event-driven refresh implemented. Verify recovery and real event timing. |
+| 3 · Messaging | Personal text milestone, then group text and richer actions | Opt-in personal text replies available locally. Verify owner-initiated sends and echoes against the phone. Quoted replies and read receipts pending. |
 | 4 · Multimedia | Attachments and voice notes | Transfers, playback, unavailable media and cleanup tested on target browsers and the approved secondary account. |
 | 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | Keyboard, accessibility, themes, slow networks, reconnect and mobile keyboard tested. |
 | 6 · Production | Private Railway deployment | Review [operations](SECURITY.md), rehearse restore and rollback, obtain explicit approval before deploying. |

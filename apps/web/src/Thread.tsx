@@ -5,6 +5,7 @@ import { api, dayLabel, time, Rejected } from './api'
 import type { Pending } from './App'
 import { Button, Modal } from './ui'
 import { Avatar } from './Avatar'
+import { sendReply } from './useReplies'
 
 const images = {
   alpine: {
@@ -27,26 +28,27 @@ type Props = {
   chat: Chat
   online: boolean
   back: () => void
-} & (
-  | {
-      history: typeof api.history
-      refresh: () => void
-    }
-  | {
-      history?: never
-      draft: string
-      setDraft: (text: string) => void
-      pending?: Pending
-      setPending: (item?: Pending) => void
-      sent: (msg: Message) => void
-      onRead: (chat: Chat) => void
-    }
-)
+  history?: typeof api.history
+  revision?: number
+  reconcile?: (id: string, messages: Message[]) => void
+  draft: string
+  setDraft: (text: string) => void
+  pending?: Pending
+  setPending: (item?: Pending, expected?: string) => void
+  sent: (msg: Message) => void
+  onRead?: (chat: Chat) => void
+}
 export function Thread(props: Props) {
   const { chat, online, back } = props
   const historyLoader = props.history ?? api.history
-  const compose = props.history ? undefined : props
-  const { draft = '', pending, onRead } = compose ?? {}
+  const live = !!props.history
+  const [enabled, enable] = useState(false)
+  const compose = live && !enabled ? undefined : props
+  const { draft, pending, onRead, revision, reconcile } = props
+  const [staleHistory, markStale] = useState(false)
+  const received = useRef(revision)
+  const [own, confirmOwn] = useState<Message[]>([])
+  const submitting = useRef(false)
   const [page, setPage] = useState<Page>()
   const [failure, fail] = useState(false)
   const [busy, setBusy] = useState(true)
@@ -72,6 +74,7 @@ export function Thread(props: Props) {
         if (stale) return
         bottom.current = true
         setPage(data)
+        reconcile?.(id, data.messages)
       })
       .catch(() => {
         if (!stale) fail(true)
@@ -82,7 +85,39 @@ export function Thread(props: Props) {
     return () => {
       stale = true
     }
-  }, [id, attempt, historyLoader])
+  }, [id, attempt, historyLoader, reconcile])
+
+  useEffect(() => {
+    if (!live || busy || !online || !page || revision === received.current) return
+    let stale = false
+    void historyLoader(id)
+      .then((data) => {
+        if (stale) return
+        received.current = revision
+        markStale(false)
+        reconcile?.(id, data.messages)
+        const el = log.current
+        if (el) bottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 75
+        const head = data.messages[0]
+        const overlap = head ? page.messages.findIndex((m) => m.id === head.id) : -1
+        if (overlap > 0 && data.next) {
+          setPage({
+            ...page,
+            messages: mergeMessages(page.messages.slice(0, overlap), data.messages),
+          })
+        } else setPage(data)
+        confirmOwn((current) => unseenReplies(current, data.messages))
+      })
+      .catch(() => {
+        if (!stale) {
+          received.current = revision
+          markStale(true)
+        }
+      })
+    return () => {
+      stale = true
+    }
+  }, [live, busy, online, page, revision, historyLoader, id, reconcile])
 
   useEffect(() => {
     if (!props.history && latest?.from === 'me')
@@ -114,6 +149,7 @@ export function Thread(props: Props) {
   useEffect(() => {
     const el = log.current
     if (
+      live ||
       !onRead ||
       !el ||
       !page ||
@@ -168,7 +204,7 @@ export function Thread(props: Props) {
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }
-  }, [page, online, id, latest, chat.unread, onRead, search, resend, showArt])
+  }, [page, online, id, latest, chat.unread, onRead, search, resend, showArt, live])
 
   async function older() {
     if (!page?.next || busy || !online) return
@@ -192,7 +228,8 @@ export function Thread(props: Props) {
   async function send(text: string, again = false) {
     if (!compose) return
     const { setDraft, setPending, sent } = compose
-    if (!text.trim() || !online || !page || (!again && pending)) return
+    if (submitting.current || !text.trim() || !online || !page || (!again && pending)) return
+    submitting.current = true
     const request = { chatId: id, text: text.trim(), operationId: crypto.randomUUID() }
     if (!again) setDraft('')
     pickEmoji(false)
@@ -200,14 +237,37 @@ export function Thread(props: Props) {
     bottom.current = true
     setPending({ ...request, state: 'sending' })
     try {
-      const message = await api.send(request)
+      const message = await (live ? sendReply(request) : api.send(request))
+      if (live) confirmOwn((current) => mergeMessages(current, [message]))
       sent(message)
-      setPending()
+      setPending(undefined, request.operationId)
     } catch (error) {
-      setPending({ ...request, state: error instanceof Rejected ? 'failed' : 'unknown' })
+      setPending(
+        { ...request, state: error instanceof Rejected ? 'failed' : 'unknown' },
+        request.operationId,
+      )
+    } finally {
+      submitting.current = false
     }
   }
-  const results = page?.messages.filter((m) =>
+  function unseenReplies(items: Message[], history: Message[]) {
+    return items.filter(
+      (item) =>
+        !history.some(
+          (m) =>
+            m.id === item.id ||
+            (item.type === 'text' &&
+              item.operationId &&
+              m.type === 'text' &&
+              m.operationId === item.operationId),
+        ),
+    )
+  }
+  const visible =
+    page && own.length
+      ? mergeMessages(page.messages, unseenReplies(own, page.messages))
+      : page?.messages
+  const results = visible?.filter((m) =>
     m.text.toLowerCase().includes((search ?? '').toLowerCase()),
   )
   function toggleSearch() {
@@ -250,6 +310,11 @@ export function Thread(props: Props) {
           {compose ? 'Offline · You can still draft a message' : 'Offline'}
         </p>
       )}
+      {staleHistory && online && (
+        <p className="notice" role="status">
+          Updates delayed. Retrying…
+        </p>
+      )}
       <div
         ref={log}
         className="log"
@@ -284,7 +349,7 @@ export function Thread(props: Props) {
             <p className="notice">
               {search
                 ? 'No matching messages'
-                : compose
+                : !live
                   ? 'No messages yet'
                   : 'No messages available in this history'}
             </p>
@@ -331,7 +396,7 @@ export function Thread(props: Props) {
                   )}
                   <time>
                     {time(message.at)}
-                    {compose && message.from === 'me' && (
+                    {!live && message.from === 'me' && (
                       <CheckCheck size={16} aria-label="Sent in mock" />
                     )}
                   </time>
@@ -349,7 +414,7 @@ export function Thread(props: Props) {
                     : pending.state === 'unknown'
                       ? 'Delivery unknown'
                       : 'Send failed'}
-                  {pending.state !== 'sending' && (
+                  {compose && pending.state !== 'sending' && (
                     <>
                       <button disabled={!online} onClick={() => confirm(true)}>
                         Resend
@@ -365,6 +430,11 @@ export function Thread(props: Props) {
       </div>
       {compose ? (
         <div className="composer-area">
+          {live && (
+            <div className="text-xs text-center pb-2 text-[var(--quiet)]">
+              Replies send from your spare WhatsApp account
+            </div>
+          )}
           {emoji && (
             <div className="emojis">
               {['😀', '😂', '🥹', '😍', '❤️', '👍', '🙌', '✨', '🔥', '🌞', '👋', '🎉'].map(
@@ -391,7 +461,7 @@ export function Thread(props: Props) {
               rows={1}
               maxLength={4096}
               aria-label="Message"
-              placeholder="Write a message…"
+              placeholder={live ? 'Reply on WhatsApp…' : 'Write a message…'}
               ref={composer}
               value={draft}
               onChange={(e) => compose.setDraft(e.target.value)}
@@ -425,9 +495,9 @@ export function Thread(props: Props) {
           <button
             className="ml-auto font-semibold"
             disabled={!online || busy}
-            onClick={props.history ? props.refresh : undefined}
+            onClick={() => enable(true)}
           >
-            Refresh
+            Enable replies
           </button>
         </div>
       )}

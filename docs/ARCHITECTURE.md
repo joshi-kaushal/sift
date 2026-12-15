@@ -1,12 +1,18 @@
 # Proposed architecture
 
-The default build uses an in-memory adapter. The separate linked preview uses authenticated REST and WAHA for device management and personal snapshots. WebSockets and webhooks are planned. The [decision log](DECISIONS.md) records the reasoning and the [Phase 0 report](PHASE-0.md) identifies evidence gaps.
+The default build uses an in-memory adapter. The separate linked preview uses authenticated REST, a browser response stream and a private gateway WebSocket. The [decision log](DECISIONS.md) records the reasoning and the [Phase 0 report](PHASE-0.md) identifies evidence gaps. The production topology and signed webhooks below remain proposals.
 
 ## Implemented personal snapshots
 
 The owner opens the inbox explicitly. The app fetches `GET /api/link/personal?offset=0` and posts the selected ID and optional cursor to `/api/link/history` to keep identifiers out of URLs. Both require an active owner session and connected device. The adapter uses only GET requests to WAHA for these reads. It requests merged identifiers, disables history media downloads and returns an allowlist of fields. No second archive is created.
 
 Each page covers up to 30 raw records. The history cursor combines an inclusive timestamp with the number of raw records already consumed at that second. Merge by message ID and preserve the scroll position. This assumes stable gateway ordering within the second. Concurrent changes can still shift offsets. Manual refresh resets paging. Do not treat this snapshot as an event stream.
+
+## Implemented updates and replies
+
+While Personal is open, the browser fetches `GET /api/link/changes` with the same owner cookie and request header as other private routes. Each stream opens a server-side [WAHA WebSocket](https://waha.devlike.pro/docs/how-to/events/) subscribed to message, edit and revocation events on the default session. Validate the envelope and discard payloads after deciding whether to refresh. The browser receives only ready, refresh and heartbeat lines. It coalesces signals for 300 ms, retries a lost stream after five seconds, and rechecks the first overview and active history pages after reconnect and every 30 seconds. Older loaded data can lag. A gap larger than a page may require loading earlier messages again.
+
+`POST /api/link/text` accepts a personal chat ID, text and UUID. The session must have listed and opened that chat. The server reserves an ID with `GET /api/default/new-message-id`, rechecks authorization and calls [sendText](https://waha.devlike.pro/docs/how-to/send-messages/) once with URL previews off. The in-memory operation map holds only IDs and expiry times. Reject reuse of an operation ID during its eight-hour window. Correlate outgoing history by the actual returned message ID or the preallocated token in a recognized serialized ID within the same chat. Do not use text or time as identity. Unknown IDs leave the operation unresolved. API restart clears the map. Unlink clears it and revokes browser sessions.
 
 ## Runtime and ownership
 

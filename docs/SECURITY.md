@@ -1,8 +1,12 @@
 # Security and operations
 
-The [pairing preview](../README.md#local-pairing-preview) implements local access for device management and read-only personal conversations. Production access, sends, backups and recovery remain future requirements.
+The [pairing preview](../README.md#local-pairing-preview) implements local access for device management and personal text messaging. Production access, backups and recovery remain future requirements.
 
 ## Local pairing
+
+The browser uses a same-origin authenticated stream with up to four subscriptions per login. Revocation closes the browser streams. No raw event or message is sent on the update stream. The text API requires a personal conversation previously listed and opened in this session. The composer toggle is a user interface safeguard. Treat any signed-in browser as able to send messages.
+
+REST requests use a server-side key header. WAHA's [WebSocket endpoint](https://waha.devlike.pro/docs/how-to/events/) requires the API key in the query string on this build. Only the server constructs that URL, directly to the fixed private Docker service. Redirects are disabled. Never log or forward the URL, socket or error objects. Keep gateway log collection disabled. Reassess transport encryption, proxy logs and credential handling before hosting elsewhere.
 
 - The separate Compose project publishes only the app at `http://localhost:3120` on IPv4 loopback. The gateway has outbound access, a private API key and no published ports. Its dashboard, Swagger, QR printing and Docker log collection are disabled. The mock has no route to the gateway.
 - Protect the computer, browser, Docker daemon, volumes and both files under `.local/pairing`. Other local services can share localhost cookies across ports. Use a trusted browser profile and avoid untrusted local services. This HTTP setup is for local testing only. Never forward the port.
@@ -18,7 +22,7 @@ The owner accepts private hosting on Railway. The WAHA linked device and Sift ba
 - **Browser.** Require the owner's passphrase before showing private data, device state or QR codes. Keep WAHA addresses and credentials server-side. Limit PWA caching to static assets. Exclude API responses, QR, messages and media from service worker and HTTP caches.
 - **API.** Store only an adaptive, salted passphrase hash. Rate-limit login attempts. Rotate session IDs on login, expire sessions and support per-browser revocation. Use Secure, HttpOnly, SameSite cookies over HTTPS. Protect state changes against CSRF. Limit origins to the intended client.
 - **Sockets.** Authenticate upgrades, check the exact Origin, enforce expiry and disconnect revoked sessions. Validate payloads and bound sizes and rates. See OWASP guidance on [sessions](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [WebSockets](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
-- **Gateway.** Use private Docker or Railway networking and [WAHA API authentication](https://waha.devlike.pro/docs/how-to/security/). Send the secret in a server-side header. Restrict management endpoints, dashboard and Swagger. Keep webhook ingress private and distinct from browser routes.
+- **Gateway.** Use private Docker or Railway networking and [WAHA API authentication](https://waha.devlike.pro/docs/how-to/security/). Use a server-side header for REST and follow the local WebSocket exception above. Restrict management endpoints, dashboard and Swagger. Keep webhook ingress private and distinct from browser routes.
 - **Webhooks.** Require a separate secret and [HMAC-SHA512 over the raw body](https://waha.devlike.pro/docs/how-to/events/). Limit body size before parsing, compare signatures in constant time, validate session and schema, deduplicate retries and reject invalid requests. Do not rely on unsigned timestamp or request ID headers for authenticity.
 
 ## Data handling

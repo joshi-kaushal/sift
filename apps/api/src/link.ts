@@ -1,8 +1,8 @@
 import express from 'express'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
-import { loginSchema, personalQuery } from '@sift/shared'
-import type { Device, Inbox } from '@sift/whatsapp-adapter'
+import { loginSchema, personalQuery, replySchema } from '@sift/shared'
+import type { Device, Inbox, Live } from '@sift/whatsapp-adapter'
 
 const origin = 'http://localhost:3120'
 const cookie = 'sift_test_session'
@@ -58,6 +58,7 @@ export function createLinkApp(
   owner: ReturnType<typeof fileOwner>,
   clock = Date.now,
   inbox?: Inbox,
+  live?: Live,
 ) {
   const app = express()
   app.disable('x-powered-by')
@@ -76,6 +77,16 @@ export function createLinkApp(
     res.json({ mode: 'pairing' })
   })
   const signedIn = new Map<string, number>()
+  const listed = new Map<string, Set<string>>()
+  const opened = new Map<string, Set<string>>()
+  const streams = new Map<string, Set<express.Response>>()
+  function revoke(id: string) {
+    signedIn.delete(id)
+    listed.delete(id)
+    opened.delete(id)
+    for (const stream of streams.get(id) ?? []) stream.end()
+    streams.delete(id)
+  }
   let attempts: number[] = []
   let verifying = false
   app.use((req, res, next) => {
@@ -96,14 +107,14 @@ export function createLinkApp(
         res.sendStatus(403)
         return
       }
-      for (const [id, until] of signedIn) if (until <= clock()) signedIn.delete(id)
+      for (const [id, until] of signedIn) if (until <= clock()) revoke(id)
       res.locals.id = req.headers.cookie
         ?.split(/;\s*/)
         .find((x) => x.startsWith(cookie + '='))
         ?.slice(cookie.length + 1)
       next()
     },
-    express.json({ limit: '2kb' }),
+    express.json({ limit: '32kb' }),
   )
   routes.get('/owner', async (_req, res) => {
     res.json({ setup: await owner.setup(), signedIn: signedIn.has(res.locals.id) })
@@ -127,9 +138,11 @@ export function createLinkApp(
         return
       }
       attempts = []
-      signedIn.delete(res.locals.id)
+      revoke(res.locals.id)
       const id = randomBytes(32).toString('hex')
       signedIn.set(id, clock() + ttl)
+      listed.set(id, new Set())
+      opened.set(id, new Set())
       res.cookie(cookie, id, { ...flags, maxAge: ttl }).json({ ok: true })
     } finally {
       verifying = false
@@ -143,7 +156,7 @@ export function createLinkApp(
     next()
   })
   routes.post('/signout', (_req, res) => {
-    signedIn.delete(res.locals.id)
+    revoke(res.locals.id)
     res.clearCookie(cookie, flags).json({ ok: true })
   })
   routes.get('/session', async (_req, res) => {
@@ -168,7 +181,11 @@ export function createLinkApp(
         res.sendStatus(400)
         return
       }
-      await respond(res, () => inbox.overview(Number(offset)))
+      await respond(res, async () => {
+        const page = await inbox.overview(Number(offset))
+        for (const chat of page.chats) listed.get(res.locals.id)?.add(chat.id)
+        return page
+      })
     })
     // Keep chat identifiers out of browser URLs and access logs.
     routes.post('/history', async (req, res) => {
@@ -177,8 +194,62 @@ export function createLinkApp(
         res.sendStatus(400)
         return
       }
-      await respond(res, () => inbox.history(parsed.data))
+      await respond(res, async () => {
+        const page = await inbox.history(parsed.data)
+        if (!parsed.data.before && listed.get(res.locals.id)?.has(parsed.data.chatId))
+          opened.get(res.locals.id)?.add(parsed.data.chatId)
+        live?.correlate(page.messages)
+        return page
+      })
     })
+    if (live) {
+      routes.post('/text', async (req, res) => {
+        const parsed = replySchema.safeParse(req.body)
+        if (!parsed.success) {
+          res.sendStatus(400)
+          return
+        }
+        const allowed = () =>
+          (signedIn.get(res.locals.id) ?? 0) > clock() &&
+          opened.get(res.locals.id)?.has(parsed.data.chatId) === true
+        if (!allowed()) {
+          res.sendStatus(403)
+          return
+        }
+        if ((await device.status()) !== 'connected') {
+          res.sendStatus(409)
+          return
+        }
+        const result = await live.send(parsed.data, allowed)
+        if (!allowed() || !result) {
+          res.sendStatus(502)
+          return
+        }
+        res.json(result)
+      })
+      routes.get('/changes', (_req, res) => {
+        const id = res.locals.id
+        const active = streams.get(id) ?? new Set<express.Response>()
+        if (active.size >= 4) {
+          res.sendStatus(429)
+          return
+        }
+        active.add(res)
+        streams.set(id, active)
+        res.type('text/plain').flushHeaders()
+        function signal(value: string) {
+          if (res.writableEnded || res.destroyed) return
+          if ((signedIn.get(id) ?? 0) <= clock() || !res.write(value + '\n')) res.end()
+        }
+        const heartbeat = setInterval(() => signal('ping'), 15000)
+        const stop = live.subscribe(signal, () => res.end())
+        res.once('close', () => {
+          clearInterval(heartbeat)
+          active.delete(res)
+          stop()
+        })
+      })
+    }
   }
   routes.post('/start', async (req, res) => {
     if (req.body?.spareAccount !== true) {
@@ -206,7 +277,8 @@ export function createLinkApp(
       return
     }
     await device.unlink()
-    signedIn.clear()
+    for (const id of signedIn.keys()) revoke(id)
+    live?.reset()
     res.clearCookie(cookie, flags).json({ ok: true })
   })
   app.use('/api/link', routes)

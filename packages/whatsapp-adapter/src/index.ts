@@ -2,6 +2,7 @@ import type { Chat, Message, Page, Send } from '@sift/shared'
 import { fixtures } from './fixtures.js'
 export { createDevice, type Device } from './device.js'
 export { createInbox, type Inbox } from './inbox.js'
+export { createLive, personalChange, type Live } from './live.js'
 
 export interface WhatsAppAdapter {
   chats(): Promise<Chat[]>

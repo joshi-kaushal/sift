@@ -14,9 +14,13 @@ import './pairing.css'
 
 import { linkRequest as request } from './linkRequest'
 import { Personal } from './Personal'
+import { useReplies } from './useReplies'
 type Owner = { setup: boolean; signedIn: boolean }
 
 export function Pairing() {
+  const replies = useReplies()
+  const clearReplies = replies.clear
+  const [reachable, reach] = useState(true)
   const [owner, account] = useState<Owner>()
   const [state, update] = useState<LinkState>()
   const [qr, image] = useState<string>()
@@ -53,6 +57,9 @@ export function Pairing() {
         const result = linkSchema.parse(await (await request('session')).json())
         if (stopped) return
         update(result.state)
+        reach(true)
+        if (result.state === 'unlinked' || result.state === 'scan' || result.state === 'stopped')
+          clearReplies()
         if (result.state !== 'connected') browse(false)
         if (result.state !== 'scan') {
           clearQR()
@@ -68,14 +75,15 @@ export function Pairing() {
       } catch (error) {
         if (stopped) return
         clearQR()
-        browse(false)
+        reach(false)
         if (error === 401) {
+          browse(false)
+          clearReplies()
           account(undefined)
           show(false)
           update(undefined)
           return
         }
-        if (error !== 409) update(undefined)
       } finally {
         if (!stopped && signedIn) timer = window.setTimeout(refresh, 3500)
       }
@@ -95,7 +103,7 @@ export function Pairing() {
       if (url) URL.revokeObjectURL(url)
       document.removeEventListener('visibilitychange', visibility)
     }
-  }, [signedIn, sharing, attempt])
+  }, [signedIn, sharing, attempt, clearReplies])
   async function act(path: string, data: object) {
     working(true)
     warn('')
@@ -104,6 +112,7 @@ export function Pairing() {
       if (path === 'login') account({ setup: false, signedIn: true })
       else if (path === 'start') show(true)
       else {
+        clearReplies()
         account(undefined)
         show(false)
         update(undefined)
@@ -113,6 +122,7 @@ export function Pairing() {
       retry((n) => n + 1)
     } catch (error) {
       if (error === 401 && path !== 'login') {
+        clearReplies()
         account(undefined)
         show(false)
         image(undefined)
@@ -138,7 +148,8 @@ export function Pairing() {
     })
   }
   const connected = state === 'connected'
-  if (signedIn && connected && browsing) return <Personal close={() => browse(false)} />
+  if (signedIn && connected && browsing)
+    return <Personal connected={reachable} replies={replies} close={() => browse(false)} />
   return (
     <main className="pairing">
       <section className="pair-card">
@@ -192,7 +203,10 @@ export function Pairing() {
               <>
                 <CheckCircle2 className="pair-icon" />
                 <h1>Spare account connected</h1>
-                <p>Browse personal chats on this computer. Sending and read receipts are off.</p>
+                <p>
+                  Personal chats update automatically. Enable replies inside a conversation to send
+                  real WhatsApp texts. Read receipts stay off.
+                </p>
                 <button className="pair-action" onClick={() => browse(true)}>
                   Open personal chats <ArrowRight size={19} />
                 </button>

@@ -10,7 +10,7 @@ The official app stays on your phone. Sift will use an unofficial linked device 
 
 The Phase 1 mock inbox runs locally with fictional conversations. It has no WhatsApp connection or owner authentication. Keep it on loopback and use fictional messages only. All browsers of one server share the same in-memory data. Restarting the API resets it. Reloading clears drafts.
 
-Phase 2 adds a separate [local pairing preview](#local-pairing-preview) with a read-only Personal inbox for one spare account. Sending, read receipts and automatic inbox updates remain disabled.
+The separate [local pairing preview](#local-pairing-preview) has automatic updates and opt-in personal text replies for one spare account. This is an experimental build. Sift keeps read receipts off.
 
 ## Run locally
 
@@ -62,7 +62,13 @@ Stop both services with `docker compose --env-file .local/pairing/link.env -f co
 
 After signing in, choose **Open personal chats**. The list shows personal conversations from a page of up to 30 recent gateway chats. Use **Load more chats** to go further, even if a page has only groups. Search covers loaded chats. Select a person to fetch history. Older messages load as you scroll up. Names can be missing, and attachment previews show labels and available captions only.
 
-Use **Refresh** to fetch a new snapshot. The preview sends no messages or read requests. Switching away from the tab closes the inbox view. Use the back arrow beside Personal to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
+While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching away from the tab closes the inbox view. Use the back arrow beside Personal to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
+
+### Send a personal text
+
+Open an existing chat, check the recipient and select **Enable replies**. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. Switching conversations requires enabling replies again. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
+
+If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending creates a new message and may duplicate the original. An outgoing bubble alone does not establish delivery or read status. Quoted replies, group messaging, attachments and read receipts are still pending.
 
 ## Project guides
 

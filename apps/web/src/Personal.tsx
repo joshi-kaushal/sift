@@ -5,12 +5,24 @@ import { Button } from './ui'
 import { ChatRow, filterChats } from './App'
 import { Thread } from './Thread'
 import { linkRequest } from './linkRequest'
+import { useChanges } from './useChanges'
+import type { useReplies } from './useReplies'
 
 async function loadHistory(chatId: string, before?: string) {
   return pageSchema.parse(await (await linkRequest('history', { chatId, before })).json())
 }
 
-export function Personal({ close }: { close: () => void }) {
+export function Personal({
+  close,
+  replies,
+  connected,
+}: {
+  close: () => void
+  replies: ReturnType<typeof useReplies>
+  connected: boolean
+}) {
+  const updates = useChanges()
+  const online = connected && updates.online
   const [chats, list] = useState<Chat[]>([])
   const [offset, more] = useState(0)
   const [next, cursor] = useState<number | null>(null)
@@ -18,7 +30,30 @@ export function Personal({ close }: { close: () => void }) {
   const [status, setStatus] = useState<'busy' | 'ready' | 'failed'>('busy')
   const [query, search] = useState('')
   const [selected, select] = useState<Chat>()
-  const [revision, refresh] = useState(0)
+  const [refreshCount, refresh] = useState(0)
+  const revision = updates.revision + refreshCount
+  const [delayed, delay] = useState(false)
+  useEffect(() => {
+    if (!revision || !online || status === 'busy') return
+    let stale = false
+    linkRequest('personal?offset=0')
+      .then(async (response) => {
+        const data = overviewSchema.parse(await response.json())
+        if (stale) return
+        delay(false)
+        list((existing) => {
+          const rows = new Map(existing.map((chat) => [chat.id, chat]))
+          for (const chat of data.chats) rows.set(chat.id, chat)
+          return [...rows.values()].sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0))
+        })
+      })
+      .catch(() => {
+        if (!stale) delay(true)
+      })
+    return () => {
+      stale = true
+    }
+  }, [revision, online, status])
   useEffect(() => {
     let stale = false
     setStatus('busy')
@@ -128,16 +163,35 @@ export function Personal({ close }: { close: () => void }) {
         </div>
         <div className="foot">
           <LockKeyhole size={15} />
-          Spare account<span className="ml-auto">Read only</span>
+          Spare account
+          <span className="ml-auto">
+            {!online
+              ? 'Offline'
+              : delayed
+                ? 'Updates delayed'
+                : updates.streaming
+                  ? 'Live updates'
+                  : 'Refreshing periodically'}
+          </span>
         </div>
       </aside>
       {selected ? (
         <Thread
-          key={selected.id + '-' + revision}
+          key={selected.id}
           chat={selected}
           history={loadHistory}
-          refresh={reload}
-          online={navigator.onLine}
+          revision={revision}
+          {...replies.forChat(selected.id)}
+          reconcile={replies.reconcile}
+          sent={(message) => {
+            list((existing) =>
+              existing
+                .map((chat) => (chat.id === message.chatId ? { ...chat, last: message } : chat))
+                .sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0)),
+            )
+            refresh((n) => n + 1)
+          }}
+          online={online}
           back={() => (history.state?.thread ? history.back() : select(undefined))}
         />
       ) : (

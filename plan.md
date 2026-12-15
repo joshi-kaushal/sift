@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 15 December 2026** — The owner paired a spare account. The separate [Personal preview](README.md#browse-the-spare-account) supports read-only browsing. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 16 December 2026** — The [Personal preview](README.md#browse-the-spare-account) supports automatic refresh and opt-in spare-account text replies. The [mock inbox](README.md#run-locally) remains the default. Verification with real sends is still open.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -9,7 +9,7 @@
 - [x] Verify offline startup, version, authorization, empty session list and installed schema. Record [route differences](docs/PHASE-0.md#installed-contract--2026-12-15).
 - [x] Test WAHA session state, creation, QR responses and logout with synthetic gateway responses.
 - [x] Add synthetic tests for personal chat and history snapshots.
-- [ ] Test event schemas, ordering and gaps before enabling automatic synchronization.
+- [x] Test refresh signals, synthetic incoming updates, offline transitions and ambiguous sends. Check real event ordering and gaps separately.
 - [ ] Resolve any mismatch before implementing the affected live adapter method. Mock work can proceed independently.
 
 ## 1 · Mock foundation
@@ -73,4 +73,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Pass 17 Vitest checks and nine Playwright tests including synthetic desktop and mobile browsing. Verify the deployed adapter against an approved spare account and signed-out denial in Chrome. See [linked observations](docs/PHASE-0.md#secondary-account-checks).
 - [x] Owner confirmed recent personal previews match the phone. Desktop and mobile tests distinguish the single list preview from multiple messages in an open chat and verify loading an older page.
 - [ ] Confirm history depth inside an opened thread on the spare account. The owner reported seeing only one message. Check missing names, mixed identifiers, same-second boundaries, edits and deletions while paging.
-- [ ] Verify event continuity and reconnect behavior before automatic updates. Keep automatic reads and sending disabled until the relevant [secondary-account checks](docs/PHASE-0.md#secondary-account-checks) pass.
+
+### 2C · Live updates and personal replies
+
+- [x] Use gateway events as refresh signals. Check newest snapshots after connection, after a gap and periodically. Keep messaging disabled in the UI until the owner enables replies in an open thread.
+- [x] Test simulated incoming messages, offline drafts, timeouts, deliberate duplicate texts, ID reconciliation and successful responses in desktop and mobile Chrome.
+- [x] Pass 22 Vitest checks and 11 browser tests. Verify the linked device, unused ID generation, authenticated event heartbeat and signed-out denial separately.
+- [ ] Confirm an owner-initiated personal text appears once on the phone, then verify incoming and phone-originated messages, reconnect gaps, ordering and timing. Keep read requests off pending [secondary-account checks](docs/PHASE-0.md#secondary-account-checks).
