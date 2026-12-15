@@ -1,0 +1,311 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import {
+  ArrowRight,
+  CheckCircle2,
+  LockKeyhole,
+  LogOut,
+  QrCode,
+  ShieldCheck,
+  Smartphone,
+} from 'lucide-react'
+import { linkSchema, ownerSchema, type LinkState } from '@sift/shared'
+import { Modal } from './ui'
+import './pairing.css'
+
+async function request(path: string, data?: object) {
+  const response = await fetch('/api/link/' + path, {
+    method: data ? 'POST' : 'GET',
+    headers: { 'X-Sift': 'pairing', ...(data ? { 'Content-Type': 'application/json' } : {}) },
+    cache: 'no-store',
+    body: data ? JSON.stringify(data) : undefined,
+    signal: AbortSignal.timeout(15000),
+  })
+  if (!response.ok) throw response.status
+  return response
+}
+type Owner = { setup: boolean; signedIn: boolean }
+
+export function Pairing() {
+  const [owner, account] = useState<Owner>()
+  const [state, update] = useState<LinkState>()
+  const [qr, image] = useState<string>()
+  const [sharing, show] = useState(false)
+  const [warning, warn] = useState('')
+  const [busy, working] = useState(false)
+  const [confirm, confirmUnlink] = useState(false)
+  const [attempt, retry] = useState(0)
+  const signedIn = owner?.signedIn
+  useEffect(() => {
+    document.title = 'Sift · Link spare account'
+    let stopped = false
+    let timer: number
+    let url = ''
+    function clearQR() {
+      if (url) URL.revokeObjectURL(url)
+      url = ''
+      image(undefined)
+    }
+    let refreshed = 0
+    async function refresh() {
+      if (stopped) return
+      if (document.hidden) {
+        clearQR()
+        return
+      }
+      try {
+        if (!signedIn) {
+          const result = ownerSchema.parse(await (await request('owner')).json())
+          if (!stopped) account(result)
+          return
+        }
+        const result = linkSchema.parse(await (await request('session')).json())
+        if (stopped) return
+        update(result.state)
+        if (result.state !== 'scan') {
+          clearQR()
+          if (result.state === 'connected') show(false)
+        } else if (sharing && (!url || Date.now() - refreshed > 10000)) {
+          const file = await (await request('qr')).blob()
+          if (stopped || document.hidden) return
+          clearQR()
+          url = URL.createObjectURL(file)
+          refreshed = Date.now()
+          image(url)
+        }
+      } catch (error) {
+        if (stopped) return
+        clearQR()
+        if (error === 401) {
+          account(undefined)
+          show(false)
+          update(undefined)
+          return
+        }
+        if (error !== 409) update(undefined)
+      } finally {
+        if (!stopped && signedIn) timer = window.setTimeout(refresh, 3500)
+      }
+    }
+    function visibility() {
+      if (document.hidden) {
+        clearQR()
+        show(false)
+      } else retry((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', visibility)
+    void refresh()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+      if (url) URL.revokeObjectURL(url)
+      document.removeEventListener('visibilitychange', visibility)
+    }
+  }, [signedIn, sharing, attempt])
+  async function act(path: string, data: object) {
+    working(true)
+    warn('')
+    try {
+      await request(path, data)
+      if (path === 'login') account({ setup: false, signedIn: true })
+      else if (path === 'start') show(true)
+      else {
+        account(undefined)
+        show(false)
+        update(undefined)
+        image(undefined)
+        confirmUnlink(false)
+      }
+      retry((n) => n + 1)
+    } catch (error) {
+      if (error === 401 && path !== 'login') {
+        account(undefined)
+        show(false)
+        image(undefined)
+        update(undefined)
+      }
+      warn(
+        error === 429
+          ? 'Too many attempts. Wait a minute.'
+          : error === 401
+            ? 'Check your passphrase and setup code.'
+            : 'Couldn’t complete that request. Check the device status before trying again.',
+      )
+    } finally {
+      working(false)
+    }
+  }
+  function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const values = new FormData(event.currentTarget)
+    void act('login', {
+      code: values.get('code')?.toString().trim(),
+      passphrase: values.get('passphrase'),
+    })
+  }
+  const connected = state === 'connected'
+  return (
+    <main className="pairing">
+      <section className="pair-card">
+        <div className="pair-brand">
+          <img src="/sift.svg" alt="" width="32" />
+          Sift <span>Test device</span>
+        </div>
+        {!owner ? (
+          <>
+            <h1>Owner access</h1>
+            <button className="pair-secondary" onClick={() => retry((n) => n + 1)}>
+              Check connection
+            </button>
+          </>
+        ) : !signedIn ? (
+          <form onSubmit={signIn}>
+            <h1>{owner.setup ? 'Set up owner access' : 'Welcome back'}</h1>
+            <p>
+              {owner.setup
+                ? 'Use the one-time code on this computer and choose a new passphrase for Sift.'
+                : 'Sign in to manage your spare WhatsApp account.'}
+            </p>
+            {owner.setup && (
+              <label>
+                Setup code
+                <input name="code" type="password" required autoComplete="off" maxLength={96} />
+                <small>Stored in .local/pairing/setup-code.txt</small>
+              </label>
+            )}
+            <label>
+              {owner.setup ? 'New Sift passphrase' : 'Sift passphrase'}
+              <input
+                type="password"
+                name="passphrase"
+                minLength={14}
+                maxLength={256}
+                required
+                autoComplete={owner.setup ? 'new-password' : 'current-password'}
+              />
+              {owner.setup && (
+                <small>At least 14 characters. Use a separate passphrase for Sift.</small>
+              )}
+            </label>
+            <button className="pair-action" disabled={busy}>
+              {owner.setup ? 'Create passphrase' : 'Sign in'} <ArrowRight size={19} />
+            </button>
+          </form>
+        ) : (
+          <>
+            {connected ? (
+              <>
+                <CheckCircle2 className="pair-icon" />
+                <h1>Spare account connected</h1>
+                <p>
+                  WhatsApp is linked to this computer. This preview only manages the connection. The
+                  separate mock inbox still uses fictional chats.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1>Link your spare account</h1>
+                <p>
+                  Switch to your spare number in WhatsApp first. Keep your primary account unlinked.
+                </p>
+                {state === 'unlinked' || state === 'stopped' ? (
+                  <>
+                    <div className="pair-note">
+                      <ShieldCheck />
+                      <p>
+                        This unofficial integration can lead to account restrictions. The local
+                        gateway can read and store decrypted messages. History limits are best
+                        effort.
+                      </p>
+                    </div>
+                    <button
+                      className="pair-action"
+                      disabled={busy}
+                      onClick={() => act('start', { spareAccount: true })}
+                    >
+                      <QrCode size={20} />
+                      Link spare account
+                    </button>
+                  </>
+                ) : state === 'scan' ? (
+                  <>
+                    {sharing ? (
+                      <>
+                        <div className="qr">
+                          {qr ? (
+                            <img alt="Scan from the spare WhatsApp account" src={qr} />
+                          ) : (
+                            <span>Preparing QR code…</span>
+                          )}
+                        </div>
+                        <p>
+                          In WhatsApp, open <strong>Linked devices</strong>, choose{' '}
+                          <strong>Link a device</strong> and scan this code. Keep the QR private.
+                        </p>
+                        <button
+                          className="pair-secondary"
+                          onClick={() => {
+                            show(false)
+                            image(undefined)
+                          }}
+                        >
+                          Hide QR
+                        </button>
+                      </>
+                    ) : (
+                      <button className="pair-action" onClick={() => show(true)}>
+                        <QrCode />
+                        Show QR for spare account
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <p className="pair-note" role="status">
+                    <Smartphone />
+                    {state === 'starting'
+                      ? 'Starting the linked device…'
+                      : state === 'attention'
+                        ? 'Check the spare phone for a confirmation request.'
+                        : state === 'failed'
+                          ? 'The gateway reported a failure. Check the spare phone for restrictions before reconnecting.'
+                          : 'Checking gateway connection…'}
+                  </p>
+                )}
+              </>
+            )}
+            <div className="pair-footer">
+              <button className="pair-secondary" disabled={busy} onClick={() => act('signout', {})}>
+                <LogOut size={16} />
+                Sign out
+              </button>
+              {state && state !== 'unlinked' && state !== 'stopped' && (
+                <button className="pair-secondary" onClick={() => confirmUnlink(true)}>
+                  Unlink device
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {warning && <p role="alert">{warning}</p>}
+        <div className="pair-local">
+          <LockKeyhole size={14} />
+          Local access only
+        </div>
+      </section>
+      {confirm && signedIn && (
+        <Modal title="Unlink this device?" onClose={() => confirmUnlink(false)}>
+          <p>
+            This ends the WhatsApp link, removes the gateway session data and signs all browsers out
+            of Sift. The official phone app stays connected.
+          </p>
+          <button
+            className="confirm"
+            disabled={busy}
+            onClick={() => act('unlink', { confirm: 'unlink' })}
+          >
+            Unlink device
+          </button>
+        </Modal>
+      )}
+    </main>
+  )
+}

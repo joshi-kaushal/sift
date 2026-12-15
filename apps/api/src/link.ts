@@ -1,0 +1,193 @@
+import express from 'express'
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
+import { loginSchema } from '@sift/shared'
+import type { Device } from '@sift/whatsapp-adapter'
+
+const origin = 'http://localhost:3120'
+const cookie = 'sift_test_session'
+const ttl = 8 * 60 * 60 * 1000
+const flags = { path: '/api/link', secure: true, httpOnly: true, sameSite: 'strict' } as const
+function hash(passphrase: string, salt: Buffer) {
+  return new Promise<Buffer>((resolve, reject) => {
+    scrypt(
+      passphrase,
+      salt,
+      64,
+      { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 },
+      (err, key) => (err ? reject(err) : resolve(key)),
+    )
+  })
+}
+export function fileOwner(file: string, setupDigest: string) {
+  if (!/^[a-f0-9]{64}$/.test(setupDigest)) throw Error('Invalid setup configuration')
+  async function load() {
+    try {
+      const data = await readFile(file)
+      if (data.length !== 80) throw Error('Invalid owner data')
+      return data
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null
+      throw error
+    }
+  }
+  return {
+    async setup() {
+      return (await load()) === null
+    },
+    async authenticate(passphrase: string, code?: string) {
+      const saved = await load()
+      if (saved)
+        return timingSafeEqual(saved.subarray(16), await hash(passphrase, saved.subarray(0, 16)))
+      const digest = createHash('sha256')
+        .update(code ?? '')
+        .digest()
+      if (!timingSafeEqual(digest, Buffer.from(setupDigest, 'hex'))) return false
+      const salt = randomBytes(16)
+      await writeFile(file, Buffer.concat([salt, await hash(passphrase, salt)]), {
+        flag: 'wx',
+        mode: 0o600,
+      })
+      return true
+    },
+  }
+}
+
+export function createLinkApp(
+  device: Device,
+  owner: ReturnType<typeof fileOwner>,
+  clock = Date.now,
+) {
+  const app = express()
+  app.disable('x-powered-by')
+  app.disable('etag')
+  app.use((_req, res, next) => {
+    res.set({
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy':
+        "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'",
+    })
+    next()
+  })
+  app.get('/api/health', (_req, res) => {
+    res.json({ mode: 'pairing' })
+  })
+  const signedIn = new Map<string, number>()
+  let attempts: number[] = []
+  let verifying = false
+  app.use((req, res, next) => {
+    if (req.headers.host !== 'localhost:3120') {
+      res.sendStatus(403)
+      return
+    }
+    next()
+  })
+  const routes = express.Router()
+  routes.use(
+    (req, res, next) => {
+      if (
+        req.get('X-Sift') !== 'pairing' ||
+        (req.get('origin') && req.get('origin') !== origin) ||
+        (req.method !== 'GET' && (req.get('origin') !== origin || !req.is('application/json')))
+      ) {
+        res.sendStatus(403)
+        return
+      }
+      for (const [id, until] of signedIn) if (until <= clock()) signedIn.delete(id)
+      res.locals.id = req.headers.cookie
+        ?.split(/;\s*/)
+        .find((x) => x.startsWith(cookie + '='))
+        ?.slice(cookie.length + 1)
+      next()
+    },
+    express.json({ limit: '2kb' }),
+  )
+  routes.get('/owner', async (_req, res) => {
+    res.json({ setup: await owner.setup(), signedIn: signedIn.has(res.locals.id) })
+  })
+  routes.post('/login', async (req, res) => {
+    attempts = attempts.filter((at) => at > clock() - 60000)
+    if (verifying || attempts.length >= 5) {
+      res.sendStatus(429)
+      return
+    }
+    const parsed = loginSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.sendStatus(400)
+      return
+    }
+    attempts.push(clock())
+    verifying = true
+    try {
+      if (!(await owner.authenticate(parsed.data.passphrase, parsed.data.code))) {
+        res.sendStatus(401)
+        return
+      }
+      attempts = []
+      signedIn.delete(res.locals.id)
+      const id = randomBytes(32).toString('hex')
+      signedIn.set(id, clock() + ttl)
+      res.cookie(cookie, id, { ...flags, maxAge: ttl }).json({ ok: true })
+    } finally {
+      verifying = false
+    }
+  })
+  routes.use((_req, res, next) => {
+    if (!signedIn.has(res.locals.id)) {
+      res.sendStatus(401)
+      return
+    }
+    next()
+  })
+  routes.post('/signout', (_req, res) => {
+    signedIn.delete(res.locals.id)
+    res.clearCookie(cookie, flags).json({ ok: true })
+  })
+  routes.get('/session', async (_req, res) => {
+    res.json({ state: await device.status() })
+  })
+  routes.post('/start', async (req, res) => {
+    if (req.body?.spareAccount !== true) {
+      res.sendStatus(400)
+      return
+    }
+    await device.start()
+    res.json({ ok: true })
+  })
+  routes.get('/qr', async (_req, res) => {
+    const qr = await device.qr()
+    if (!signedIn.has(res.locals.id) || signedIn.get(res.locals.id)! <= clock()) {
+      res.sendStatus(401)
+      return
+    }
+    if (!qr) {
+      res.sendStatus(409)
+      return
+    }
+    res.type('image/png').send(Buffer.from(qr))
+  })
+  routes.post('/unlink', async (req, res) => {
+    if (req.body?.confirm !== 'unlink') {
+      res.sendStatus(400)
+      return
+    }
+    await device.unlink()
+    signedIn.clear()
+    res.clearCookie(cookie, flags).json({ ok: true })
+  })
+  app.use('/api/link', routes)
+  app.use('/api', (_req, res) => {
+    res.sendStatus(404)
+  })
+  const errors: express.ErrorRequestHandler = (error: unknown, _req, res, next) => {
+    if (res.headersSent) {
+      next(error)
+      return
+    }
+    res.sendStatus(error instanceof SyntaxError ? 400 : 502)
+  }
+  app.use(errors)
+  return app
+}

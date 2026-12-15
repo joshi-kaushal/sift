@@ -1,0 +1,94 @@
+import type { LinkState } from '@sift/shared'
+import { z } from 'zod'
+
+export interface Device {
+  status(): Promise<LinkState>
+  start(): Promise<void>
+  qr(): Promise<Uint8Array | null>
+  unlink(): Promise<void>
+}
+
+const states = {
+  STOPPED: 'stopped',
+  STARTING: 'starting',
+  SCAN_QR_CODE: 'scan',
+  WORKING: 'connected',
+  FAILED: 'failed',
+  PASSKEY_REQUIRED: 'attention',
+  PASSKEY_CONFIRMATION_REQUIRED: 'attention',
+} as const
+const sessions = z
+  .array(z.object({ name: z.literal('default'), status: z.enum(statesKeys()) }))
+  .max(1)
+function statesKeys() {
+  return Object.keys(states) as (keyof typeof states)[]
+}
+
+export function createDevice(key: string, transport: typeof fetch = fetch): Device {
+  if (!key) throw Error('Missing gateway credentials')
+  async function call(path: string, body?: object, image = false) {
+    const response = await transport('http://sift-gateway:3000/api/' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        'X-Api-Key': key,
+        Accept: image ? 'image/png' : 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      redirect: 'error',
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(10000),
+    })
+    if (!response.ok) throw Error('Gateway request failed')
+    return response
+  }
+  async function status(): Promise<LinkState> {
+    const result = await call('sessions?all=true')
+    const [session] = sessions.parse(await result.json())
+    return session ? states[session.status] : 'unlinked'
+  }
+  let changing = false
+  async function change(action: () => Promise<void>) {
+    if (changing) throw Error('Device operation in progress')
+    changing = true
+    try {
+      await action()
+    } finally {
+      changing = false
+    }
+  }
+  return {
+    status,
+    start: () =>
+      change(async () => {
+        const state = await status()
+        if (state === 'unlinked') {
+          await call('sessions', {
+            name: 'default',
+            start: true,
+            config: { debug: false, ignore: { status: true, channels: true } },
+          })
+        } else if (state === 'stopped') await call('sessions/default/start', {})
+      }),
+    async qr() {
+      if ((await status()) !== 'scan') return null
+      const response = await call('default/auth/qr?format=image', undefined, true)
+      if (response.headers.get('content-type')?.split(';')[0] !== 'image/png')
+        throw Error('Invalid QR response')
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      if (
+        bytes.length < 24 ||
+        bytes.length > 512 * 1024 ||
+        ![137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v)
+      )
+        throw Error('Invalid QR image')
+      return bytes
+    },
+    unlink: () =>
+      change(async () => {
+        const state = await status()
+        if (state === 'unlinked') return
+        if (state !== 'stopped') await call('sessions/default/stop', {})
+        await call('sessions/default/logout', {})
+      }),
+  }
+}

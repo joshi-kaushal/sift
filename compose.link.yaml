@@ -1,0 +1,70 @@
+name: sift-link
+services:
+  sift-link:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+    ports:
+      - '127.0.0.1:3120:3100'
+    environment:
+      SIFT_LINK: 'true'
+      SIFT_CONTAINER: 'true'
+      SIFT_SETUP_DIGEST: ${SIFT_SETUP_DIGEST:?Run the local setup first}
+      SIFT_GATEWAY_KEY: ${SIFT_GATEWAY_KEY:?Missing gateway key}
+    volumes:
+      - owner:/sift/state
+    networks: [private, loopback]
+    depends_on:
+      sift-gateway:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3100/api/health').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  sift-gateway:
+    image: ${SIFT_WAHA_IMAGE:-devlikeapro/waha:gows-2026.11.1@sha256:21fe3a3be3f500764ab7705609ad045e147845726423e896a90f7ba4ca179b76}
+    networks: [private, outbound]
+    volumes:
+      - linked:/app/.sessions
+    environment:
+      WAHA_API_KEY: ${SIFT_GATEWAY_KEY:?Missing gateway key}
+      WAHA_DASHBOARD_ENABLED: 'false'
+      WHATSAPP_SWAGGER_ENABLED: 'false'
+      WAHA_PRINT_QR: 'false'
+      WAHA_LOG_LEVEL: error
+      WAHA_HTTP_LOG_LEVEL: error
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_EVENTS_DOWNLOAD_MEDIA: 'false'
+      WAHA_API_DOWNLOAD_MEDIA: 'false'
+      WAHA_GOWS_DEVICE_REQUIRE_FULL_SYNC: 'false'
+      WAHA_GOWS_DEVICE_HISTORY_SYNC_FULL_SYNC_DAYS_LIMIT: '30'
+      WAHA_GOWS_DEVICE_HISTORY_SYNC_RECENT_SYNC_DAYS_LIMIT: '30'
+      WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT: '100'
+    logging:
+      driver: 'none'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/server/version',{headers:{'X-Api-Key':process.env.WAHA_API_KEY}}).then(async r=>process.exit(r.ok&&(await r.json()).engine==='GOWS'?0:1))",
+        ]
+      interval: 8s
+      timeout: 5s
+      retries: 12
+networks:
+  private:
+    internal: true
+  loopback: {}
+  outbound: {}
+volumes:
+  owner: {}
+  linked: {}

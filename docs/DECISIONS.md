@@ -53,3 +53,9 @@ Vite proxies API calls during development. Express serves the built client so a 
 ### Docker follow-up · 2026-12-15
 
 After a disk-full failure the cached Bookworm image contained an empty Node executable. Shell commands appeared to succeed without producing build artifacts. Use the verified Node 22 Trixie slim digest for both stages and check the binary before installing dependencies. Review and update the base digest when taking Node security updates.
+
+## D12 · Isolate the spare-account link
+
+On 2026-12-15 the owner approved pairing a spare account locally. Use a separate Compose project, owner credential, linked-device volume and loopback port. Keep the fictional inbox independent. Launching the stack makes no request to create a WhatsApp session. The owner explicitly starts pairing and scans the code. Restrict this step to sign-in, connection status, pairing, sign-out and unlink. Review live chat access separately.
+
+Compose defaults to the pinned GOWS release. A damaged local Docker cache required an isolated builder to copy the filesystem from that digest into a fresh local image. The ignored environment file selects this machine's local image through `SIFT_WAHA_IMAGE`. Its image digest differs from upstream. Keep the upstream pin for clean installs and treat overrides as privileged configuration.

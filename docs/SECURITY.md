@@ -1,6 +1,14 @@
 # Security and operations
 
-These are acceptance requirements for future implementation. No live service, backup or recovery mechanism exists yet.
+The [pairing preview](../README.md#local-pairing-preview) implements local access for device management. Production access, live messaging, backups and recovery remain future requirements.
+
+## Local pairing
+
+- The separate Compose project publishes only the app at `http://localhost:3120` on IPv4 loopback. The gateway has outbound access, a private API key and no published ports. Its dashboard, Swagger, QR printing and Docker log collection are disabled. The mock has no route to the gateway.
+- Protect the computer, browser, Docker daemon, volumes and both files under `.local/pairing`. Other local services can share localhost cookies across ports. Use a trusted browser profile and avoid untrusted local services. This HTTP setup is for local testing only. Never forward the port.
+- Setup verifies a random code against a SHA-256 digest and creates an exclusive owner file with a random salt and scrypt hash in the owner volume. The code file remains on disk and cannot reset an existing passphrase. Losing the volume could reopen setup with the same code. There is no passphrase recovery flow.
+- Login allows one verification at a time and blocks after five failed attempts within a minute. The API checks the host, a custom header and the origin on mutations. It issues a Secure, HttpOnly, SameSite=Strict cookie scoped to `/api/link`. In-memory sessions expire after eight hours or on API restart. Sign-out revokes the current session. Successful unlink revokes all sessions. Remote revocation of individual browsers is pending.
+- The gateway owns the linked volume. Linking may synchronize history immediately. Disabling media downloads and requesting recent history do not establish a retention deadline. Check removal under Linked devices on the phone after unlinking. Treat residual data as sensitive until separately verified or erased.
 
 ## Trust boundaries
 

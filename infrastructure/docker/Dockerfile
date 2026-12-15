@@ -18,6 +18,7 @@ COPY --from=build /sift/node_modules node_modules
 COPY --from=build /sift/packages packages
 COPY --from=build /sift/apps/api apps/api
 COPY --from=build /sift/apps/web/dist apps/web/dist
+RUN mkdir /sift/state && chown node:node /sift/state && chmod 700 /sift/state
 USER node
 EXPOSE 3100
 CMD ["node", "apps/api/dist/server.js"]

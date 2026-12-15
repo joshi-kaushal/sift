@@ -1,6 +1,15 @@
 import { z } from 'zod'
 
 const id = z.string().min(1).max(256)
+export const linkSchema = z.object({
+  state: z.enum(['unlinked', 'starting', 'scan', 'connected', 'failed', 'attention', 'stopped']),
+})
+export type LinkState = z.infer<typeof linkSchema>['state']
+export const ownerSchema = z.object({ setup: z.boolean(), signedIn: z.boolean() })
+export const loginSchema = z.strictObject({
+  passphrase: z.string().min(14).max(256),
+  code: z.string().max(96).optional(),
+})
 export const connectionSchema = z.object({ mode: z.literal('mock'), status: z.literal('ready') })
 export const textSchema = z.string().trim().min(1).max(4096)
 export const sendSchema = z.strictObject({ chatId: id, operationId: z.uuid(), text: textSchema })

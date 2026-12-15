@@ -10,6 +10,8 @@ The official app stays on your phone. Sift will use an unofficial linked device 
 
 The Phase 1 mock inbox runs locally with fictional conversations. It has no WhatsApp connection or owner authentication. Keep it on loopback and use fictional messages only. All browsers of one server share the same in-memory data. Restarting the API resets it. Reloading clears drafts.
 
+Phase 2 adds a separate [local pairing preview](#local-pairing-preview). It can manage a secondary account's connection. The live inbox, read receipts and sending are still pending.
+
 ## Run locally
 
 Use Node.js 22.12+ on the 22.x line or Node.js 24.x, with npm. From the repository root run
@@ -38,6 +40,23 @@ The browser suite starts a separate mock on port 3199. Use a Playwright Chromium
 ## Optional Docker preview
 
 The default Compose configuration builds the web app into the API image. Run `docker compose up --build --wait` and open the built inbox. When the local Node preview is already using port 3100, set `$env:SIFT_PORT = '3110'` in PowerShell before starting Compose and open [the Docker inbox](http://127.0.0.1:3110). Stop it with `docker compose stop`. The separate `gateway` profile has no published port or route to the mock. Reserve it for the [unpaired checks](docs/PHASE-0.md#unpaired-checks).
+
+## Local pairing preview
+
+Use only an approved spare WhatsApp account on a trusted computer. The local gateway can read and store decrypted history after linking. The requested 30 days and 100 initial messages per chat are best-effort settings. See [local access and storage](docs/SECURITY.md#local-pairing).
+
+On first install only, run `node scripts/setup-link.mjs` from the project root. Keep the generated files under `.local/pairing` private. Start or rebuild with Docker Desktop running.
+
+```sh
+docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --build --wait
+```
+
+1. Open [Sift pairing](http://localhost:3120/) in Chrome on this computer. Use the exact hostname and port shown.
+2. Copy the code from `.local/pairing/setup-code.txt` into the setup form. Choose a unique passphrase of at least 14 characters and save it securely. Subsequent sign-ins use only the passphrase.
+3. Switch WhatsApp to the spare number first. Click **Link spare account** in Sift. On the phone choose **Linked devices → Link a device** and scan the private QR. Keep the code and QR out of chat, logs and screenshots.
+4. Wait for **Spare account connected** and verify the device on the phone. Signing out leaves the phone link active. To revoke it, use **Unlink device** and verify removal on the phone. Revoke on the phone directly if needed.
+
+Stop both services with `docker compose --env-file .local/pairing/link.env -f compose.link.yaml stop`. Stopping preserves volumes and the device link. Keep the preview on loopback.
 
 ## Project guides
 

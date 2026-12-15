@@ -1,13 +1,14 @@
 # Sift implementation plan
 
-**Current checkpoint · 15 December 2026** — The [mock inbox](README.md#run-locally) runs locally and in Docker. The installed gateway schema was inspected offline. Review the adapter and security design before live work.
+**Current checkpoint · 15 December 2026** — The [mock inbox](README.md#run-locally) runs locally and in Docker. The separate [pairing preview](README.md#local-pairing-preview) is ready for the owner to link a spare account. Real chats and sends remain disabled.
 
 ## 0 · Close the remaining feasibility checks
 
 - [x] Inspect the empty project and host tools, initialize local Git and record product decisions.
 - [x] Compare engines, verify the release and image digest, review licensing, storage, history, events and media. See [Phase 0](docs/PHASE-0.md).
 - [x] Verify offline startup, version, authorization, empty session list and installed schema. Record [route differences](docs/PHASE-0.md#installed-contract--2026-12-15).
-- [ ] Add synthetic contract tests for the WAHA-specific request, response and event schemas before enabling the live adapter.
+- [x] Test WAHA session state, creation, QR responses and logout with synthetic gateway responses.
+- [ ] Add synthetic contract tests for chat, message and event schemas before enabling the live inbox.
 - [ ] Resolve any mismatch before implementing the affected live adapter method. Mock work can proceed independently.
 
 ## 1 · Mock foundation
@@ -54,6 +55,16 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 | Simulated gateway | Before live integration, inject the [event races](docs/ARCHITECTURE.md#failure-scenarios), duplicate webhooks, expired sessions and reconnect gaps. No real credentials. |
 | Linked account | Only after explicit approval, execute the [secondary-account checks](docs/PHASE-0.md#secondary-account-checks) separately. Report actual observations apart from simulated results. |
 
-## 2 · Review before linking
+## 2 · Gateway integration
 
-Review the adapter contract, login and revocation, private networking, gateway logging and storage with the owner. Complete simulated authentication and reconnect tests first. Approval for a secondary account is separate from production deployment.
+### 2A · Spare-account pairing
+
+- [x] Record approval for a local spare-account test. Isolate the gateway, owner credential and device volume from mock development.
+- [x] Implement owner setup, rate-limited login, sign-out, device status, explicit pairing, QR display and confirmed unlink.
+- [x] Verify type checking, lint, formatting, build, 14 Vitest checks and seven mock Playwright tests. Exercise the setup, QR, connected and signed-out screens in Chrome with a simulated device.
+- [x] Start both Docker services. Verify the setup page at 390 and 1366 pixels, writable owner storage, unauthorized status denial and an empty gateway session list.
+- [ ] Owner scans privately from the spare number. Check the phone and Sift agree. Verify session recovery after restart, sign-out and revocation with the test account.
+
+### 2B · Personal inbox
+
+Validate chat and history payloads, event continuity and reconnect behavior before connecting the Personal list. Start with read-only browsing. Keep automatic reads and sending disabled until the relevant [secondary-account checks](docs/PHASE-0.md#secondary-account-checks) pass.

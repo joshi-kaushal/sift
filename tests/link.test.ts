@@ -1,0 +1,139 @@
+import { describe, it, expect, vi } from 'vitest'
+import { createDevice } from '@sift/whatsapp-adapter'
+import { createLinkApp, fileOwner } from '../apps/api/src/link.js'
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdtemp, readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import request from 'supertest'
+
+const device = () => ({
+  status: vi.fn(async () => 'unlinked' as const),
+  start: vi.fn(async () => {}),
+  qr: vi.fn(async () => new Uint8Array([1, 2, 3])),
+  unlink: vi.fn(async () => {}),
+})
+const owner = { setup: async () => false, authenticate: async () => true }
+const headers = { Host: 'localhost:3120', Origin: 'http://localhost:3120', 'X-Sift': 'pairing' }
+const passphrase = 'fictional local test passphrase'
+describe('owner access', () => {
+  it('requires the one-time code, persists a salted hash and accepts only the chosen passphrase later', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'sift-unit-'))
+    const path = join(dir, 'owner')
+    const code = randomBytes(16).toString('hex')
+    const store = fileOwner(path, createHash('sha256').update(code).digest('hex'))
+    expect(await store.setup()).toBe(true)
+    expect(await store.authenticate(passphrase, 'other')).toBe(false)
+    expect(await store.authenticate(passphrase, code)).toBe(true)
+    expect((await readFile(path)).includes(passphrase)).toBe(false)
+    expect(await store.setup()).toBe(false)
+    expect(await store.authenticate('wrong passphrase', code)).toBe(false)
+    expect(await store.authenticate(passphrase)).toBe(true)
+  })
+  it('keeps the gateway inaccessible to unsigned, cross-origin and unconfirmed requests', async () => {
+    const d = device()
+    const app = request(createLinkApp(d, owner))
+    await app.get('/api/link/qr').set(headers).expect(401)
+    await app.get('/api/link/session').set(headers).expect(401)
+    await app.get('/api/chats').set(headers).expect(404)
+    await app
+      .post('/api/link/login')
+      .set({ ...headers, Origin: 'https://example.org' })
+      .send({ passphrase })
+      .expect(403)
+    const login = await app.post('/api/link/login').set(headers).send({ passphrase }).expect(200)
+    const cookie = login.headers['set-cookie'][0]
+    expect(cookie).toMatch(/HttpOnly; Secure; SameSite=Strict/)
+    const auth = { ...headers, Cookie: cookie.split(';')[0] }
+    await app.post('/api/link/start').set(auth).send({}).expect(400)
+    await app.post('/api/link/start').set(auth).send({ spareAccount: true }).expect(200)
+    expect(d.start).toHaveBeenCalledTimes(1)
+    await app
+      .get('/api/link/qr')
+      .set(auth)
+      .expect('Cache-Control', 'no-store')
+      .expect('Content-Type', /image\/png/)
+      .expect(200)
+    await app.post('/api/link/unlink').set(auth).send({}).expect(400)
+    await app.post('/api/link/signout').set(auth).send({}).expect(200)
+    await app.get('/api/link/qr').set(auth).expect(401)
+    expect(d.unlink).not.toHaveBeenCalled()
+  })
+  it('expires unused browser access and limits failed login attempts', async () => {
+    let now = 0
+    const app = request(
+      createLinkApp(device(), { ...owner, authenticate: async (p) => p === passphrase }, () => now),
+    )
+    const login = await app.post('/api/link/login').set(headers).send({ passphrase }).expect(200)
+    now = 9 * 3600 * 1000
+    await app
+      .get('/api/link/session')
+      .set({ ...headers, Cookie: login.headers['set-cookie'][0].split(';')[0] })
+      .expect(401)
+    for (let i = 0; i < 5; i++)
+      await app
+        .post('/api/link/login')
+        .set(headers)
+        .send({ passphrase: 'incorrect passphrase' })
+        .expect(401)
+    await app.post('/api/link/login').set(headers).send({ passphrase }).expect(429)
+  })
+})
+
+describe('WAHA device contract with synthetic responses', () => {
+  it('creates one device only on request, handles a QR and recovers connection state', async () => {
+    let phase = 'missing'
+    const calls: string[] = []
+    const d = createDevice('fictional', async (url, init) => {
+      const path = String(url).split('/api/')[1]
+      calls.push(init?.method + ' ' + path)
+      expect(new Headers(init?.headers).get('X-Api-Key')).toBe('fictional')
+      if (path === 'sessions?all=true')
+        return Response.json(
+          phase === 'missing'
+            ? []
+            : [{ name: 'default', status: phase, me: { private: 'redact' } }],
+        )
+      if (path === 'sessions') {
+        phase = 'SCAN_QR_CODE'
+        return Response.json({})
+      }
+      if (path.startsWith('default/auth/qr'))
+        return new Response(
+          new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, ...Array(24).fill(0)]),
+          { headers: { 'Content-Type': 'image/png' } },
+        )
+      return Response.json({})
+    })
+    expect(await d.status()).toBe('unlinked')
+    expect(await d.qr()).toBeNull()
+    await d.start()
+    expect(await d.status()).toBe('scan')
+    expect(await d.qr()).toHaveLength(32)
+    phase = 'WORKING'
+    await d.start()
+    expect(await d.status()).toBe('connected')
+    expect(await d.qr()).toBeNull()
+    expect(calls.filter((c) => c === 'POST sessions')).toHaveLength(1)
+    await d.unlink()
+    expect(calls.slice(-2)).toEqual(['POST sessions/default/stop', 'POST sessions/default/logout'])
+  })
+  it('rejects unknown devices, unexpected payloads and gateway errors', async () => {
+    for (const input of [
+      [{ name: 'other', status: 'WORKING' }],
+      [{ name: 'default', status: 'unknown' }],
+      {},
+    ]) {
+      const d = createDevice('fictional', async () => Response.json(input))
+      await expect(d.status()).rejects.toThrow()
+    }
+    const d = createDevice('fictional', async () => new Response('private data', { status: 500 }))
+    const app = request(createLinkApp(d, owner))
+    const login = await app.post('/api/link/login').set(headers).send({ passphrase })
+    const res = await app
+      .get('/api/link/session')
+      .set({ ...headers, Cookie: login.headers['set-cookie'][0].split(';')[0] })
+      .expect(502)
+    expect(res.text).not.toContain('private data')
+  })
+})

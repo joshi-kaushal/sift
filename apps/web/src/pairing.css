@@ -1,0 +1,140 @@
+.pairing {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px 12px;
+  background: var(--bg);
+}
+.pair-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: clamp(22px, 5vw, 38px);
+  width: min(100%, 440px);
+  box-shadow: var(--lift);
+}
+.pair-brand,
+.pair-local,
+.pair-action,
+.pair-secondary,
+.pair-footer,
+.pair-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pair-brand {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  margin-bottom: 26px;
+}
+.pair-brand span {
+  margin-left: auto;
+  padding: 5px 12px;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 600;
+  background: var(--selection);
+  color: var(--accent);
+  border-radius: 22px;
+}
+.pair-card h1 {
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.6px;
+  margin-bottom: 10px;
+}
+.pair-card p,
+.pair-card small,
+.pair-local {
+  color: var(--quiet);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pair-card label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 20px;
+}
+.pair-card input {
+  background: var(--bg);
+  padding: 11px 12px;
+  border-radius: 11px;
+  width: 100%;
+  margin-block: 6px;
+  font-size: 16px;
+  font-weight: 400;
+  border: 1px solid var(--line);
+}
+.pair-card small,
+.pair-local {
+  font-size: 12.5px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.pair-action,
+.pair-local {
+  justify-content: center;
+  margin-top: 24px;
+}
+.pair-action {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: var(--action);
+  color: white;
+  font-weight: 600;
+}
+.pair-action:disabled {
+  opacity: 0.6;
+}
+.pair-secondary {
+  font-size: 14px;
+  min-height: 40px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.pair-footer {
+  margin-top: 18px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.pair-card [role='alert'] {
+  color: var(--accent);
+  margin-top: 14px;
+}
+.pair-note {
+  background: var(--shade);
+  padding: 14px;
+  border-radius: 14px;
+  align-items: flex-start;
+  margin-top: 20px;
+}
+.pair-note svg,
+.pair-icon {
+  color: var(--accent);
+}
+.pair-icon {
+  margin-bottom: 14px;
+  width: 38px;
+  height: 38px;
+}
+.qr {
+  display: grid;
+  place-items: center;
+  width: min(100%, 288px);
+  aspect-ratio: 1;
+  background: white;
+  color: #333;
+  padding: 10px;
+  margin: 20px auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.qr img {
+  width: 100%;
+  image-rendering: pixelated;
+}
