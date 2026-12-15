@@ -7,7 +7,7 @@ The first usable release is **personal text**. The mock build is a development c
 | Phase | Outcome | Evidence to finish |
 | --- | --- | --- |
 | 0 · Feasibility | Local inventory, gateway selection, contract checks | [Research recorded](PHASE-0.md). Running image and installed OpenAPI checks remain open. |
-| 1 · Foundation | npm workspaces, mock API and responsive client | Local inbox and tests implemented. [Docker runtime checks](../plan.md) remain open. |
+| 1 · Foundation | npm workspaces, mock API and responsive client | Local inbox, tests and mock Docker health verified. Real mobile keyboard check remains open. |
 | 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Simulated failures pass. With approval, a secondary account survives restart and matches phone activity. |
 | 3 · Messaging | Personal text milestone, then group text and richer actions | Pass the release scenarios below. Track later actions independently by verified capability. |
 | 4 · Multimedia | Attachments and voice notes | Transfers, playback, unavailable media and cleanup tested on target browsers and the approved secondary account. |

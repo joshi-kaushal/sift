@@ -37,7 +37,7 @@ The browser suite starts a separate mock on port 3199. Use a Playwright Chromium
 
 ## Optional Docker preview
 
-The default Compose configuration builds the web app into the API image. Run `docker compose up --build --wait` and open the built inbox. To change its host port, set `SIFT_PORT` as shown in [.env.example](.env.example). Stop it with `docker compose stop`. The separate `gateway` profile has no published port or route to the mock. Reserve it for the [unpaired checks](docs/PHASE-0.md#unpaired-checks). Docker runtime verification is pending.
+The default Compose configuration builds the web app into the API image. Run `docker compose up --build --wait` and open the built inbox. When the local Node preview is already using port 3100, set `$env:SIFT_PORT = '3110'` in PowerShell before starting Compose and open [the Docker inbox](http://127.0.0.1:3110). Stop it with `docker compose stop`. The separate `gateway` profile has no published port or route to the mock. Reserve it for the [unpaired checks](docs/PHASE-0.md#unpaired-checks).
 
 ## Project guides
 

@@ -49,3 +49,7 @@ On 2026-12-15 the owner chose [GNU AGPL version 3 only](../LICENSE) (`AGPL-3.0-o
 On 2026-12-15 the mock foundation targeted Node 22.12+ on 22.x and 24.x, with the local 22.12.0 installation as the first test target. TypeScript project references build the shared modules before the API. Zod provides runtime validation and inferred types on both sides. The mock uses its own in-memory operation IDs for send reconciliation. A real gateway will need verified correlation before adopting that behavior.
 
 Vite proxies API calls during development. Express serves the built client so a single mock container can use the same relative paths. The isolated gateway profile cannot reach WhatsApp. Keep this setup separate from production. The Rollup override selects an available archive after npm returned 404 for 4.71.1. Recheck it on toolchain upgrades.
+
+### Docker follow-up · 2026-12-15
+
+After a disk-full failure the cached Bookworm image contained an empty Node executable. Shell commands appeared to succeed without producing build artifacts. Use the verified Node 22 Trixie slim digest for both stages and check the binary before installing dependencies. Review and update the base digest when taking Node security updates.

@@ -12,4 +12,9 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 - Added a local fictional inbox with Personal-first filtering, search, paged history, theme settings, per-chat drafts and mock text sends.
 - Added shared runtime schemas, an in-memory adapter, REST endpoints, browser tests and an optional Compose configuration.
 
+### Fixed
+
+- Eli Parker’s fictional photo now opens in the chat and viewer. A failed download still shows an unavailable attachment.
+- Pinned the Docker build to a verified Node 22 image and check that its executable is nonempty before installing dependencies.
+
 No application version has been released.

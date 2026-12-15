@@ -1,6 +1,6 @@
 # Phase 0 · Gateway feasibility
 
-**Reviewed 2026-12-15.** Proceed with mock development. GOWS is a viable candidate for personal text. Installed-schema and linked-device behavior remain unverified.
+**Reviewed 2026-12-15.** The pinned GOWS image passed offline startup, authentication and schema inspection in a clean builder. Linked-device behavior remains unverified.
 
 ## Environment
 
@@ -11,11 +11,11 @@ The Windows x64 project directory was empty, including hidden files, with no Git
 | Host | Windows build 22631, PowerShell 7.6.11 |
 | Host toolchain | Node.js 22.12.0 via nvm4w, npm 10.9.0, Git 2.45.2.windows.1 |
 | Container tools | Docker CLI 29.1.2, Compose v2.40.3-desktop.1 |
-| Docker engine | The desktop-linux named pipe was unavailable. No container or local Swagger checks ran. |
+| Docker engine | Docker Desktop Linux server 29.1.2 on linux/amd64 after recovery. |
 
 The sandbox resolved Node 24.22.3 and could not resolve npm. Check the active shell before choosing a workspace runtime. These values describe the inspection machine only.
 
-**Phase 1 follow-up, 2026-12-15.** Docker Desktop later reported server 29.1.2. Compose configuration validation passed with and without the isolated gateway profile. The default service list contained only `sift-api`. Image extraction failed with an I/O error and the Windows system drive ran out of space. Stop here until adequate Docker storage is available. Neither container health nor the installed WAHA schema has been verified. No session was created.
+**Phase 1 follow-up, 2026-12-15.** A disk-full failure left damaged layers in Docker’s local storage. After recovery, the default Compose service `sift-api` built and passed its health check on loopback port 3110. The gateway stayed out of the default stack. The original cached WAHA filesystem contained a truncated `libicudata.so.72.1` and stopped with exit 143. The GOWS executable itself matched its official layer. A fresh isolated extraction of the same image succeeded.
 
 ## Selected image
 
@@ -62,6 +62,23 @@ WAHA_API_DOWNLOAD_MEDIA=false
 - [Chats](https://waha.devlike.pro/docs/how-to/chats/) documents `GET /api/{session}/chats/overview` and `GET /api/{session}/chats/{chatId}/messages`. Use limit, offset and timestamp filters where supported. Advance offsets by the requested page size even on a short page. Check overlapping boundaries during concurrent arrivals.
 - [Events](https://waha.devlike.pro/docs/how-to/events/) documents `message.any` for incoming and own messages. Correlate phone and API sends with history and acknowledgements. Include edits, revocations, reactions, group changes and session status. The selected release can carry group Status in ordinary messages via `isGroupStatus`.
 - [Sending](https://waha.devlike.pro/docs/how-to/send-messages/) documents `POST /api/sendSeen` with message IDs and participant context for groups. Prefer this over a broad thread update. For voice target Ogg/Opus, check browser output and test conversion where needed. Verify image encoding and video compatibility before enabling uploads.
+
+## Installed contract · 2026-12-15
+
+The pinned image started with networking disabled in a fresh BuildKit instance. The server reported `2026.11.1`, `GOWS`, `CORE`. Unauthenticated session listing returned 401. Authenticated listing returned 200 with zero sessions. Basic-authenticated `/-json` returned 200 with 176 paths. No temporary credentials appeared in captured startup logs. No QR or session creation was requested.
+
+These mappings come from the installed OpenAPI schema. Only the server version, session list and schema were requested. The other routes require live validation.
+
+| Sift operation | WAHA method and path | Adapter implications |
+| --- | --- | --- |
+| Inspect or manage device | `GET /api/sessions/{session}`, `POST /api/sessions`, `POST /api/sessions/{session}/start` or `/logout`, `GET /api/{session}/auth/qr` | Separate creation from starting an existing session. Avoid deprecated global start and logout routes. |
+| List or resolve chats | `GET /api/{session}/chats/overview` with `ids`, `limit`, `offset` | The single-chat path advertises only DELETE. Resolve a chat through filtered overview. ChatSummary has no portable unread count. |
+| Contacts and participants | `GET /api/contacts/all` with session query, `GET /api/{session}/contacts/{id}`, `GET /api/{session}/groups/{id}/participants` | Validate opaque IDs and participant shapes before exposing them. |
+| History and media | `GET /api/{session}/chats/{chatId}/messages` and `GET /api/{session}/chats/{chatId}/messages/{messageId}` | Page with timestamp filters and offsets. Fetch individual media on demand with `downloadMedia`. The schema does not establish a generic file download route. |
+| Text and reads | `POST /api/sendText`, `POST /api/sendSeen` | Supply session and chatId. Text supports optional id and reply_to. Explicitly send seen messageIds even though the schema allows omission. |
+| Message actions | `PUT /api/reaction`, `POST /api/forwardMessage`, `PUT` or `DELETE /api/{session}/chats/{chatId}/messages/{messageId}` | Translate Sift's reaction POST and edit PATCH to PUT. Include chat context. Forwarding route presence alone does not prove engine support. |
+| Uploads | `POST /api/sendImage`, `/api/sendFile`, `/api/sendVoice`, `/api/sendVideo` | Send session, chatId and file. Voice and video also require convert. |
+| Events | `WAHAWebhookMessageAny` with WAMessage payload | Validate the envelope and filter isGroupStatus. Check phone echoes and acknowledgement timing using an approved test account. |
 
 ## Unpaired checks
 
