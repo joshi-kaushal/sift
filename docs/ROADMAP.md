@@ -1,0 +1,39 @@
+# Roadmap
+
+The first usable release is **personal text**. The mock build is a development checkpoint. Phases describe engineering order and may contain follow-up work beyond that first release.
+
+## Delivery sequence
+
+| Phase | Outcome | Evidence to finish |
+| --- | --- | --- |
+| 0 · Feasibility | Local inventory, gateway selection, contract checks | [Research recorded](PHASE-0.md). Running image and installed OpenAPI checks remain open. |
+| 1 · Foundation | npm workspaces, mock API and responsive client | [Plan checks](../plan.md) pass from a clean checkout with fictional data. |
+| 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Simulated failures pass. With approval, a secondary account survives restart and matches phone activity. |
+| 3 · Messaging | Personal text milestone, then group text and richer actions | Pass the release scenarios below. Track later actions independently by verified capability. |
+| 4 · Multimedia | Attachments and voice notes | Transfers, playback, unavailable media and cleanup tested on target browsers and the approved secondary account. |
+| 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | Keyboard, accessibility, themes, slow networks, reconnect and mobile keyboard tested. |
+| 6 · Production | Private Railway deployment | Review [operations](SECURITY.md), rehearse restore and rollback, obtain explicit approval before deploying. |
+
+## First usable release
+
+- Open Personal after a busy night in Groups. Search names, open a conversation or start one with an existing contact. Sort by latest eligible activity. Show names, pictures where available, previews and times.
+- Read older messages by scrolling up. Keep the same message under the reader's eyes when prepending history. Distinguish unavailable history, an empty conversation and a failed request.
+- Send multiline text, emoji and links. Reply in context with quoted text where verified. Receive new messages and phone-originated sends in real time. Show only supported sent, delivered, read and failed states.
+- Exercise the [read and delivery rules](DECISIONS.md) with two browsers, a hidden tab, overlapping pages, a dropped response and reconnect. An identical second message sent intentionally must survive reconciliation.
+- Show a meaningful attachment type and available caption when playback or download is unavailable. Leave unimplemented actions out of the interface.
+- Sign in, revoke one browser, recover from a server restart and unlink separately. Verify against an approved secondary account before claiming real WhatsApp support.
+
+## Later scope
+
+- **Groups and chat organization.** All, Personal and Groups filters, sender names, group details, participants, mentions and group updates. Verify pin and archive behavior separately from message pins. Advanced group administration stays outside the MVP.
+- **Message actions.** Reactions, edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
+- **Media.** Send and receive captioned images, video and documents. Include previews, playback, filenames, sizes, downloads, progress where available and expired-media recovery. Record, send and play compatible voice notes.
+- **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
+
+## Design throughout
+
+Keep navigation to Chats and Settings. Desktop shows the list and search beside the thread. Mobile starts with the list, opens a full-screen thread and returns with simple back navigation. Keep the composer accessible above the keyboard. Use calm neutral colors, light and dark themes, readable type, restrained motion, accessible contrast, visible focus and generous touch targets. Use distinct Sift branding. Reserve the tagline for welcome or authentication.
+
+## Excluded
+
+Status and Stories, Channels, a Communities interface, broadcast management, calls, payments, business catalogues, CRM tools, bots, automated or bulk messages, AI features and summaries, advertising, engagement optimization and social feeds. Keep the official app available for these tasks.

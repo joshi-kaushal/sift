@@ -1,0 +1,41 @@
+# Decision log
+
+Accepted on 2026-12-15 during the owner interview. Record changes with a date, reason and link to the decision they replace. The [roadmap](ROADMAP.md) tracks delivery separately.
+
+## D01 · One owner per deployment
+
+One Sift owner uses one linked WhatsApp account from multiple authenticated browsers. The phone remains primary. A single gateway session avoids cross-account routing and data isolation work. A second user needs a separate deployment.
+
+## D02 · Personal opens first
+
+A fresh launch always starts in Personal, even after leaving Groups open. Keep group counts inside All and Groups. No group badge in Personal, the app icon or navigation. Preserve the active filter when returning from a thread within the same session. A user can deliberately visit groups without changing tomorrow's starting point.
+
+## D03 · A visible latest message is the read boundary
+
+Only consider a read update when the selected thread is focused, the document is visible and the newest message is in view. Target only incoming messages actually seen. Browsing the list, scrolling through older history and receiving background events stay passive.
+
+If the gateway cannot target a safe set, suppress the write. If a count is unreliable, omit it. Missing counts can ship. Falsely marking unread messages as read cannot.
+
+## D04 · A timeout leaves delivery unknown
+
+Hold drafts per chat in memory. Reloading loses drafts. Offline users can type, but sending is disabled. A timeout leaves one “Delivery unknown” bubble until reconciliation or an explicit resend after a duplicate warning. This trades offline convenience for control over duplicate delivery.
+
+## D05 · Request recent history
+
+At the first approved link, request 30 days and at most 100 initial messages per chat. These are best-effort transfer targets. More or less history may arrive and stored messages can age past 30 days. WAHA owns persisted session data and available history. Fetch attachments on demand. Avoid a second message archive. Notifications start off.
+
+## D06 · Authenticate separately from WhatsApp
+
+A Sift passphrase protects access even on the private network. Each browser session can be revoked without unlinking the phone. Future private Railway hosting is acceptable with Tailscale and HTTPS. The owner accepts the hosting trust boundary. Deployment still needs separate approval.
+
+## D07 · Prove personal text first
+
+The first usable milestone covers finding a person, reading available context and replying reliably. Clearly label unsupported attachments. Group interactions, rich actions and multimedia remain planned. This keeps duplicate sends and missed messages visible as release blockers.
+
+## D08 · Use WAHA through a narrow adapter
+
+Start with GOWS to avoid Chromium. Keep NOWEB as a deliberate fallback if validation finds a blocking gap. An engine switch may change history and session behavior, so discuss migration before switching. See [evidence and image pin](PHASE-0.md).
+
+## D09 · Deliver documentation first
+
+This pass ends with local documentation and research. The mock application is the next increment. Choose Sift's distribution license before publication. Defer release numbering until there is a release candidate.

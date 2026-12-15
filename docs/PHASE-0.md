@@ -1,0 +1,79 @@
+# Phase 0 · Gateway feasibility
+
+**Reviewed 2026-12-15.** Proceed with mock development. GOWS is a viable candidate for personal text. Installed-schema and linked-device behavior remain unverified.
+
+## Environment
+
+The Windows x64 project directory was empty, including hidden files, with no Git repository. Local Git was initialized on `main` for this documentation baseline.
+
+| Check | Observed |
+| --- | --- |
+| Host | Windows build 22631, PowerShell 7.6.11 |
+| Host toolchain | Node.js 22.12.0 via nvm4w, npm 10.9.0, Git 2.45.2.windows.1 |
+| Container tools | Docker CLI 29.1.2, Compose v2.40.3-desktop.1 |
+| Docker engine | The desktop-linux named pipe was unavailable. No container or local Swagger checks ran. |
+
+The sandbox resolved Node 24.22.3 and could not resolve npm. Check the active shell before choosing a workspace runtime. These values describe the inspection machine only.
+
+## Selected image
+
+[GitHub releases](https://github.com/devlikeapro/waha/releases) listed [2026.11.1](https://github.com/devlikeapro/waha/releases/tag/2026.11.1) as latest, released 2 December 2026. The release source resolved to `985aa2de9cadd2eb9320418b669da98ed69fba30`. [Docker Hub metadata](https://hub.docker.com/v2/repositories/devlikeapro/waha/tags/gows-2026.11.1) confirmed the following tag and top-level digest. Use this reference for the first Compose gateway profile and verify the target platform before deployment.
+
+```text
+devlikeapro/waha:gows-2026.11.1@sha256:21fe3a3be3f500764ab7705609ad045e147845726423e896a90f7ba4ca179b76
+```
+
+The [WAHA repository](https://github.com/devlikeapro/waha) declares Apache-2.0. [Core includes former Plus functionality](https://waha.devlike.pro/docs/how-to/waha-plus/) since 2026.6.1, including multimedia and storage. No paid tier is indicated for this scope. Review notices and bundled dependencies before redistributing images. Sift's own license remains open.
+
+## Engine comparison
+
+The [engine matrix](https://waha.devlike.pro/docs/how-to/engines/) and rolling guides describe expected capabilities. Exact release source is stronger evidence for implementation details. Neither establishes successful delivery.
+
+| Capability | GOWS · first choice | NOWEB · fallback |
+| --- | --- | --- |
+| Runtime | Browserless, based on [whatsmeow](https://github.com/tulir/whatsmeow). | Browserless, based on [Baileys](https://baileys.wiki/). |
+| Initial history | [GOWS](https://waha.devlike.pro/docs/engines/gows/) defaults to requesting available history. Depth controls are experimental. | [NOWEB](https://waha.devlike.pro/docs/engines/noweb/) requires `config.noweb.store.enabled=true` for stored chats, contacts and history. Choose `config.noweb.store.fullSync` before pairing. Changing it later risks history loss. |
+| Overview and paging | Per-chat history and overview documented. Summary lacks portable count, pin, mute and archive fields. | Both documented with store enabled. Verify metadata independently. |
+| Sends and updates | Text, replies, receipts, edits, deletes, reactions, group messages and participant updates documented. | Similar advertised coverage. Payloads can differ. |
+| Forward and archive | Source implements forwarding despite an ambiguous matrix entry. Archive controls unconfirmed. | Forwarding and archive actions listed. Verify remote changes by refetching. |
+| Media | Image, video, file, voice and conversion routes listed. | Same categories listed. Validate formats and actual playback independently. |
+
+Inspect the release's [overview mapping](https://github.com/devlikeapro/waha/blob/2026.11.1/src/core/engines/gows/session.gows.core.ts#L2759-L2852) and [forwarding method](https://github.com/devlikeapro/waha/blob/2026.11.1/src/core/engines/gows/session.gows.core.ts#L1429-L1465). A message pin is distinct from a pinned chat. Unknown counts stay absent. Unknown mute state suppresses notifications. Keep unverified actions unavailable.
+
+## Configuration to validate
+
+Proposed inputs before first pairing, grouped here for review. This is a partial configuration and omits credentials.
+
+```dotenv
+WHATSAPP_DEFAULT_ENGINE=GOWS
+WAHA_PRINT_QR=False
+WAHA_GOWS_DEVICE_REQUIRE_FULL_SYNC=false
+WAHA_GOWS_DEVICE_HISTORY_SYNC_FULL_SYNC_DAYS_LIMIT=30
+WAHA_GOWS_DEVICE_HISTORY_SYNC_RECENT_SYNC_DAYS_LIMIT=30
+WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT=100
+WAHA_EVENTS_DOWNLOAD_MEDIA=false
+WAHA_API_DOWNLOAD_MEDIA=false
+```
+
+- Mount private persistent storage at `/app/.sessions` per [storage guidance](https://waha.devlike.pro/docs/how-to/storages/). Verify which history survives recreation. Historical requests do not impose deletion deadlines.
+- [Configuration](https://waha.devlike.pro/docs/how-to/config/) defaults to media downloads for both events and API results. Disable both. Fetch an authorized attachment with `downloadMedia=true` only when requested. A null media URL may indicate deferred download. Local media defaults to a 180-second lifetime. Verify expiry and re-fetch separately.
+- [Chats](https://waha.devlike.pro/docs/how-to/chats/) documents `GET /api/{session}/chats/overview` and `GET /api/{session}/chats/{chatId}/messages`. Use limit, offset and timestamp filters where supported. Advance offsets by the requested page size even on a short page. Check overlapping boundaries during concurrent arrivals.
+- [Events](https://waha.devlike.pro/docs/how-to/events/) documents `message.any` for incoming and own messages. Correlate phone and API sends with history and acknowledgements. Include edits, revocations, reactions, group changes and session status. The selected release can carry group Status in ordinary messages via `isGroupStatus`.
+- [Sending](https://waha.devlike.pro/docs/how-to/send-messages/) documents `POST /api/sendSeen` with message IDs and participant context for groups. Prefer this over a broad thread update. For voice target Ogg/Opus, check browser output and test conversion where needed. Verify image encoding and video compatibility before enabling uploads.
+
+## Unpaired checks
+
+1. Confirm Docker server availability. Resolve the pinned manifest for the host architecture. Start only the isolated, authenticated gateway with a disposable empty volume, no public port and no WhatsApp session.
+2. From the private network inspect the running version and [Swagger document at `/-json`](https://waha.devlike.pro/docs/how-to/swagger/). Record image digest, engine and schema differences. Check authentication on private data routes. Keep Swagger private.
+3. Map the [candidate Sift routes](ARCHITECTURE.md#sift-contracts) to actual methods, paths, body shapes, errors, identifiers and event schemas. Check [session lifecycle](https://waha.devlike.pro/docs/how-to/sessions/), QR, contacts, groups, history, reads, actions and media. Exercise schema validators with synthetic inputs.
+4. Check logs for secret exposure. Stop before creating a linked session or requesting a QR. Document any gaps and resolve them before relying on the relevant behavior.
+
+## Secondary-account checks
+
+Only with explicit approval and a secondary test account. Record version, case, expected result, observed result and pass or failure. Keep payloads and real identifiers out of evidence.
+
+- Pair privately, compare available history against known recent messages, then restart and recreate the gateway with the same volume. Verify recovery without rescanning.
+- Exchange personal and group messages from phone and browser. Observe event IDs, acknowledgement order, phone echoes, edits, reactions and deletion. Verify Status exclusion in snapshots and events.
+- Check same-second paging, focused reads with concurrent arrivals, unread accuracy, mute, archive and pin semantics. Repeat after a network gap. Confirm no automatic resend.
+- Round-trip captioned images, video, documents and voice. Check conversion, playback, delayed downloads, expired content and temporary-file cleanup.
+- Exercise disconnection, recovery, phone-side revocation and explicit unlink. Confirm browser logout leaves the linked device intact. Stop on account restrictions.
