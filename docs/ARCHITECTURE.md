@@ -1,6 +1,6 @@
 # Proposed architecture
 
-No services are implemented yet. The [decision log](DECISIONS.md) records the reasoning and the [Phase 0 report](PHASE-0.md) identifies evidence gaps.
+The mock build implements the web client, Express REST API, shared schemas and an in-memory adapter. The gateway, owner sessions, WebSockets and live synchronization below are planned. The [decision log](DECISIONS.md) records the reasoning and the [Phase 0 report](PHASE-0.md) identifies evidence gaps.
 
 ## Runtime and ownership
 
@@ -13,7 +13,7 @@ Owner's browsers ── HTTPS REST + WSS ──► sift-api ── private HTTP 
                                                                        Primary phone
 ```
 
-| Planned path | Responsibility |
+| Workspace | Responsibility |
 | --- | --- |
 | `apps/web` · sift-web | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Lucide and PWA shell. Own focus, navigation, in-memory drafts and optimistic rendering. |
 | `apps/api` · sift-api | Node.js, TypeScript and Express. Authenticate browsers, serve REST, authorize WebSockets, validate webhooks and coordinate reconciliation. |

@@ -43,3 +43,9 @@ This pass ends with local documentation and research. The mock application is th
 ## D10 · License Sift under AGPL v3 only
 
 On 2026-12-15 the owner chose [GNU AGPL version 3 only](../LICENSE) (`AGPL-3.0-only`). People who use a modified Sift instance over a network should be able to inspect the code they rely on. Section 13 requires those who modify Sift to prominently offer remote users the corresponding source of that version at no charge.
+
+## D11 · Keep the first build local and reproducible
+
+On 2026-12-15 the mock foundation targeted Node 22.12+ on 22.x and 24.x, with the local 22.12.0 installation as the first test target. TypeScript project references build the shared modules before the API. Zod provides runtime validation and inferred types on both sides. The mock uses its own in-memory operation IDs for send reconciliation. A real gateway will need verified correlation before adopting that behavior.
+
+Vite proxies API calls during development. Express serves the built client so a single mock container can use the same relative paths. The isolated gateway profile cannot reach WhatsApp. Keep this setup separate from production. The Rollup override selects an available archive after npm returned 404 for 4.71.1. Recheck it on toolchain upgrades.

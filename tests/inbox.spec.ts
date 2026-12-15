@@ -1,0 +1,103 @@
+import { test, expect } from '@playwright/test'
+test('personal first, drafts, keyboard, search and in-memory send', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Maya Chen' })).toBeVisible()
+  await expect(page.getByText('Coffee Club')).toHaveCount(0)
+  const input = page.getByRole('textbox', { name: 'Message', exact: true })
+  await input.fill('Save one')
+  await page.getByText('Arjun Mehta').click()
+  await expect(input).toHaveValue('')
+  await expect(page.getByLabel('2 unread')).toHaveCount(0)
+  await page.getByText('Maya Chen').click()
+  await expect(input).toHaveValue('Save one')
+  await input.press('Shift+Enter')
+  await input.pressSequentially('for me!')
+  await input.press('Enter')
+  await expect(page.locator('.bubble').filter({ hasText: 'for me!' })).toHaveCount(1)
+  await expect(input).toHaveValue('')
+  await page.getByLabel('Search loaded messages').click()
+  await page.getByPlaceholder('Search loaded messages').fill('cabin')
+  await expect(page.locator('.bubble')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Groups' }).click()
+  await expect(page.getByText('Coffee Club').first()).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Personal' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})
+test('mobile list, anchored history and offline draft', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 754 })
+  await page.goto('/')
+  await expect(page.locator('.thread')).toHaveCount(0)
+  await page.getByText('Maya Chen').click()
+  const log = page.locator('.log')
+  await expect(page.locator('.bubble').first()).toBeVisible()
+  const first = page.locator('[data-bubble]').first()
+  const before = await first.evaluate((el) => {
+    const container = el.closest('.log')!
+    container.scrollTop = 0
+    return { text: el.textContent, top: el.getBoundingClientRect().top }
+  })
+  const older = page.getByText('Load earlier messages')
+  if (await log.evaluate((el) => el.scrollHeight === el.clientHeight)) await older.click()
+  await expect(page.getByText('Anytime.')).toBeAttached()
+  await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  const after = await page
+    .locator('[data-bubble]')
+    .evaluateAll(
+      (nodes, text) => nodes.find((n) => n.textContent === text)?.getBoundingClientRect().top,
+      before.text,
+    )
+  expect(Math.abs(after! - before.top)).toBeLessThan(2)
+  expect(await page.locator('body').evaluate((el) => el.scrollWidth)).toBe(390)
+  await context.setOffline(true)
+  await page.getByPlaceholder('Write a message…').fill('Offline draft')
+  await expect(page.getByLabel('Send message')).toBeDisabled()
+  await context.setOffline(false)
+  await expect(page.getByLabel('Send message')).toBeEnabled()
+  await page.getByLabel('Back to chats').click()
+  await expect(page.getByPlaceholder('Search chats')).toBeVisible()
+})
+test('unknown delivery does not trigger a retry', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/api/messages/text', (route) => {
+    attempts++
+    return route.abort()
+  })
+  await page.goto('/')
+  await page.getByPlaceholder('Write a message…').fill('test timeout')
+  await page.getByLabel('Send message').click()
+  await expect(page.getByText('Delivery unknown', { exact: false })).toBeVisible()
+  await page.getByText('Resend').click()
+  await expect(page.getByText(/could create a duplicate/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  expect(attempts).toBe(1)
+})
+test('a list preview does not send a read receipt', async ({ page }) => {
+  await page.setViewportSize({ width: 380, height: 670 })
+  const reads: string[] = []
+  page.on('request', (r) => {
+    if (r.url().endsWith('/read')) reads.push(r.url())
+  })
+  await page.goto('/')
+  await page.getByPlaceholder('Search chats').fill('Sofia')
+  await expect(page.getByText('Sofia Reyes')).toBeVisible()
+  expect(reads).toEqual([])
+})
+test('a lost response reconciles through history without sending twice', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/api/messages/text', async (route) => {
+    attempts++
+    await route.fetch()
+    await route.abort()
+  })
+  await page.goto('/')
+  await page.getByPlaceholder('Write a message…').fill('Response dropped')
+  await page.getByLabel('Send message').click()
+  const item = page.locator('.bubble').filter({ hasText: 'Response dropped' })
+  await expect(item.locator('time')).toBeVisible()
+  await expect(item).toHaveCount(1)
+  expect(attempts).toBe(1)
+})

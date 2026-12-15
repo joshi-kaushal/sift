@@ -15,6 +15,8 @@ The Windows x64 project directory was empty, including hidden files, with no Git
 
 The sandbox resolved Node 24.22.3 and could not resolve npm. Check the active shell before choosing a workspace runtime. These values describe the inspection machine only.
 
+**Phase 1 follow-up, 2026-12-15.** Docker Desktop later reported server 29.1.2. Compose configuration validation passed with and without the isolated gateway profile. The default service list contained only `sift-api`. Image extraction failed with an I/O error and the Windows system drive ran out of space. Stop here until adequate Docker storage is available. Neither container health nor the installed WAHA schema has been verified. No session was created.
+
 ## Selected image
 
 [GitHub releases](https://github.com/devlikeapro/waha/releases) listed [2026.11.1](https://github.com/devlikeapro/waha/releases/tag/2026.11.1) as latest, released 2 December 2026. The release source resolved to `985aa2de9cadd2eb9320418b669da98ed69fba30`. [Docker Hub metadata](https://hub.docker.com/v2/repositories/devlikeapro/waha/tags/gows-2026.11.1) confirmed the following tag and top-level digest. Use this reference for the first Compose gateway profile and verify the target platform before deployment.

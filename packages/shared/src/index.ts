@@ -1,0 +1,52 @@
+import { z } from 'zod'
+
+const id = z.string().min(1).max(256)
+export const connectionSchema = z.object({ mode: z.literal('mock'), status: z.literal('ready') })
+export const textSchema = z.string().trim().min(1).max(4096)
+export const sendSchema = z.strictObject({ chatId: id, operationId: z.uuid(), text: textSchema })
+export type Send = z.infer<typeof sendSchema>
+
+const base = z.object({
+  id,
+  chatId: id,
+  at: z.number().int().nonnegative(),
+  from: z.enum(['me', 'them']),
+  sender: z.string().optional(),
+})
+export const messageSchema = z.discriminatedUnion('type', [
+  base.extend({ type: z.literal('text'), text: textSchema, operationId: z.uuid().optional() }),
+  base.extend({
+    type: z.literal('attachment'),
+    text: z.string(),
+    art: z.literal('alpine').optional(),
+  }),
+])
+export type Message = z.infer<typeof messageSchema>
+export const chatSchema = z.object({
+  id,
+  name: z.string().min(1),
+  kind: z.enum(['personal', 'group']),
+  avatar: z.number().int().nonnegative(),
+  unread: z.number().int().nonnegative().optional(),
+  last: messageSchema.nullable(),
+})
+export type Chat = z.infer<typeof chatSchema>
+export const chatsSchema = chatSchema.array()
+export const querySchema = z.strictObject({
+  before: id.optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(12),
+})
+export const pageSchema = z.object({
+  messages: messageSchema.array(),
+  next: id.nullable(),
+  earlierUnavailable: z.boolean(),
+})
+export type Page = z.infer<typeof pageSchema>
+export const readSchema = z.strictObject({ ids: z.array(id).min(1).max(100) })
+
+// Each merge concerns one linked account and one thread.
+export function mergeMessages(current: Message[], updates: Message[]) {
+  const byId = new Map(current.map((item) => [item.id, item]))
+  for (const item of updates) byId.set(item.id, item)
+  return [...byId.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}

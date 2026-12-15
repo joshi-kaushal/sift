@@ -1,0 +1,16 @@
+**
+!apps
+!apps/**
+!packages
+!packages/**
+!package.json
+!package-lock.json
+!tsconfig.build.json
+**/node_modules
+**/dist
+**/.env*
+**/.local
+**/*.log
+**/*.sqlite*
+**/.sessions
+**/.media

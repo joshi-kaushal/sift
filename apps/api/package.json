@@ -1,0 +1,15 @@
+{
+  "name": "sift-api",
+  "private": true,
+  "version": "0.0.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@sift/shared": "*",
+    "@sift/whatsapp-adapter": "*",
+    "express": "^5"
+  },
+  "devDependencies": {
+    "@types/express": "^5"
+  }
+}
