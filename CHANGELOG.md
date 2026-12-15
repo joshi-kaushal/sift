@@ -6,8 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Added All and read-only Groups to the linked Personal inbox, along with available sender names, profile thumbnails and a notice for single-message histories.
 - Added event-driven personal chat updates, reconnect refresh, offline drafts and opt-in text replies from the linked spare account. Timed-out sends remain visible for ID-based reconciliation and require confirmation to resend.
-
 - Documented the personal messaging workflow, engineering rules, delivery plan and security boundaries.
 - Selected a WAHA image for validation and recorded gaps in gateway documentation and runtime evidence.
 - Licensed Sift under the [GNU AGPL v3](LICENSE) (`AGPL-3.0-only`).

@@ -43,7 +43,8 @@ export function Thread(props: Props) {
   const historyLoader = props.history ?? api.history
   const live = !!props.history
   const [enabled, enable] = useState(false)
-  const compose = live && !enabled ? undefined : props
+  const group = live && chat.kind === 'group'
+  const compose = live && (!enabled || group) ? undefined : props
   const { draft, pending, onRead, revision, reconcile } = props
   const [staleHistory, markStale] = useState(false)
   const received = useRef(revision)
@@ -343,7 +344,14 @@ export function Thread(props: Props) {
                 Load earlier messages
               </button>
             ) : (
-              page.earlierUnavailable && <p className="notice">Earlier history is unavailable</p>
+              page.earlierUnavailable &&
+              page.messages.length > 0 && (
+                <p className="notice">
+                  {live && page.messages.length === 1
+                    ? 'Only one message synced. Check your phone for earlier history.'
+                    : 'Earlier history is unavailable'}
+                </p>
+              )
             ))}
           {results?.length === 0 && (
             <p className="notice">
@@ -489,6 +497,8 @@ export function Thread(props: Props) {
             </Button>
           </div>
         </div>
+      ) : group ? (
+        <div className="foot justify-center">Group · Read only · No read receipts</div>
       ) : (
         <div className="foot">
           Read only · No read receipts{' '}

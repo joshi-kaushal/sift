@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, RefreshCw, Search, X, LockKeyhole } from 'lucide-react'
-import { overviewSchema, pageSchema, type Chat } from '@sift/shared'
+import { overviewSchema, pageSchema, type Chat, type InboxScope } from '@sift/shared'
 import { Button } from './ui'
 import { ChatRow, filterChats } from './App'
 import { Thread } from './Thread'
@@ -21,7 +21,8 @@ export function Personal({
   replies: ReturnType<typeof useReplies>
   connected: boolean
 }) {
-  const updates = useChanges()
+  const [scope, switchScope] = useState<InboxScope>('Personal')
+  const updates = useChanges(scope !== 'Personal')
   const online = connected && updates.online
   const [chats, list] = useState<Chat[]>([])
   const [offset, more] = useState(0)
@@ -36,7 +37,7 @@ export function Personal({
   useEffect(() => {
     if (!revision || !online || status === 'busy') return
     let stale = false
-    linkRequest('personal?offset=0')
+    linkRequest('personal?offset=0&scope=' + scope)
       .then(async (response) => {
         const data = overviewSchema.parse(await response.json())
         if (stale) return
@@ -53,11 +54,11 @@ export function Personal({
     return () => {
       stale = true
     }
-  }, [revision, online, status])
+  }, [revision, online, status, scope])
   useEffect(() => {
     let stale = false
     setStatus('busy')
-    linkRequest('personal?offset=' + offset)
+    linkRequest('personal?offset=' + offset + '&scope=' + scope)
       .then(async (response) => {
         const data = overviewSchema.parse(await response.json())
         if (stale) return
@@ -75,7 +76,7 @@ export function Personal({
     return () => {
       stale = true
     }
-  }, [offset, attempt])
+  }, [offset, attempt, scope])
   useEffect(() => {
     const back = () => select(undefined)
     window.addEventListener('popstate', back)
@@ -91,15 +92,26 @@ export function Personal({
     retry((n) => n + 1)
     refresh((n) => n + 1)
   }
-  const shown = filterChats(chats, 'Personal', query)
+  const shown = filterChats(chats, scope, query)
+  function choose(value: InboxScope) {
+    if (value === scope) return
+    switchScope(value)
+    list([])
+    more(0)
+    cursor(null)
+    delay(false)
+    setStatus('busy')
+    if (selected && !filterChats([selected], value, '').length) select(undefined)
+  }
   return (
     <main className={'shell ' + (selected ? 'selected' : '')}>
-      <aside className="sidebar" aria-label="Personal chats">
+      <aside className="sidebar" aria-label={scope + ' chats'}>
         <div className="brand">
           <Button title="Manage device" aria-label="Manage device" onClick={close}>
             <ArrowLeft size={21} />
           </Button>
-          Personal
+          <img src="/sift.svg" height="28" width="28" alt="" />
+          Sift
           <Button
             className="ml-auto"
             title="Refresh chats"
@@ -127,6 +139,13 @@ export function Personal({
               </Button>
             )}
           </label>
+          <div className="filters" role="group" aria-label="Chat filters">
+            {(['All', 'Personal', 'Groups'] as const).map((value) => (
+              <button key={value} aria-pressed={scope === value} onClick={() => choose(value)}>
+                {value}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="list">
           {shown.map((chat) => (
@@ -150,7 +169,13 @@ export function Personal({
             <>
               {!shown.length && (
                 <p className="notice">
-                  {query ? 'No matching chats loaded' : 'No personal chats in the loaded history'}
+                  {query
+                    ? 'No matching chats loaded'
+                    : scope === 'Groups'
+                      ? 'No groups in the loaded history'
+                      : scope === 'All'
+                        ? 'No chats in the loaded history'
+                        : 'No personal chats in the loaded history'}
                 </p>
               )}
               {next !== null && (
@@ -178,7 +203,7 @@ export function Personal({
       {selected ? (
         <Thread
           key={selected.id}
-          chat={selected}
+          chat={chats.find((chat) => chat.id === selected.id) ?? selected}
           history={loadHistory}
           revision={revision}
           {...replies.forChat(selected.id)}
@@ -197,7 +222,11 @@ export function Personal({
       ) : (
         <section className="welcome">
           <img src="/sift.svg" width="44" alt="" />
-          Select a personal chat
+          {scope === 'Personal'
+            ? 'Select a personal chat'
+            : scope === 'Groups'
+              ? 'Select a group'
+              : 'Select a chat'}
         </section>
       )}
     </main>

@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 16 December 2026** — The [Personal preview](README.md#browse-the-spare-account) supports automatic refresh and opt-in spare-account text replies. The [mock inbox](README.md#run-locally) remains the default. Verification with real sends is still open.
+**Current checkpoint · 16 December 2026** — The owner sent a real text and received a reply without refreshing. The [linked preview](README.md#browse-the-spare-account) opens in Personal and offers read-only group browsing. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -79,4 +79,12 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Use gateway events as refresh signals. Check newest snapshots after connection, after a gap and periodically. Keep messaging disabled in the UI until the owner enables replies in an open thread.
 - [x] Test simulated incoming messages, offline drafts, timeouts, deliberate duplicate texts, ID reconciliation and successful responses in desktop and mobile Chrome.
 - [x] Pass 22 Vitest checks and 11 browser tests. Verify the linked device, unused ID generation, authenticated event heartbeat and signed-out denial separately.
-- [ ] Confirm an owner-initiated personal text appears once on the phone, then verify incoming and phone-originated messages, reconnect gaps, ordering and timing. Keep read requests off pending [secondary-account checks](docs/PHASE-0.md#secondary-account-checks).
+- [x] Owner confirmed a real send from Sift and an incoming reply without refreshing on the spare account.
+- [ ] Verify phone-side duplicate counts, phone-originated messages, reconnect gaps, ordering and timing. Keep read requests off pending [secondary-account checks](docs/PHASE-0.md#secondary-account-checks).
+
+### 2D · Filters, contacts and history
+
+- [x] Add opt-in All and Groups views. Keep group threads read-only. Filter Status and broadcasts. Show sender names, contact names and restricted profile thumbnails where available.
+- [x] Compare raw and normalized history depth in a bounded sample. Indicate when only one message is available after paging.
+- [ ] Verify a real group conversation against the phone. Review history depth for any specific chat where the linked device differs from the phone.
+- [ ] Later, support photo attachments and render reactions to outgoing messages. The owner observed both limitations in the spare-account check.

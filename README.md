@@ -60,9 +60,11 @@ Stop both services with `docker compose --env-file .local/pairing/link.env -f co
 
 ### Browse the spare account
 
-After signing in, choose **Open personal chats**. The list shows personal conversations from a page of up to 30 recent gateway chats. Use **Load more chats** to go further, even if a page has only groups. Search covers loaded chats. Select a person to fetch history. Older messages load as you scroll up. Names can be missing, and attachment previews show labels and available captions only.
+After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to browse groups in read-only mode. Each page filters up to 30 recent gateway chats. Use **Load more chats** even if the current page has no matches. Search covers loaded conversations in the selected filter.
 
-While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching away from the tab closes the inbox view. Use the back arrow beside Personal to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
+Open a conversation and scroll up for older messages. When the linked device only has one message, check the phone for earlier history. Names and profile pictures can be missing. Sift shows initials when a thumbnail is unavailable. Photos shared in messages still show as unavailable, and reactions are not displayed yet.
+
+While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching away from the tab closes the inbox view. Use the back arrow beside Sift to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
 
 ### Send a personal text
 

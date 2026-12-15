@@ -69,3 +69,7 @@ After the owner confirmed pairing, enable read-only browsing in the authenticate
 On 2026-12-16 advance D13 to automatic personal updates and opt-in text sends on the spare account. The existing `ws` package is now a direct runtime dependency so the API can bound payload size and check heartbeats. WAHA closed a header-only WebSocket with code 1008 immediately after upgrading. Use its [private socket authentication](SECURITY.md#local-pairing) and wait for a pong before reporting readiness. The browser uses streaming fetch for one-way refresh signals. This avoids changing the linked session's webhook configuration or exposing a new listener. One private connection per open inbox is acceptable for one owner. Periodic snapshots cover missed signals.
 
 Use the gateway's generated ID to help reconcile ambiguous outcomes. Keep one pending send per chat and protect against replay within the running API. A gateway response alone cannot prove recipient delivery. Leave reads disabled until targeted behavior is verified.
+
+## D15 · Keep group browsing separate from sending
+
+On 2026-12-16 extend the linked preview to the D02 filters. The API defaults to Personal. Request group summaries and group refresh signals only for All or Groups. Require a listed group before loading its history. Keep the send contract restricted to personal IDs. Profile thumbnails load for visible rows via the authenticated API and fall back to initials. Do not expand the history request or relink to investigate incomplete history.

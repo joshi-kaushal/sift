@@ -2,9 +2,11 @@
 
 The default build uses an in-memory adapter. The separate linked preview uses authenticated REST, a browser response stream and a private gateway WebSocket. The [decision log](DECISIONS.md) records the reasoning and the [Phase 0 report](PHASE-0.md) identifies evidence gaps. The production topology and signed webhooks below remain proposals.
 
-## Implemented personal snapshots
+## Implemented chat snapshots
 
 The owner opens the inbox explicitly. The app fetches `GET /api/link/personal?offset=0` and posts the selected ID and optional cursor to `/api/link/history` to keep identifiers out of URLs. Both require an active owner session and connected device. The adapter uses only GET requests to WAHA for these reads. It requests merged identifiers, disables history media downloads and returns an allowlist of fields. No second archive is created.
+
+The overview accepts `scope=Personal` by default. Selecting `All` or `Groups` includes group summaries and opts into group refresh signals on the private stream. The server checks group IDs against previously listed chats for that browser before returning history. The text route still accepts only personal IDs. Missing message previews have no activity timestamp. Profile thumbnails use [session-specific URLs](SECURITY.md#data-handling) kept on the server.
 
 Each page covers up to 30 raw records. The history cursor combines an inclusive timestamp with the number of raw records already consumed at that second. Merge by message ID and preserve the scroll position. This assumes stable gateway ordering within the second. Concurrent changes can still shift offsets. Manual refresh resets paging. Do not treat this snapshot as an event stream.
 

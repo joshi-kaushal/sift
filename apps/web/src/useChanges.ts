@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 // This stream carries refresh hints only. Recheck snapshots after gaps and periodically
 // so a dropped event cannot leave the current thread permanently stale.
-export function useChanges() {
+export function useChanges(groups = false) {
   const [revision, revise] = useState(0)
   const [streaming, stream] = useState(false)
   const [online, connect] = useState(navigator.onLine)
@@ -28,7 +28,7 @@ export function useChanges() {
       }
       arm()
       try {
-        const res = await fetch('/api/link/changes', {
+        const res = await fetch('/api/link/changes' + (groups ? '?groups=true' : ''), {
           headers: { 'X-Sift': 'pairing' },
           cache: 'no-store',
           signal: current.signal,
@@ -86,6 +86,6 @@ export function useChanges() {
       window.removeEventListener('online', network)
       window.removeEventListener('offline', network)
     }
-  }, [])
+  }, [groups])
   return { revision, streaming, online }
 }

@@ -40,19 +40,24 @@ export const chatSchema = z.object({
   name: z.string().min(1),
   kind: z.enum(['personal', 'group']),
   avatar: z.number().int().nonnegative().nullable(),
+  hasPicture: z.boolean().optional(),
   unread: z.number().int().nonnegative().optional(),
   last: messageSchema.nullable(),
 })
 export type Chat = z.infer<typeof chatSchema>
 export const chatsSchema = chatSchema.array()
 export const personalId = z.string().regex(/^[0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net)$/)
+export const groupId = z.string().regex(/^\d{1,32}(?:-\d{1,32})?@g\.us$/)
+export const inboxScope = z.enum(['Personal', 'All', 'Groups'])
+export type InboxScope = z.infer<typeof inboxScope>
+export const pictureQuery = z.strictObject({ chatId: z.union([personalId, groupId]) })
 export const replySchema = sendSchema.extend({ chatId: personalId })
 export const overviewSchema = z.object({
   chats: chatsSchema,
   next: z.number().int().nonnegative().nullable(),
 })
 export const personalQuery = z.strictObject({
-  chatId: personalId,
+  chatId: z.union([personalId, groupId]),
   before: z
     .string()
     .regex(/^\d{1,10}:\d{1,7}$/)

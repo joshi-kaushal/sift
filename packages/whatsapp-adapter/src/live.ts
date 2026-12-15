@@ -1,6 +1,6 @@
 import WebSocket from 'ws'
 import { z } from 'zod'
-import { personalId, type Message, type Send } from '@sift/shared'
+import { personalId, groupId, type Message, type Send } from '@sift/shared'
 import { gateway } from './device.js'
 
 const eventSchema = z.object({
@@ -14,21 +14,27 @@ const eventSchema = z.object({
     id: z.string().min(1).optional(),
   }),
 })
-export function personalChange(raw: string) {
+export function personalChange(raw: string, groups = false) {
   try {
     const result = eventSchema.safeParse(JSON.parse(raw))
     if (!result.success) return false
     const { payload, event } = result.data
     if (payload.isGroupStatus) return false
     const peer = payload.fromMe ? payload.to : payload.from
-    if (peer) return personalId.safeParse(peer).success
+    if (peer)
+      return personalId.safeParse(peer).success || (groups && groupId.safeParse(peer).success)
     // Revocations and some outbound echoes omit the peer. Signal a refresh only.
     return event !== 'message.any' || !!payload.id
   } catch {
     return false
   }
 }
-function subscribe(key: string, notify: (signal: 'ready' | 'refresh') => void, closed: () => void) {
+function subscribe(
+  key: string,
+  notify: (signal: 'ready' | 'refresh') => void,
+  closed: () => void,
+  groups = false,
+) {
   // WAHA authenticates /ws after the upgrade and ignores the REST key header.
   // Keep this URL inside the private adapter. Never log the URL, socket or errors.
   const socket = new WebSocket(
@@ -53,7 +59,7 @@ function subscribe(key: string, notify: (signal: 'ready' | 'refresh') => void, c
   socket.once('pong', () => notify('ready'))
   socket.on('open', () => socket.ping())
   socket.on('message', (data, binary) => {
-    if (!binary && personalChange(data.toString())) notify('refresh')
+    if (!binary && personalChange(data.toString(), groups)) notify('refresh')
   })
   socket.on('error', () => socket.terminate())
   socket.on('close', () => {
@@ -82,8 +88,8 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
     for (const [id, item] of operations) if (item.expires <= Date.now()) operations.delete(id)
   }
   return {
-    subscribe: (notify: Parameters<typeof subscribe>[1], closed: () => void) =>
-      subscribe(key, notify, closed),
+    subscribe: (notify: Parameters<typeof subscribe>[1], closed: () => void, groups = false) =>
+      subscribe(key, notify, closed, groups),
     reset: () => operations.clear(),
     correlate(messages: Message[]) {
       prune()

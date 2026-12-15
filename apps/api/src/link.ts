@@ -1,7 +1,15 @@
 import express from 'express'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
-import { loginSchema, personalQuery, replySchema } from '@sift/shared'
+import {
+  loginSchema,
+  personalQuery,
+  replySchema,
+  groupId,
+  inboxScope,
+  pictureQuery,
+} from '@sift/shared'
+import { pictureUrl, thumbnail } from './pictures.js'
 import type { Device, Inbox, Live } from '@sift/whatsapp-adapter'
 
 const origin = 'http://localhost:3120'
@@ -78,11 +86,13 @@ export function createLinkApp(
   })
   const signedIn = new Map<string, number>()
   const listed = new Map<string, Set<string>>()
+  const pictures = new Map<string, Map<string, string>>()
   const opened = new Map<string, Set<string>>()
   const streams = new Map<string, Set<express.Response>>()
   function revoke(id: string) {
     signedIn.delete(id)
     listed.delete(id)
+    pictures.delete(id)
     opened.delete(id)
     for (const stream of streams.get(id) ?? []) stream.end()
     streams.delete(id)
@@ -142,6 +152,7 @@ export function createLinkApp(
       const id = randomBytes(32).toString('hex')
       signedIn.set(id, clock() + ttl)
       listed.set(id, new Set())
+      pictures.set(id, new Map())
       opened.set(id, new Set())
       res.cookie(cookie, id, { ...flags, maxAge: ttl }).json({ ok: true })
     } finally {
@@ -177,15 +188,41 @@ export function createLinkApp(
     }
     routes.get('/personal', async (req, res) => {
       const offset = req.query.offset ?? '0'
-      if (typeof offset !== 'string' || !/^\d{1,7}$/.test(offset)) {
+      const scope = inboxScope.safeParse(req.query.scope ?? 'Personal')
+      if (!scope.success || typeof offset !== 'string' || !/^\d{1,7}$/.test(offset)) {
         res.sendStatus(400)
         return
       }
       await respond(res, async () => {
-        const page = await inbox.overview(Number(offset))
+        const page = await inbox.overview(Number(offset), scope.data, (id, raw) => {
+          const urls = pictures.get(res.locals.id)
+          const url = pictureUrl(raw)
+          if (url) urls?.set(id, url)
+          else urls?.delete(id)
+          return !!url
+        })
         for (const chat of page.chats) listed.get(res.locals.id)?.add(chat.id)
         return page
       })
+    })
+    routes.post('/picture', async (req, res) => {
+      const parsed = pictureQuery.safeParse(req.body)
+      const urls = pictures.get(res.locals.id)
+      const url = parsed.success ? urls?.get(parsed.data.chatId) : undefined
+      if (!url || !parsed.success) {
+        res.sendStatus(404)
+        return
+      }
+      const result = await thumbnail(url).catch(() => undefined)
+      if (
+        !result ||
+        (signedIn.get(res.locals.id) ?? 0) <= clock() ||
+        urls?.get(parsed.data.chatId) !== url
+      ) {
+        res.sendStatus(404)
+        return
+      }
+      res.type(result.type).send(result.bytes)
     })
     // Keep chat identifiers out of browser URLs and access logs.
     routes.post('/history', async (req, res) => {
@@ -194,8 +231,13 @@ export function createLinkApp(
         res.sendStatus(400)
         return
       }
+      const group = groupId.safeParse(parsed.data.chatId).success
+      if (group && !listed.get(res.locals.id)?.has(parsed.data.chatId)) {
+        res.sendStatus(403)
+        return
+      }
       await respond(res, async () => {
-        const page = await inbox.history(parsed.data)
+        const page = await inbox.history(parsed.data, group)
         if (!parsed.data.before && listed.get(res.locals.id)?.has(parsed.data.chatId))
           opened.get(res.locals.id)?.add(parsed.data.chatId)
         live?.correlate(page.messages)
@@ -227,7 +269,7 @@ export function createLinkApp(
         }
         res.json(result)
       })
-      routes.get('/changes', (_req, res) => {
+      routes.get('/changes', (req, res) => {
         const id = res.locals.id
         const active = streams.get(id) ?? new Set<express.Response>()
         if (active.size >= 4) {
@@ -242,7 +284,7 @@ export function createLinkApp(
           if ((signedIn.get(id) ?? 0) <= clock() || !res.write(value + '\n')) res.end()
         }
         const heartbeat = setInterval(() => signal('ping'), 15000)
-        const stop = live.subscribe(signal, () => res.end())
+        const stop = live.subscribe(signal, () => res.end(), req.query.groups === 'true')
         res.once('close', () => {
           clearInterval(heartbeat)
           active.delete(res)

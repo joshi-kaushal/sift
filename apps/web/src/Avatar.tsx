@@ -1,4 +1,6 @@
 import { Coffee, Palette } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { linkRequest } from './linkRequest'
 import type { Chat } from '@sift/shared'
 
 const colors = [
@@ -12,20 +14,55 @@ const colors = [
   ['#b2d3d8', '#e59a6d', '#47303a', '#355557'],
   ['#f4bcb0', '#ffc494', '#733b2d', '#ac4841'],
 ]
+function LinkedAvatar({ chat }: { chat: Chat }) {
+  const host = useRef<HTMLSpanElement>(null)
+  const [src, image] = useState<string>()
+  useEffect(() => {
+    const el = host.current
+    if (!el || !chat.hasPicture) return
+    let stopped = false
+    let url = ''
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      observer.disconnect()
+      void linkRequest('picture', { chatId: chat.id })
+        .then((res) => res.blob())
+        .then((blob) => {
+          if (stopped) return
+          url = URL.createObjectURL(blob)
+          image(url)
+        })
+        .catch(() => {
+          /* Initials remain visible when a picture expires. */
+        })
+    })
+    observer.observe(el)
+    return () => {
+      stopped = true
+      observer.disconnect()
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [chat.id, chat.hasPicture])
+  return (
+    <span ref={host} className="avatar group-icon font-semibold" aria-hidden="true">
+      {src ? (
+        <img className="size-full object-cover" src={src} alt="" onError={() => image(undefined)} />
+      ) : chat.name.startsWith('+') ? (
+        chat.name.slice(-2)
+      ) : (
+        chat.name
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((word) => Array.from(word)[0])
+          .join('')
+          .toUpperCase()
+      )}
+    </span>
+  )
+}
 export function Avatar({ chat }: { chat: Chat }) {
   if (chat.avatar === null)
-    return (
-      <span className="avatar group-icon font-semibold" aria-hidden="true">
-        {chat.name.startsWith('+')
-          ? chat.name.slice(-2)
-          : chat.name
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((word) => Array.from(word)[0])
-              .join('')
-              .toUpperCase()}
-      </span>
-    )
+    return <LinkedAvatar key={chat.id + String(chat.hasPicture)} chat={chat} />
   if (chat.kind === 'group')
     return <span className="avatar group-icon">{chat.avatar === 9 ? <Coffee /> : <Palette />}</span>
   const i = chat.avatar % colors.length
