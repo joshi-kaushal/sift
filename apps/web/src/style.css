@@ -706,6 +706,27 @@ h1 {
   border-radius: 22px;
   box-shadow: 0 16px 44px #0002;
 }
+.contact-list {
+  height: min(410px, 53dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  margin-inline: -9px;
+}
+.contact-list[data-compact='true'] {
+  height: min(224px, 53dvh);
+}
+.contact-list .chat-row {
+  padding: 10px;
+}
+.contact-list .avatar {
+  width: 42px;
+  height: 42px;
+}
+.contact-list .older {
+  display: block;
+  margin: 12px auto;
+}
 .modal:has(img) {
   width: min(94%, 760px);
 }

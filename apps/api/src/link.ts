@@ -2,6 +2,7 @@ import express from 'express'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import {
+  contactChoice,
   loginSchema,
   type Message,
   personalQuery,
@@ -14,7 +15,7 @@ import {
   viewedSchema,
 } from '@sift/shared'
 import { pictureUrl, thumbnail } from './pictures.js'
-import type { Device, Inbox, Live, PhotoLoader } from '@sift/whatsapp-adapter'
+import type { Contacts, Device, Inbox, Live, PhotoLoader } from '@sift/whatsapp-adapter'
 
 const origin = 'http://localhost:3120'
 const cookie = 'sift_test_session'
@@ -71,6 +72,7 @@ export function createLinkApp(
   clock = Date.now,
   inbox?: Inbox,
   live?: Live,
+  directory?: Contacts,
 ) {
   const app = express()
   app.disable('x-powered-by')
@@ -90,6 +92,7 @@ export function createLinkApp(
   })
   const signedIn = new Map<string, number>()
   const listed = new Map<string, Set<string>>()
+  const contacts = new Map<string, Set<string>>()
   const pictures = new Map<string, Map<string, string>>()
   const photos = new Map<string, Map<string, PhotoLoader>>()
   const messageTargets = new Map<string, Map<string, 'text' | 'reaction'>>()
@@ -107,6 +110,7 @@ export function createLinkApp(
   function revoke(id: string) {
     signedIn.delete(id)
     listed.delete(id)
+    contacts.delete(id)
     pictures.delete(id)
     photos.delete(id)
     messageTargets.delete(id)
@@ -169,6 +173,7 @@ export function createLinkApp(
       const id = randomBytes(32).toString('hex')
       signedIn.set(id, clock() + ttl)
       listed.set(id, new Set())
+      contacts.set(id, new Set())
       pictures.set(id, new Map())
       photos.set(id, new Map())
       messageTargets.set(id, new Map())
@@ -204,6 +209,40 @@ export function createLinkApp(
         return
       }
       res.json(result)
+    }
+    if (directory) {
+      routes.get('/contacts', async (req, res) => {
+        const offset = req.query.offset ?? '0'
+        if (typeof offset !== 'string' || !/^\d{1,7}$/.test(offset)) {
+          res.sendStatus(400)
+          return
+        }
+        await respond(res, async () => {
+          const page = await directory.page(Number(offset))
+          const allowed = contacts.get(res.locals.id)
+          for (const contact of page.contacts) allowed?.add(contact.id)
+          return page
+        })
+      })
+      routes.post('/contact', async (req, res) => {
+        const choice = contactChoice.safeParse(req.body)
+        if (!choice.success) {
+          res.sendStatus(400)
+          return
+        }
+        const session = res.locals.id
+        const chats = listed.get(session)
+        if (!chats || !contacts.get(session)?.has(choice.data.id)) {
+          res.sendStatus(403)
+          return
+        }
+        await respond(res, async () => {
+          const id = await directory.resolve(choice.data.id, chats)
+          // As with overview rows, opening history still gates the first send.
+          chats.add(id)
+          return { id }
+        })
+      })
     }
     routes.get('/personal', async (req, res) => {
       const offset = req.query.offset ?? '0'

@@ -16,7 +16,7 @@ The first usable release is **personal text**. The mock build is a development c
 
 ## First usable release
 
-- Open Personal after a busy night in Groups. Search names, open a conversation or start one with an existing contact. Sort by latest eligible activity. Show names, pictures where available, previews and times.
+- Open Personal after a busy night in Groups. Search loaded chats or use **New chat** to search synced contacts by name or available number in the linked preview. Verify a first send to a saved contact without synced history. Sort by latest eligible activity. Show names, pictures where available, previews and times.
 - Read older messages by scrolling up. Keep the same message under the reader's eyes when prepending history. Distinguish unavailable history, an empty conversation and a failed request.
 - Send multiline text, emoji and links. Personal text quotes are implemented in the linked preview. Verify both directions against the phone. Receive new messages and phone-originated sends in real time. Show only supported sent, delivered, read and failed states.
 - Exercise the [read and delivery rules](DECISIONS.md) with two browsers, a hidden tab, overlapping pages, a dropped response and reconnect. An identical second message sent intentionally must survive reconciliation.

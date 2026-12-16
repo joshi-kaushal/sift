@@ -456,7 +456,9 @@ export function Thread(props: Props) {
                 ? 'No matching messages'
                 : !live
                   ? 'No messages yet'
-                  : 'No messages available in this history'}
+                  : !group && !enabled && !chat.last
+                    ? 'No messages synced. Enable replies to write a message.'
+                    : 'No messages available in this history'}
             </p>
           )}
           {results?.map((message, index) => {

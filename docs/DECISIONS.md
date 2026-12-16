@@ -103,3 +103,7 @@ On 2026-12-16 add a reply arrow beside the reaction control. The owner requested
 ## D21 · Remember observed reactions across restarts
 
 On 2026-12-16 the owner chose 30 days for observed reactions. This supersedes the eight-hour in-memory reaction lifetime in D17 and D18. GOWS omits reaction rows from history. Store a bounded encrypted snapshot of the latest reaction or removal per actor and target on the existing private owner volume. Keep message history with WAHA under D05. Changes missed while offline can leave stale reactions. Changing the gateway key or linked identity invalidates the cache.
+
+## D22 · Start a chat from synced contacts
+
+On 2026-12-16 extend personal text to contacts outside the loaded overview. Load saved names on demand and search the available numbers locally. Use only exact addresses and confirmed gateway aliases to identify existing threads. Neither a matching name nor a phone suffix establishes identity. Keep arbitrary number entry outside this picker. Preserve the explicit reply control and normal first-send safeguards even when history is empty.

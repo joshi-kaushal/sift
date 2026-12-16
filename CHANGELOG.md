@@ -6,6 +6,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Start a personal chat from saved contacts in the linked inbox. Search by name or available phone number, reopen a known chat or compose a first text without synced history.
 - Quote a sent or received personal text. Keep the selected quote with the in-memory draft and any manual resend. Display available quoted text in synced messages.
 - Reveal the reaction and reply controls when hovering anywhere across a message row, tapping on touchscreens or focusing the controls by keyboard.
 

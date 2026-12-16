@@ -1,3 +1,4 @@
+import { personalAlias } from './contacts.js'
 import { reactionCache } from './reactions.js'
 import WebSocket from 'ws'
 import { z } from 'zod'
@@ -100,22 +101,6 @@ function subscribe(
 }
 
 const token = z.object({ id: z.string().regex(/^[a-zA-Z0-9-]{8,128}$/) })
-const mapping = z.object({
-  lid: z.string().regex(/^[0-9]{1,32}@lid$/),
-  pn: z.string().regex(/^[0-9]{1,32}@c\.us$/),
-})
-// Reaction events and history can use different addresses for one personal chat.
-// Look up only this peer, and never infer aliases from a coincident message token.
-async function reactionAlias(call: ReturnType<typeof gateway>, peer: string) {
-  const byLid = peer.endsWith('@lid')
-  const address = peer.replace(/@s\.whatsapp\.net$/, '@c.us')
-  const path = 'default/lids/' + (byLid ? '' : 'pn/') + encodeURIComponent(address)
-  const data = mapping.safeParse(await (await call(path)).json())
-  if (!data.success) return
-  const { lid, pn } = data.data
-  if (byLid && lid === peer) return pn
-  if (!byLid && pn === address) return lid
-}
 const accepted = z.object({
   id: z.string().min(1).max(256),
   fromMe: z.literal(true),
@@ -144,7 +129,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         (event, payload) => {
           const reaction = state.observe(event, payload)
           if (!reaction) return
-          void reactionAlias(call, reaction.peer)
+          void personalAlias(call, reaction.peer)
             .then((alias) => {
               if (alias && reaction.associate(alias)) notify('refresh')
             })

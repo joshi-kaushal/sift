@@ -68,7 +68,9 @@ While the inbox is open, incoming changes trigger a refresh of recent chats and 
 
 ### Send a personal text
 
-Open an existing chat, check the recipient and select **Enable replies**. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. Switching conversations requires enabling replies again. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
+Open an existing chat or choose **New chat** beside the refresh button. Search saved contacts by name or available phone number. Spaces, parentheses, dots and dashes in a phone number are fine. The picker uses named personal contacts synced to the linked device. For large directories, choose **Load more contacts** to extend the search.
+
+Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient and select **Enable replies**. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. Switching conversations requires enabling replies again. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
 To quote a personal text, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, enable replies if needed, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
 

@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 16 December 2026** — The owner confirmed quoted replies, hover controls and draft preservation in Sift. The [linked preview](README.md#browse-the-spare-account) now remembers observed reactions across restarts. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 16 December 2026** — The [linked preview](README.md#send-a-personal-text) now opens personal conversations from synced contacts, including contacts with no available history. Verify a real first message separately. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -138,3 +138,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Pass 51 unit, component and API checks and 19 Chrome tests. Check both participants, stream closure, older events after removal, expiry, unlink, account separation and a corrupt snapshot. Verify browser reloads at 390 and 1366 px. Build, type, lint and formatting checks passed.
 - [x] Rebuild the linked app and restore a fictional reaction in a second process using a separate test file in the owner volume. Verify the spare session identity and signed-out denial without sending a real reaction.
 - [ ] Compare new reactions and removals on the spare phone after a refresh and a server restart. Changes missed while the event stream is closed cannot be restored from history.
+
+### 2L · New chat and contact search
+
+- [x] Verify the installed contacts route and paging. Open a searchable picker on demand, reuse exact or verified addresses, and allow a first text after a successful empty history response.
+- [x] Pass 54 offline unit, component and API tests and 21 Chrome tests. Cover directory filtering, cross-session denial, paging, retry, name and formatted number search, reopening a thread and a single simulated first send at 390 and 1366 px. Build, lint, format and type checks passed.
+- [x] Rebuild the linked preview. Verify signed-out denial, a personal chat match and empty history for another saved contact on the linked spare account with read-only requests.
+- [ ] Verify a first message to a consenting test contact without synced history. Confirm one copy on the phone and one chat after refresh.

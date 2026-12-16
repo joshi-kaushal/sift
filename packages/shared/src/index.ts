@@ -78,6 +78,20 @@ export type Chat = z.infer<typeof chatSchema>
 export const chatsSchema = chatSchema.array()
 export const personalId = z.string().regex(/^[0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net)$/)
 export const groupId = z.string().regex(/^\d{1,32}(?:-\d{1,32})?@g\.us$/)
+export const contactSchema = z.strictObject({
+  id: personalId,
+  name: z.string().trim().min(1).max(256),
+  phone: z
+    .string()
+    .regex(/^\+\d{1,32}$/)
+    .optional(),
+})
+export type Contact = z.infer<typeof contactSchema>
+export const contactsPage = z.strictObject({
+  contacts: contactSchema.array().max(200),
+  next: z.number().int().positive().nullable(),
+})
+export const contactChoice = z.strictObject({ id: personalId })
 export const inboxScope = z.enum(['Personal', 'All', 'Groups'])
 export type InboxScope = z.infer<typeof inboxScope>
 export const pictureQuery = z.strictObject({ chatId: z.union([personalId, groupId]) })

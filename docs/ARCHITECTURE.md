@@ -10,6 +10,12 @@ The overview accepts `scope=Personal` by default. Selecting `All` or `Groups` in
 
 Each page covers up to 30 raw records. The history cursor combines an inclusive timestamp with the number of raw records already consumed at that second. Merge by message ID and preserve the scroll position. This assumes stable gateway ordering within the second. Concurrent changes can still shift offsets. Manual refresh resets paging. Do not treat this snapshot as an event stream.
 
+## Starting a personal chat
+
+Opening **New chat** requests `GET /api/link/contacts?offset=0`. Read up to 200 raw GOWS contacts per page in ID order. Advance by raw rows even when filtering leaves no matches. Load up to ten pages per user request. Search in the open picker and merge pages by personal address. Only phone-based addresses supply a phone number.
+
+`POST /api/link/contact` accepts one contact ID previously returned to this login. Prefer the exact listed chat, then a verified linked ID and phone pairing. On a missing mapping keep the selected address. Register the result as listed and open the regular merged history. An empty first page still opens the conversation. A failed request grants no new send access. Selecting a person creates no remote chat and adds no placeholder to the inbox. The first confirmed send updates or inserts its chat row by ID.
+
 ## Implemented updates and replies
 
 While Personal is open, the browser fetches `GET /api/link/changes` with the same owner cookie and request header as other private routes. Each stream opens a server-side [WAHA WebSocket](https://waha.devlike.pro/docs/how-to/events/) subscribed to message, edit and revocation events on the default session. Validate the envelope and discard payloads after deciding whether to refresh. The browser receives only ready, refresh and heartbeat lines. It coalesces signals for 300 ms, retries a lost stream after five seconds, and rechecks the first overview and active history pages after reconnect and every 30 seconds. Older loaded data can lag. A gap larger than a page may require loading earlier messages again.

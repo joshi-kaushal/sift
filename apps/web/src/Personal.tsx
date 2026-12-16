@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from 'react'
-import { ArrowLeft, RefreshCw, Search, X, LockKeyhole } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Search, X, LockKeyhole, SquarePen } from 'lucide-react'
 import { overviewSchema, pageSchema, type Chat, type InboxScope } from '@sift/shared'
 import { Button } from './ui'
 import { ChatRow, filterChats } from './App'
 import { Thread } from './Thread'
+import { NewChat } from './NewChat'
 import { linkRequest } from './linkRequest'
 import { useChanges } from './useChanges'
 import type { useReplies } from './useReplies'
@@ -37,6 +38,7 @@ export function Personal({
   const [attempt, retry] = useState(0)
   const [status, setStatus] = useState<'busy' | 'ready' | 'failed'>('busy')
   const [query, search] = useState('')
+  const [picking, pick] = useState(false)
   const [selected, select] = useState<Chat>()
   const [refreshCount, refresh] = useState(0)
   const revision = updates.revision + refreshCount
@@ -121,6 +123,14 @@ export function Personal({
           Sift
           <Button
             className="ml-auto"
+            title="New chat"
+            aria-label="New chat"
+            disabled={!online}
+            onClick={() => pick(true)}
+          >
+            <SquarePen size={20} />
+          </Button>
+          <Button
             title="Refresh chats"
             aria-label="Refresh chats"
             disabled={status === 'busy'}
@@ -207,6 +217,18 @@ export function Personal({
           </span>
         </div>
       </aside>
+      {picking && (
+        <NewChat
+          online={online}
+          close={() => pick(false)}
+          open={(person) => {
+            pick(false)
+            search('')
+            if (scope === 'Groups') choose('Personal')
+            open(chats.find((chat) => chat.id === person.id) ?? person)
+          }}
+        />
+      )}
       {selected ? (
         <Thread
           key={selected.id}
@@ -217,11 +239,12 @@ export function Personal({
           {...replies.forChat(selected.id)}
           reconcile={replies.reconcile}
           sent={(message) => {
-            list((existing) =>
-              existing
-                .map((chat) => (chat.id === message.chatId ? { ...chat, last: message } : chat))
-                .sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0)),
-            )
+            list((existing) => {
+              const rows = new Map(existing.map((chat) => [chat.id, chat]))
+              const chat = rows.get(message.chatId) ?? selected
+              rows.set(message.chatId, { ...chat, last: message })
+              return [...rows.values()].sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0))
+            })
             refresh((n) => n + 1)
           }}
           online={online}

@@ -1,6 +1,12 @@
 import { fileURLToPath } from 'node:url'
 import express from 'express'
-import { createDevice, createInbox, createLive, mockAdapter } from '@sift/whatsapp-adapter'
+import {
+  createContacts,
+  createDevice,
+  createInbox,
+  createLive,
+  mockAdapter,
+} from '@sift/whatsapp-adapter'
 import { readFileSync } from 'node:fs'
 import { createApp } from './app.js'
 import { createLinkApp, fileOwner } from './link.js'
@@ -15,6 +21,7 @@ function linkedApp() {
     Date.now,
     createInbox(key),
     live,
+    createContacts(key),
   )
 }
 const app = pairing ? linkedApp() : createApp(mockAdapter())
