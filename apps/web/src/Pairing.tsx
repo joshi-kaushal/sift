@@ -205,7 +205,12 @@ export function Pairing() {
                 <h1>Spare account connected</h1>
                 <p>
                   Personal chats update automatically. Enable replies inside a conversation to send
-                  real WhatsApp texts. Read receipts stay off.
+                  real WhatsApp texts. Read receipts start off. The eye icon turns them on for an
+                  open personal chat.
+                </p>
+                <p>
+                  “New” counts messages Sift observed while open. Your phone’s unread count may
+                  differ.
                 </p>
                 <button className="pair-action" onClick={() => browse(true)}>
                   Open personal chats <ArrowRight size={19} />

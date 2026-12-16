@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { viewResultSchema, type Chat, type Page } from '@sift/shared'
+import { linkRequest } from './linkRequest'
+
+export function useViewed(
+  log: RefObject<HTMLDivElement | null>,
+  chat: Chat,
+  page: Page | undefined,
+  active: boolean,
+  receipts: boolean,
+  update?: (id: string, remaining: number) => void,
+) {
+  const [warning, warn] = useState('')
+  const attempted = useRef(new Set<string>())
+  const id = chat.id
+  const fresh = chat.newInSift
+  useEffect(() => {
+    const el = log.current
+    if (!el || !active || !page || (!fresh && !receipts) || chat.kind !== 'personal' || !update)
+      return
+    const messages = page.messages
+    const newest = messages.at(-1)
+    if (!newest) return
+    const nodes = [...el.querySelectorAll<HTMLElement>('[data-bubble]')]
+    if (nodes.length !== messages.length) return
+    let timer: number
+    let stopped = false
+    const check = () => {
+      if (
+        stopped ||
+        document.hidden ||
+        !document.hasFocus() ||
+        !navigator.onLine ||
+        document.querySelector('[role=dialog]')
+      )
+        return
+      const bounds = el.getBoundingClientRect()
+      const visible = (node: HTMLElement) => {
+        const rect = node.getBoundingClientRect()
+        return (
+          rect.height > 0 &&
+          rect.width > 0 &&
+          rect.top >= Math.max(0, bounds.top) - 1 &&
+          rect.bottom <= Math.min(window.innerHeight, bounds.bottom) + 1
+        )
+      }
+      if (!visible(nodes[nodes.length - 1])) return
+      const ids: string[] = []
+      for (let i = Math.max(0, nodes.length - 30); i < nodes.length; i++) {
+        const m = messages[i]
+        if (
+          m.from !== 'them' ||
+          !visible(nodes[i]) ||
+          (!m.newInSift && !(receipts && m.receiptEligible))
+        )
+          continue
+        const key = String(receipts) + '/' + m.id
+        if (attempted.current.has(key)) continue
+        attempted.current.add(key)
+        ids.push(m.id)
+      }
+      if (!ids.length) return
+      void linkRequest('viewed', { chatId: id, latest: newest.id, ids, receipts })
+        .then(async (res) => {
+          const result = viewResultSchema.parse(await res.json())
+          if (!stopped) update(id, result.remaining)
+        })
+        .catch((error) => {
+          if (error === 409) {
+            // The server refused the stale snapshot before issuing a receipt.
+            for (const messageId of ids)
+              attempted.current.delete(String(receipts) + '/' + messageId)
+          } else if (!stopped)
+            warn(
+              receipts
+                ? 'Couldn’t confirm read receipts.'
+                : 'Couldn’t update the new message count.',
+            )
+        })
+    }
+    const schedule = () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(check, 600)
+    }
+    const cancel = () => clearTimeout(timer)
+    window.addEventListener('focus', schedule)
+    window.addEventListener('blur', cancel)
+    document.addEventListener('visibilitychange', schedule)
+    window.addEventListener('resize', schedule)
+    el.addEventListener('scroll', schedule)
+    schedule()
+    return () => {
+      stopped = true
+      cancel()
+      window.removeEventListener('focus', schedule)
+      window.removeEventListener('blur', cancel)
+      window.removeEventListener('resize', schedule)
+      document.removeEventListener('visibilitychange', schedule)
+      el.removeEventListener('scroll', schedule)
+    }
+  }, [active, receipts, chat.kind, id, log, page, fresh, update])
+  return warning
+}

@@ -15,6 +15,7 @@ import { Button, Modal } from './ui'
 import { api, dayLabel, time } from './api'
 import { Avatar } from './Avatar'
 import { Thread } from './Thread'
+import { DeliveryMark } from './DeliveryMark'
 
 const filters = ['All', 'Personal', 'Groups'] as const
 type Filter = (typeof filters)[number]
@@ -51,12 +52,30 @@ export function ChatRow({
           )}
         </span>
         <span className="preview">
-          {last?.from === 'me' && (readOnly ? 'You · ' : <CheckCheck size={16} />)}
+          {last?.from === 'me' &&
+            (readOnly ? (
+              last.delivery ? (
+                <DeliveryMark value={last.delivery} />
+              ) : (
+                'You · '
+              )
+            ) : (
+              <CheckCheck size={16} />
+            ))}
           {last?.type === 'attachment' && <Image size={15} />}
           <span className="truncate">
             {last?.sender && last.sender + ': '}
             {last?.text ?? (readOnly ? 'Preview unavailable' : 'No messages yet')}
           </span>
+          {readOnly && chat.kind === 'personal' && !!chat.newInSift && (
+            <span
+              className="count sift-count"
+              title="New messages observed in Sift"
+              aria-label={chat.newInSift + ' new in Sift'}
+            >
+              {chat.newInSift} new
+            </span>
+          )}
           {!!unread && (
             <span className="count" aria-label={unread + ' unread'}>
               {unread}

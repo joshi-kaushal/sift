@@ -1,5 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUp, CheckCheck, FileImage, Search, Smile, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowUp,
+  CheckCheck,
+  FileImage,
+  Search,
+  Smile,
+  X,
+  Eye,
+  EyeOff,
+} from 'lucide-react'
+import { DeliveryMark } from './DeliveryMark'
+import { useViewed } from './useViewed'
 import { mergeMessages, type Chat, type Message, type Page } from '@sift/shared'
 import { api, dayLabel, time, Rejected } from './api'
 import type { Pending } from './App'
@@ -37,6 +49,7 @@ type Props = {
   setPending: (item?: Pending, expected?: string) => void
   sent: (msg: Message) => void
   onRead?: (chat: Chat) => void
+  viewed?: (id: string, remaining: number) => void
 }
 export function Thread(props: Props) {
   const { chat, online, back } = props
@@ -65,6 +78,27 @@ export function Thread(props: Props) {
   const bottom = useRef(true)
   const id = chat.id
   const latest = chat.last
+  const [receipts, allowReceipts] = useState(false)
+  const [explain, showExplanation] = useState(false)
+  const viewWarning = useViewed(
+    log,
+    chat,
+    page,
+    live &&
+      !group &&
+      online &&
+      !busy &&
+      !failure &&
+      !staleHistory &&
+      !showArt &&
+      !resend &&
+      !pending &&
+      !explain &&
+      !own.length &&
+      search === undefined,
+    receipts,
+    props.viewed,
+  )
 
   useEffect(() => {
     let stale = false
@@ -283,8 +317,19 @@ export function Thread(props: Props) {
         </Button>
         <Avatar chat={chat} />
         <h1 className="truncate">{chat.name}</h1>
+        {live && !group && (
+          <Button
+            className="ml-auto"
+            title={receipts ? 'Turn off read receipts' : 'Read receipts are off'}
+            aria-label="Read receipts"
+            aria-pressed={receipts}
+            onClick={() => (receipts ? allowReceipts(false) : showExplanation(true))}
+          >
+            {receipts ? <Eye size={20} className="text-[var(--accent)]" /> : <EyeOff size={20} />}
+          </Button>
+        )}
         <Button
-          className="ml-auto"
+          className={live && !group ? '' : 'ml-auto'}
           title="Search loaded messages"
           aria-label="Search loaded messages"
           onClick={toggleSearch}
@@ -314,6 +359,11 @@ export function Thread(props: Props) {
       {staleHistory && online && (
         <p className="notice" role="status">
           Updates delayed. Retrying…
+        </p>
+      )}
+      {viewWarning && (
+        <p className="notice" role="status">
+          {viewWarning}
         </p>
       )}
       <div
@@ -404,6 +454,9 @@ export function Thread(props: Props) {
                   )}
                   <time>
                     {time(message.at)}
+                    {live && !group && message.from === 'me' && (
+                      <DeliveryMark value={message.delivery} />
+                    )}
                     {!live && message.from === 'me' && (
                       <CheckCheck size={16} aria-label="Sent in mock" />
                     )}
@@ -501,7 +554,7 @@ export function Thread(props: Props) {
         <div className="foot justify-center">Group · Read only · No read receipts</div>
       ) : (
         <div className="foot">
-          Read only · No read receipts{' '}
+          {receipts ? 'Read receipts on' : 'Read only · No read receipts'}{' '}
           <button
             className="ml-auto font-semibold"
             disabled={!online || busy}
@@ -510,6 +563,27 @@ export function Thread(props: Props) {
             Enable replies
           </button>
         </div>
+      )}
+      {explain && (
+        <Modal title="Turn on read receipts?" onClose={() => showExplanation(false)}>
+          <p>
+            WhatsApp will be told which incoming texts you see in this chat. This can update your
+            phone and show the sender that you read them.
+          </p>
+          <p className="mt-3">
+            Sift only targets fully visible texts while this window is focused at the newest
+            message. Receipts turn off when you leave the chat.
+          </p>
+          <button
+            className="confirm"
+            onClick={() => {
+              showExplanation(false)
+              allowReceipts(true)
+            }}
+          >
+            Enable for this chat
+          </button>
+        </Modal>
       )}
       {showArt && (
         <Modal title={showArt.title} onClose={() => preview(undefined)}>

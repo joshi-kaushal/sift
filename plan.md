@@ -65,7 +65,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Verify type checking, lint, formatting, build, 14 Vitest checks and seven mock Playwright tests. Exercise the setup, QR, connected and signed-out screens in Chrome with a simulated device.
 - [x] Start both Docker services. Verify the setup page at 390 and 1366 pixels, writable owner storage, unauthorized status denial and an empty gateway session list.
 - [x] Owner paired the spare account privately and reported a connected screen. The gateway independently confirmed the working session.
-- [ ] Check phone-side device listing, gateway restart recovery, sign-out and revocation separately.
+- [x] Restart the original gateway container and confirm the linked spare session returned to WORKING without rescanning.
+- [ ] Check phone-side device listing, sign-out and revocation separately.
 
 ### 2B · Personal inbox
 
@@ -80,7 +81,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Test simulated incoming messages, offline drafts, timeouts, deliberate duplicate texts, ID reconciliation and successful responses in desktop and mobile Chrome.
 - [x] Pass 22 Vitest checks and 11 browser tests. Verify the linked device, unused ID generation, authenticated event heartbeat and signed-out denial separately.
 - [x] Owner confirmed a real send from Sift and an incoming reply without refreshing on the spare account.
-- [ ] Verify phone-side duplicate counts, phone-originated messages, reconnect gaps, ordering and timing. Keep read requests off pending [secondary-account checks](docs/PHASE-0.md#secondary-account-checks).
+- [ ] Verify phone-side duplicate counts, phone-originated messages, reconnect gaps, ordering and timing. Keep read requests off by default.
 
 ### 2D · Filters, contacts and history
 
@@ -88,3 +89,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Compare raw and normalized history depth in a bounded sample. Indicate when only one message is available after paging.
 - [ ] Verify a real group conversation against the phone. Review history depth for any specific chat where the linked device differs from the phone.
 - [ ] Later, support photo attachments and render reactions to outgoing messages. The owner observed both limitations in the spare-account check.
+
+### 2E · Personal message activity
+
+- [x] Check the installed schema and live read-only metadata. Show acknowledgement ticks on personal messages, omit unknown status and keep the new-arrivals count separate from WhatsApp unread counts.
+- [x] Implement opt-in receipts for visible incoming texts at the newest message. Reject stale views and never issue a broad chat read.
+- [x] Pass the build, type check, lint, 29 unit and component tests, and 15 Chrome tests. Simulate focus loss, search, older messages, concurrent arrivals and duplicate IDs. Verify delivery mapping, stream heartbeat and signed-out denial on the running app without sending a real receipt.
+- [ ] Verify the opt-in on the spare phone with a consenting test contact. Compare receipt timing and phone unread state in two browsers, with concurrent arrivals and across reconnect. See [secondary-account checks](docs/PHASE-0.md#secondary-account-checks).

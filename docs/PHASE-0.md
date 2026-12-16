@@ -89,6 +89,10 @@ These mappings come from the installed OpenAPI schema. Only the server version, 
 
 ## Secondary-account checks
 
+**2026-12-16 · Gateway recovery.** After both local containers stopped, starting the existing gateway with its original storage returned the default spare session to WORKING without a new scan. This verifies a container restart. Restoring a backup or replacing the gateway remains untested.
+
+**2026-12-16 · Read-only status checks.** Neither the raw chat list, the overview nor its embedded chat records exposed a usable unread count in the sample. Personal outgoing history included DEVICE and READ acknowledgement pairs consistent with the [WAHA event reference](https://waha.devlike.pro/docs/how-to/events/). Sampled incoming text IDs matched their raw senders even where the merged chat ID differed. The [pinned GOWS implementation](https://github.com/devlikeapro/waha/blob/985aa2de9cadd2eb9320418b669da98ed69fba30/src/core/engines/gows/session.gows.core.ts#L1627-L1652) constructs targeted read requests from incoming message keys. The installed schema uses `messageIds` for [sendSeen](https://waha.devlike.pro/docs/how-to/send-messages/). No real receipt was sent during development. Verify phone-side effects separately.
+
 **2026-12-16 · Owner verification.** The owner sent a real personal message through Sift and received a reply without refreshing. A photo attachment was unavailable and a reaction to an outgoing message was absent. Both are pending features. This supersedes the earlier send-verification gap for the basic exchange only.
 
 **2026-12-16 · History and metadata.** A small sample included one-message and multi-message gateway histories. No sampled multi-message result collapsed to one message in Sift. This does not establish WhatsApp's full history depth for any particular thread. The summary contained names, a supported profile image host and incoming display-name metadata. No group appeared in the first page sampled. Group evidence remains synthetic.

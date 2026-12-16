@@ -73,3 +73,7 @@ Use the gateway's generated ID to help reconcile ambiguous outcomes. Keep one pe
 ## D15 · Keep group browsing separate from sending
 
 On 2026-12-16 extend the linked preview to the D02 filters. The API defaults to Personal. Request group summaries and group refresh signals only for All or Groups. Require a listed group before loading its history. Keep the send contract restricted to personal IDs. Profile thumbnails load for visible rows via the authenticated API and fall back to initials. Do not expand the history request or relink to investigate incomplete history.
+
+## D16 · Separate new arrivals in Sift from WhatsApp unread counts
+
+On 2026-12-16 the linked GOWS chat list and overview both lacked a reliable unread count. Use a local counter for observed personal arrivals and label it as new. Preserve D03's visibility boundary. Extend D14 with an option to enable receipts for the open thread, off by default. The pinned source supports exact message targeting. The effect on the phone remains a separate live check.

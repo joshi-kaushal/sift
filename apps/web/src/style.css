@@ -386,6 +386,43 @@ h1 {
 .me time svg {
   color: var(--accent);
 }
+.receipt {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.me time .receipt svg {
+  color: inherit;
+}
+.receipt.read,
+.receipt.played {
+  color: #006c9c;
+}
+.receipt.failed {
+  color: #af2914;
+}
+:root[data-theme='Dark'] .receipt:is(.read, .played) {
+  color: #7edbff;
+}
+:root[data-theme='Dark'] .receipt.failed {
+  color: #ffb0a6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='Light']) .receipt:is(.read, .played) {
+    color: #7edbff;
+  }
+  :root:not([data-theme='Light']) .receipt.failed {
+    color: #ffb0a6;
+  }
+}
+.count.sift-count {
+  width: auto;
+  flex: none;
+  white-space: nowrap;
+  padding: 0 8px;
+  border-radius: 12px;
+}
 .art {
   width: min(360px, 44vh);
   padding: 5px;

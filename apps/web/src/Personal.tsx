@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { ArrowLeft, RefreshCw, Search, X, LockKeyhole } from 'lucide-react'
 import { overviewSchema, pageSchema, type Chat, type InboxScope } from '@sift/shared'
 import { Button } from './ui'
@@ -25,6 +25,13 @@ export function Personal({
   const updates = useChanges(scope !== 'Personal')
   const online = connected && updates.online
   const [chats, list] = useState<Chat[]>([])
+  const viewed = useCallback((id: string, remaining: number) => {
+    list((current) =>
+      current.map((chat) =>
+        chat.id === id ? { ...chat, newInSift: remaining || undefined } : chat,
+      ),
+    )
+  }, [])
   const [offset, more] = useState(0)
   const [next, cursor] = useState<number | null>(null)
   const [attempt, retry] = useState(0)
@@ -205,6 +212,7 @@ export function Personal({
           key={selected.id}
           chat={chats.find((chat) => chat.id === selected.id) ?? selected}
           history={loadHistory}
+          viewed={viewed}
           revision={revision}
           {...replies.forChat(selected.id)}
           reconcile={replies.reconcile}

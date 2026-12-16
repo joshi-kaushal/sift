@@ -16,6 +16,12 @@ While Personal is open, the browser fetches `GET /api/link/changes` with the sam
 
 `POST /api/link/text` accepts a personal chat ID, text and UUID. The session must have listed and opened that chat. The server reserves an ID with `GET /api/default/new-message-id`, rechecks authorization and calls [sendText](https://waha.devlike.pro/docs/how-to/send-messages/) once with URL previews off. The in-memory operation map holds only IDs and expiry times. Reject reuse of an operation ID during its eight-hour window. Correlate outgoing history by the actual returned message ID or the preallocated token in a recognized serialized ID within the same chat. Do not use text or time as identity. Unknown IDs leave the operation unresolved. API restart clears the map. Unlink clears it and revokes browser sessions.
 
+## New arrivals and acknowledgements
+
+The adapter also subscribes to `message.ack` and retains status by exact message ID. A late acknowledgement cannot downgrade a confirmed delivery or read. Unknown or inconsistent gateway codes provide no new evidence. Use the same status mapping for outgoing personal previews, history and send responses. An incoming message event with a validated sender and serialized ID contributes once to `newInSift`. The ID in a merged history row can associate a phone identifier with a linked ID. Keep WhatsApp's `unread` field absent when unavailable.
+
+The browser waits 600 ms after scrolling or changing focus. It sends `POST /api/link/viewed` with the chat ID, newest ID, fully visible incoming IDs and an explicit boolean for whether WhatsApp receipts are enabled. The API requires a previously opened personal chat, rechecks login and device status and fetches fresh history. Reject a changed newest ID or an unknown target. Clear the local badge only for selected IDs. With explicit opt-in, submit eligible text IDs in a nonempty `messageIds` array to `sendSeen`. No group, attachment, played receipt or chat-wide operation is issued.
+
 ## Runtime and ownership
 
 ```text

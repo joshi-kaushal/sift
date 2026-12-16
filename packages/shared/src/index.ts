@@ -14,6 +14,8 @@ export const connectionSchema = z.object({ mode: z.literal('mock'), status: z.li
 export const textSchema = z.string().trim().min(1).max(4096)
 export const sendSchema = z.strictObject({ chatId: id, operationId: z.uuid(), text: textSchema })
 export type Send = z.infer<typeof sendSchema>
+export const deliverySchema = z.enum(['pending', 'sent', 'delivered', 'read', 'played', 'failed'])
+export type Delivery = z.infer<typeof deliverySchema>
 
 const base = z.object({
   id,
@@ -21,6 +23,9 @@ const base = z.object({
   at: z.number().int().nonnegative(),
   from: z.enum(['me', 'them']),
   sender: z.string().optional(),
+  delivery: deliverySchema.optional(),
+  newInSift: z.boolean().optional(),
+  receiptEligible: z.boolean().optional(),
 })
 export const messageSchema = z.discriminatedUnion('type', [
   base.extend({
@@ -42,6 +47,7 @@ export const chatSchema = z.object({
   avatar: z.number().int().nonnegative().nullable(),
   hasPicture: z.boolean().optional(),
   unread: z.number().int().nonnegative().optional(),
+  newInSift: z.number().int().positive().optional(),
   last: messageSchema.nullable(),
 })
 export type Chat = z.infer<typeof chatSchema>
@@ -52,6 +58,14 @@ export const inboxScope = z.enum(['Personal', 'All', 'Groups'])
 export type InboxScope = z.infer<typeof inboxScope>
 export const pictureQuery = z.strictObject({ chatId: z.union([personalId, groupId]) })
 export const replySchema = sendSchema.extend({ chatId: personalId })
+export const viewedSchema = z.strictObject({
+  chatId: personalId,
+  latest: id,
+  ids: z.array(id).min(1).max(30),
+  receipts: z.boolean(),
+})
+export type Viewed = z.infer<typeof viewedSchema>
+export const viewResultSchema = z.object({ remaining: z.number().int().nonnegative() })
 export const overviewSchema = z.object({
   chats: chatsSchema,
   next: z.number().int().nonnegative().nullable(),

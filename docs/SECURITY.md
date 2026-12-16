@@ -27,6 +27,8 @@ The owner accepts private hosting on Railway. The WAHA linked device and Sift ba
 
 ## Data handling
 
+The adapter keeps a bounded in-memory record of up to 4,096 activity entries with an eight-hour window, pruned during use. It contains message identifiers, routing identifiers, timestamps and status flags. Unlinking clears it. The browser's receipt preference lives only in the open personal thread. Server checks constrain requests to an authenticated, previously opened conversation and current incoming messages. The server relies on the trusted browser for visibility and consent. A receipt already dispatched cannot be recalled.
+
 Profile thumbnails are separate from message attachments. An authenticated browser sends a chat ID to `POST /api/link/picture`. Only a URL supplied by the gateway for that browser session can be used. The server permits HTTPS on `pps.whatsapp.net` without URL credentials or redirects. It sends no API key or browser cookies. It checks JPEG, PNG or WebP signatures and caps each response at 1 MiB. The external image host sees the server's network request. Signed URLs stay server-side and are discarded with the session. The browser releases the temporary image URL when the avatar unmounts.
 
 - Keep credentials, pairing artifacts, raw events, identifiers, media, message contents and browser traces out of source control and logs. Disable QR printing, debug logging and external analytics. Review [gateway logging](https://waha.devlike.pro/docs/how-to/observability/) and hosting logs with synthetic canaries before linking.

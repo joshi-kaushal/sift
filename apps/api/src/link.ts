@@ -8,6 +8,7 @@ import {
   groupId,
   inboxScope,
   pictureQuery,
+  viewedSchema,
 } from '@sift/shared'
 import { pictureUrl, thumbnail } from './pictures.js'
 import type { Device, Inbox, Live } from '@sift/whatsapp-adapter'
@@ -201,7 +202,10 @@ export function createLinkApp(
           else urls?.delete(id)
           return !!url
         })
-        for (const chat of page.chats) listed.get(res.locals.id)?.add(chat.id)
+        for (const chat of page.chats) {
+          listed.get(res.locals.id)?.add(chat.id)
+          live?.overview(chat)
+        }
         return page
       })
     })
@@ -245,6 +249,38 @@ export function createLinkApp(
       })
     })
     if (live) {
+      routes.post('/viewed', async (req, res) => {
+        const parsed = viewedSchema.safeParse(req.body)
+        if (!parsed.success) {
+          res.sendStatus(400)
+          return
+        }
+        const input = parsed.data
+        const allowed = () =>
+          !res.destroyed &&
+          (signedIn.get(res.locals.id) ?? 0) > clock() &&
+          opened.get(res.locals.id)?.has(input.chatId) === true
+        if (!allowed()) {
+          res.sendStatus(403)
+          return
+        }
+        if ((await device.status()) !== 'connected') {
+          res.sendStatus(409)
+          return
+        }
+        // Recheck the newest page before marking anything. Never extend a captured set.
+        const fresh = await inbox.history({ chatId: input.chatId })
+        if (!allowed()) {
+          res.sendStatus(403)
+          return
+        }
+        const result = await live.viewed(input, fresh.messages)
+        if (!result) {
+          res.sendStatus(409)
+          return
+        }
+        res.json(result)
+      })
       routes.post('/text', async (req, res) => {
         const parsed = replySchema.safeParse(req.body)
         if (!parsed.success) {

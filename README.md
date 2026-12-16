@@ -10,7 +10,7 @@ The official app stays on your phone. Sift will use an unofficial linked device 
 
 The Phase 1 mock inbox runs locally with fictional conversations. It has no WhatsApp connection or owner authentication. Keep it on loopback and use fictional messages only. All browsers of one server share the same in-memory data. Restarting the API resets it. Reloading clears drafts.
 
-The separate [local pairing preview](#local-pairing-preview) has automatic updates and opt-in personal text replies for one spare account. This is an experimental build. Sift keeps read receipts off.
+The separate [local pairing preview](#local-pairing-preview) has automatic updates and opt-in personal text replies for one spare account. This is an experimental build. Read receipts start off each time you open a personal chat.
 
 ## Run locally
 
@@ -70,7 +70,13 @@ While the inbox is open, incoming changes trigger a refresh of recent chats and 
 
 Open an existing chat, check the recipient and select **Enable replies**. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. Switching conversations requires enabling replies again. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
-If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending creates a new message and may duplicate the original. An outgoing bubble alone does not establish delivery or read status. Quoted replies, group messaging, attachments and read receipts are still pending.
+If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending creates a new message and may duplicate the original. Quoted replies, group messaging and attachment transfers are still pending.
+
+### New messages, ticks and read receipts
+
+- **New** counts personal arrivals observed while the inbox was open. The badge clears for messages you see in a focused window at the newest message. Counts are shared by this server's browsers and reset on restart or unlink. Activity outside Sift and messages missed during a disconnect can make the phone's unread count different.
+- **Outgoing ticks** reflect the gateway's acknowledgement. One tick means sent, two mean delivered and two blue ticks mean read. A clock means pending. Unknown delivery states have no tick. Groups have no delivery indicators.
+- **Read receipts** are a separate opt-in. In a personal chat, select the crossed-out eye and confirm **Enable for this chat**. This can immediately tell WhatsApp which incoming texts are visible, change the phone's unread state and notify the sender. Select the eye again or leave the thread to turn receipts off. Search, background tabs and scrolling away from the latest message suppress new requests.
 
 ## Project guides
 

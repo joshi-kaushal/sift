@@ -2,24 +2,33 @@ import WebSocket from 'ws'
 import { z } from 'zod'
 import { personalId, groupId, type Message, type Send } from '@sift/shared'
 import { gateway } from './device.js'
+import { activity, deliveryOf } from './activity.js'
+import type { Viewed } from '@sift/shared'
 
 const eventSchema = z.object({
   session: z.literal('default'),
-  event: z.enum(['message.any', 'message.edited', 'message.revoked']),
+  event: z.enum(['message.any', 'message.edited', 'message.revoked', 'message.ack']),
   payload: z.object({
     isGroupStatus: z.boolean().nullish(),
     fromMe: z.boolean().nullish(),
     from: z.string().nullish(),
     to: z.string().nullish(),
-    id: z.string().min(1).optional(),
+    id: z.string().min(1).max(256).optional(),
+    ack: z.unknown().optional(),
+    ackName: z.unknown().optional(),
   }),
 })
-export function personalChange(raw: string, groups = false) {
+export function personalChange(
+  raw: string,
+  groups = false,
+  observe?: ReturnType<typeof activity>['observe'],
+) {
   try {
     const result = eventSchema.safeParse(JSON.parse(raw))
     if (!result.success) return false
     const { payload, event } = result.data
     if (payload.isGroupStatus) return false
+    observe?.(event, payload)
     const peer = payload.fromMe ? payload.to : payload.from
     if (peer)
       return personalId.safeParse(peer).success || (groups && groupId.safeParse(peer).success)
@@ -33,12 +42,13 @@ function subscribe(
   key: string,
   notify: (signal: 'ready' | 'refresh') => void,
   closed: () => void,
+  observe: ReturnType<typeof activity>['observe'],
   groups = false,
 ) {
   // WAHA authenticates /ws after the upgrade and ignores the REST key header.
   // Keep this URL inside the private adapter. Never log the URL, socket or errors.
   const socket = new WebSocket(
-    'ws://sift-gateway:3000/ws?session=default&events=message.any&events=message.edited&events=message.revoked&x-api-key=' +
+    'ws://sift-gateway:3000/ws?session=default&events=message.any&events=message.edited&events=message.revoked&events=message.ack&x-api-key=' +
       encodeURIComponent(key),
     {
       followRedirects: false,
@@ -59,7 +69,7 @@ function subscribe(
   socket.once('pong', () => notify('ready'))
   socket.on('open', () => socket.ping())
   socket.on('message', (data, binary) => {
-    if (!binary && personalChange(data.toString(), groups)) notify('refresh')
+    if (!binary && personalChange(data.toString(), groups, observe)) notify('refresh')
   })
   socket.on('error', () => socket.terminate())
   socket.on('close', () => {
@@ -78,22 +88,51 @@ const accepted = z.object({
   fromMe: z.literal(true),
   timestamp: z.number().int().positive().max(9999999999),
   ack: z.number().nullish(),
+  ackName: z.unknown().optional(),
 })
 type Operation = { chatId: string; expires: number; token?: string; actual?: string }
 export type Live = ReturnType<typeof createLive>
 export function createLive(key: string, transport: typeof fetch = fetch) {
   const call = gateway(key, transport)
+  const state = activity()
   const operations = new Map<string, Operation>()
   function prune() {
     for (const [id, item] of operations) if (item.expires <= Date.now()) operations.delete(id)
   }
   return {
     subscribe: (notify: Parameters<typeof subscribe>[1], closed: () => void, groups = false) =>
-      subscribe(key, notify, closed, groups),
-    reset: () => operations.clear(),
+      subscribe(key, notify, closed, state.observe, groups),
+    reset: () => {
+      operations.clear()
+      state.reset()
+    },
+    overview: state.overview,
+    async viewed(input: Viewed, fresh: Message[]) {
+      if (
+        !personalId.safeParse(input.chatId).success ||
+        !input.ids.length ||
+        fresh.at(-1)?.id !== input.latest
+      )
+        return null
+      const selected = fresh.filter(
+        (m) => m.chatId === input.chatId && m.from === 'them' && input.ids.includes(m.id),
+      )
+      if (selected.length !== input.ids.length) return null
+      const ids = state.viewed(selected, input.receipts)
+      if (ids.length) {
+        await call('sendSeen', {
+          session: 'default',
+          chatId: input.chatId,
+          type: 'read',
+          messageIds: ids,
+        })
+      }
+      return { remaining: state.count(input.chatId) }
+    },
     correlate(messages: Message[]) {
       prune()
       for (const m of messages) {
+        state.decorate(m)
         if (m.type !== 'text' || m.from !== 'me') continue
         // A merged chat can carry a different LID or phone peer in its serialized ID.
         const generated = /^true_[0-9]+@(?:lid|c\.us|s\.whatsapp\.net)_([a-zA-Z0-9-]+)$/.exec(
@@ -130,7 +169,7 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
       const result = accepted.parse(await response.json())
       if (result.ack != null && result.ack < 0) return null
       op.actual = result.id
-      return {
+      const message: Message = {
         id: result.id,
         chatId,
         from: 'me',
@@ -138,7 +177,10 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
         text,
         at: result.timestamp * 1000,
         operationId,
+        delivery: deliveryOf(result),
       }
+      state.decorate(message)
+      return message
     },
   }
 }

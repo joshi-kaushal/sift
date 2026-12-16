@@ -10,6 +10,7 @@ import {
   type Message,
 } from '@sift/shared'
 import { gateway } from './device.js'
+import { deliveryOf, incomingId } from './activity.js'
 
 const summary = z.object({
   id: z.string(),
@@ -21,6 +22,8 @@ const entry = z.object({
   id: z.string().min(1).max(256),
   timestamp: z.number().int().min(0).max(9999999999),
   fromMe: z.boolean(),
+  ack: z.unknown().optional(),
+  ackName: z.unknown().optional(),
   from: z.string().nullish(),
   to: z.string().nullish(),
   body: z.string().nullish(),
@@ -63,6 +66,7 @@ function normalize(item: Entry, chatId: string): Message | null {
     id: item.id,
     chatId,
     sender,
+    delivery: !group && item.fromMe ? deliveryOf(item) : undefined,
     at: item.timestamp * 1000,
     from: item.fromMe ? ('me' as const) : ('them' as const),
   }
@@ -81,7 +85,14 @@ function normalize(item: Entry, chatId: string): Message | null {
               : 'Attachment'
     return { ...base, type: 'attachment', text: body ? label + ' · ' + body : label }
   }
-  return { ...base, type: 'text', text: body || 'Unsupported message' }
+  const eligible =
+    !group && !item.fromMe && !!body && !!item.from && incomingId(item.id) === item.from
+  return {
+    ...base,
+    type: 'text',
+    text: body || 'Unsupported message',
+    receiptEligible: eligible || undefined,
+  }
 }
 
 export type Inbox = ReturnType<typeof createInbox>
