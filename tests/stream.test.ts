@@ -2,6 +2,7 @@ import { it, expect, vi } from 'vitest'
 import { createLive } from '@sift/whatsapp-adapter'
 import type { Message } from '@sift/shared'
 import { EventEmitter } from 'node:events'
+import { setImmediate } from 'node:timers/promises'
 
 const sockets = vi.hoisted(
   () => [] as { url: string; options: { followRedirects: boolean }; events: EventEmitter }[],
@@ -57,7 +58,7 @@ it('requires a gateway pong after upgrade and discards rejected sockets without 
 })
 
 it('refreshes both reactions on a sent bubble from GOWS events and removes them independently', () => {
-  const live = createLive('fixture')
+  const live = createLive('fixture', async () => Response.json({ pn: null }))
   const notify = vi.fn()
   const stop = live.subscribe(notify, vi.fn())
   const socket = sockets.at(-1)!
@@ -101,6 +102,66 @@ it('refreshes both reactions on a sent bubble from GOWS events and removes them 
     change(true, '', 4)
     expect(target.myReaction).toBeUndefined()
     expect(notify.mock.calls).toEqual(Array(4).fill(['refresh']))
+  } finally {
+    stop()
+  }
+})
+
+it('matches a linked-ID reaction to fresh phone-addressed history only with a confirmed mapping', async () => {
+  const phone = '101@c.us'
+  const lid = '202@lid'
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ lid, pn: phone }))
+    .mockResolvedValueOnce(Response.json({ lid: '999@lid', pn: phone }))
+    .mockResolvedValueOnce(Response.json({ lid, pn: phone }))
+  const live = createLive('fixture', transport)
+  const notify = vi.fn()
+  const stop = live.subscribe(notify, vi.fn())
+  const socket = sockets.at(-1)!
+  const sent: Message = {
+    id: 'true_101@c.us_ABC',
+    chatId: phone,
+    at: 1000,
+    type: 'text',
+    text: 'New text',
+    from: 'me',
+  }
+  const other: Message = { ...sent, chatId: '303@c.us', id: 'true_303@c.us_ABC' }
+  const received: Message = { ...sent, id: 'false_101@c.us_ABC', from: 'them' }
+  async function emit(text: string, ts: number, own = false) {
+    socket.events.emit(
+      'message',
+      Buffer.from(
+        JSON.stringify({
+          event: 'message.reaction',
+          session: 'default',
+          payload: {
+            fromMe: own,
+            from: lid,
+            to: null,
+            id: String(own) + '_' + lid + '_R' + ts,
+            timestamp: ts,
+            reaction: { text, messageId: own ? 'false_202@lid_ABC' : 'false_999@lid_ABC' },
+          },
+        }),
+      ),
+      false,
+    )
+    await setImmediate()
+    live.correlate([sent, other, received])
+  }
+  try {
+    await emit('🔥', 1)
+    expect(sent.reaction).toBe('🔥')
+    expect(other.reaction).toBeUndefined()
+    expect(received.reaction).toBeUndefined()
+    expect(transport.mock.calls[0][0]).toBe('http://sift-gateway:3000/api/default/lids/202%40lid')
+    await emit('😂', 2)
+    expect(sent.reaction).toBe('🔥')
+    await emit('❤️', 3, true)
+    expect(received.myReaction).toBe('❤️')
+    expect(sent.myReaction).toBeUndefined()
   } finally {
     stop()
   }

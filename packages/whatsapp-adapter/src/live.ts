@@ -31,10 +31,11 @@ const eventSchema = z.object({
       .optional(),
   }),
 })
+type Observer = ReturnType<typeof activity>['observe']
 export function personalChange(
   raw: string,
   groups = false,
-  observe?: ReturnType<typeof activity>['observe'],
+  observe?: (...args: Parameters<Observer>) => void,
 ) {
   try {
     const result = eventSchema.safeParse(JSON.parse(raw))
@@ -55,7 +56,7 @@ function subscribe(
   key: string,
   notify: (signal: 'ready' | 'refresh') => void,
   closed: () => void,
-  observe: ReturnType<typeof activity>['observe'],
+  observe: (...args: Parameters<Observer>) => void,
   groups = false,
 ) {
   // WAHA authenticates /ws after the upgrade and ignores the REST key header.
@@ -96,6 +97,22 @@ function subscribe(
 }
 
 const token = z.object({ id: z.string().regex(/^[a-zA-Z0-9-]{8,128}$/) })
+const mapping = z.object({
+  lid: z.string().regex(/^[0-9]{1,32}@lid$/),
+  pn: z.string().regex(/^[0-9]{1,32}@c\.us$/),
+})
+// Reaction events and history can use different addresses for one personal chat.
+// Look up only this peer, and never infer aliases from a coincident message token.
+async function reactionAlias(call: ReturnType<typeof gateway>, peer: string) {
+  const byLid = peer.endsWith('@lid')
+  const address = peer.replace(/@s\.whatsapp\.net$/, '@c.us')
+  const path = 'default/lids/' + (byLid ? '' : 'pn/') + encodeURIComponent(address)
+  const data = mapping.safeParse(await (await call(path)).json())
+  if (!data.success) return
+  const { lid, pn } = data.data
+  if (byLid && lid === peer) return pn
+  if (!byLid && pn === address) return lid
+}
 const accepted = z.object({
   id: z.string().min(1).max(256),
   fromMe: z.literal(true),
@@ -115,7 +132,23 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
   }
   return {
     subscribe: (notify: Parameters<typeof subscribe>[1], closed: () => void, groups = false) =>
-      subscribe(key, notify, closed, state.observe, groups),
+      subscribe(
+        key,
+        notify,
+        closed,
+        (event, payload) => {
+          const reaction = state.observe(event, payload)
+          if (!reaction) return
+          void reactionAlias(call, reaction.peer)
+            .then((alias) => {
+              if (alias && reaction.associate(alias)) notify('refresh')
+            })
+            .catch(() => {
+              // A missing alias leaves exact matches available. Never retry a write.
+            })
+        },
+        groups,
+      ),
     reset: () => {
       operations.clear()
       reacting.clear()
@@ -223,6 +256,7 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
         delivery: deliveryOf(result),
       }
       state.decorate(message)
+      if (reactionTarget(message)) message.canReact = true
       return message
     },
   }

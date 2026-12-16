@@ -3,6 +3,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import {
   loginSchema,
+  type Message,
   personalQuery,
   replySchema,
   groupId,
@@ -93,6 +94,14 @@ export function createLinkApp(
   const photos = new Map<string, Map<string, PhotoLoader>>()
   const reactionTargets = new Map<string, Set<string>>()
   const opened = new Map<string, Set<string>>()
+  function registerTarget(session: string, chatId: string, message: Message) {
+    const targets = reactionTargets.get(session)
+    if (!targets || message.chatId !== chatId || !opened.get(session)?.has(chatId)) return
+    const key = chatId + '/' + message.id
+    targets.delete(key)
+    if (message.canReact) targets.add(key)
+    if (targets.size > 2048) targets.delete(targets.values().next().value!)
+  }
   const streams = new Map<string, Set<express.Response>>()
   function revoke(id: string) {
     signedIn.delete(id)
@@ -261,15 +270,8 @@ export function createLinkApp(
         if (!parsed.data.before && listed.get(res.locals.id)?.has(parsed.data.chatId))
           opened.get(res.locals.id)?.add(parsed.data.chatId)
         live?.correlate(page.messages)
-        const targets = reactionTargets.get(res.locals.id)
-        if (targets && opened.get(res.locals.id)?.has(chatId) && !group) {
-          for (const message of page.messages) {
-            const key = chatId + '/' + message.id
-            targets.delete(key)
-            if (message.canReact && message.chatId === chatId) targets.add(key)
-            if (targets.size > 2048) targets.delete(targets.values().next().value!)
-          }
-        }
+        if (!group)
+          for (const message of page.messages) registerTarget(res.locals.id, chatId, message)
         return page
       })
     })
@@ -385,6 +387,7 @@ export function createLinkApp(
           res.sendStatus(502)
           return
         }
+        registerTarget(res.locals.id, parsed.data.chatId, result)
         res.json(result)
       })
       routes.get('/changes', (req, res) => {

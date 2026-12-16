@@ -26,7 +26,7 @@ The first usable release is **personal text**. The mock build is a development c
 ## Later scope
 
 - **Groups and chat organization.** All, Personal and Groups filters and available sender names are in the preview. Add group text, group details, participants, mentions and group updates. Verify pin and archive behavior separately from message pins. Advanced group administration stays outside the MVP.
-- **Message actions.** The preview displays observed reactions to personal messages and supports adding, changing and removing your reaction. Verify live round trips and reconnect behavior. Add edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
+- **Message actions.** Personal message reactions now resolve linked and phone IDs. The picker works on confirmed sends before the history refresh. Verify live round trips and reconnect behavior. Add edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
 - **Media.** The owner confirmed on-demand photo viewing. Revisit inline photos and the download policy later. Send and receive captioned images, video and documents. Include previews, playback, filenames, sizes, downloads, progress where available and expired-media recovery. Record, send and play compatible voice notes.
 - **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
 

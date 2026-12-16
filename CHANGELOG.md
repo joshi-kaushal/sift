@@ -24,6 +24,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Fixed
 
+- Matched reactions across linked-device and phone identifiers confirmed by the gateway. Made the reaction picker available directly on personal messages, including confirmed sends still waiting for a history update.
+
 - Fixed incoming reactions being dropped when the other phone referenced a sent message from its own perspective. Show each person’s reaction separately.
 
 - Clarified that the eye icon controls Sift’s own mark-as-read requests. It leaves WhatsApp privacy settings unchanged.

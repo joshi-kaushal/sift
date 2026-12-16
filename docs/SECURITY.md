@@ -27,7 +27,7 @@ The owner accepts private hosting on Railway. The WAHA linked device and Sift ba
 
 ## Data handling
 
-Each signed-in session retains up to 2,048 recent reaction targets as chat and message identifier pairs. Only allow personal items returned by history in a listed, opened thread. Recheck access before dispatch and discard targets on sign-out. Enabling replies is a browser control. A signed-in browser can send reactions. The server accepts only preset emoji or removal and shares the text operation replay guard.
+Each signed-in session retains up to 2,048 recent reaction targets as chat and message identifier pairs. Only allow personal items returned by history or a confirmed send in a listed, opened thread. Recheck access before dispatch and discard targets on sign-out. Enabling replies is a browser control. A signed-in browser can send reactions. The server accepts only preset emoji or removal and shares the text operation replay guard. The private peer lookup used for incoming events grants no additional send permissions.
 
 The adapter keeps a bounded in-memory record of up to 4,096 activity entries with an eight-hour window, pruned during use. It contains message identifiers, routing identifiers, timestamps, reaction emoji and status flags. Unlinking clears it. The browser's receipt preference lives only in the open personal thread. Server checks constrain requests to an authenticated, previously opened conversation and current incoming messages. The server relies on the trusted browser for visibility and consent. A receipt already dispatched cannot be recalled.
 

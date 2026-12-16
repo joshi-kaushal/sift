@@ -110,3 +110,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Reproduce the missing incoming reaction with a spare-account check. Normalize the peer and direction from the reacting phone’s perspective. Cover both participants and merged history.
 - [x] Add a picker gated by Enable replies for personal history messages. Check add, change, removal, duplicate protection, uncertain outcomes and preservation of composer drafts. Pass 41 unit, component and API tests and 17 browser tests at desktop and phone widths.
 - [ ] Verify a fresh reaction in the updated inbox and confirm sending, replacing and removing from Sift on the phone. Check reconnect gaps and mixed identifiers. Older reactions are unavailable when missed by the event stream.
+
+### 2H · New and received messages
+
+- [x] Reproduce an incoming reaction whose linked ID differs from both history identifiers. Verify the gateway’s individual mapping routes in both directions. Keep the original message ID for writes.
+- [x] Allow opening the picker before enabling replies and reacting immediately after a send succeeds. Keep the enable step before sending.
+- [x] Pass 44 unit, component and API tests and 17 Chrome tests. Verify simulated reaction matching on both sent and received history in the running app with the spare account’s actual ID mapping.
+- [ ] Check a fresh live event and an owner-initiated reaction from the updated Sift picker on the phone. No outgoing live reaction was sent by the developer.

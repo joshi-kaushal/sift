@@ -46,6 +46,14 @@ for (const width of [390, 1366]) {
       let reads = 0
       await page.route('**/api/**', async (route) => {
         const path = new URL(route.request().url()).pathname
+        if (path.endsWith('/reaction')) {
+          expect(route.request().postDataJSON()).toMatchObject({
+            chatId,
+            messageId: 'confirmed',
+            reaction: '👍',
+          })
+          return route.fulfill({ json: { ok: true } })
+        }
         if (path.endsWith('/read')) reads++
         if (path.endsWith('/text')) {
           sends++
@@ -55,11 +63,12 @@ for (const width of [390, 1366]) {
             ...incoming,
             from: 'me',
             id: 'confirmed',
+            canReact: true,
             operationId,
             text: 'Second reply',
             at: incoming.at + 5000,
           }
-          messages.push(confirmed)
+          // The gateway can acknowledge before history includes the new send.
           return route.fulfill({ json: confirmed })
         }
         const data: Record<string, unknown> = {
@@ -124,6 +133,23 @@ for (const width of [390, 1366]) {
       await send.click()
       await expect(page.locator('.bubble').last()).toContainText('Second reply')
       await expect(page.locator('.delivery')).toHaveCount(0)
+      await expect(page.locator('.bubble')).toHaveCount(5)
+      await page.getByRole('button', { name: 'React to message' }).click()
+      await page.getByRole('button', { name: 'React with 👍', exact: true }).click()
+      await expect(page.getByRole('img', { name: 'You reacted 👍' })).toBeVisible()
+      messages.push({
+        ...incoming,
+        from: 'me',
+        text: 'Second reply',
+        id: 'confirmed',
+        at: incoming.at + 5000,
+        myReaction: '👍',
+        reaction: '🎉',
+        canReact: true,
+      })
+      await signal()
+      await expect(page.getByRole('img', { name: 'Taylor reacted 🎉' })).toBeVisible()
+      await expect(page.getByRole('img', { name: 'You reacted 👍' })).toHaveCount(1)
       await expect(page.locator('.bubble')).toHaveCount(5)
       expect(sends).toBe(2)
       expect(reads).toBe(0)

@@ -132,12 +132,26 @@ export function activity() {
       // GOWS can serialize a received target from the reacting phone's perspective.
       // Reverse its direction in that case. Always route via the event's verified chat.
       const mine = !fromMe && actor.peer !== target.peer ? !target.mine : target.mine
-      updateReaction(String(mine) + '_' + actor.peer + '_' + target.token, fromMe, {
+      const keyFor = (peer: string) => String(mine) + '_' + peer + '_' + target.token
+      const key = keyFor(actor.peer)
+      const change = {
         text: reaction.text,
         timestamp,
         eventId: id,
-      })
-      return
+      }
+      updateReaction(key, fromMe, change)
+      const field = fromMe ? 'myReaction' : 'reaction'
+      if (records.get(key)?.[field] !== change) return
+      return {
+        peer: actor.peer,
+        associate(alias: string) {
+          // Ignore late lookups after replacement, removal, expiry or unlink.
+          trim()
+          if (records.get(key)?.[field] !== change) return false
+          updateReaction(keyFor(alias), fromMe, change)
+          return true
+        },
+      }
     }
     if (
       event === 'message.ack' &&

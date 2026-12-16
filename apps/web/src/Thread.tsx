@@ -73,7 +73,9 @@ export function Thread(props: Props) {
   const [showArt, preview] = useState<(typeof images)[keyof typeof images]>()
   const [photoId, openPhoto] = useState<string>()
   const [reactingTo, chooseTarget] = useState<string>()
-  const target = page?.messages.find((m) => m.id === reactingTo && m.canReact)
+  const target =
+    page?.messages.find((m) => m.id === reactingTo && m.canReact) ??
+    own.find((m) => m.id === reactingTo && m.canReact)
   const [failedImage, setFailedImage] = useState<string>()
   const [emoji, pickEmoji] = useState(false)
   const [search, find] = useState<string>()
@@ -98,7 +100,7 @@ export function Thread(props: Props) {
       !staleHistory &&
       !showArt &&
       !photoId &&
-      !reactingTo &&
+      !target &&
       !resend &&
       !pending &&
       !explain &&
@@ -443,7 +445,7 @@ export function Thread(props: Props) {
                   className={
                     'bubble ' +
                     (photo ? 'art' : '') +
-                    (enabled && message.canReact ? ' can-react' : '')
+                    (live && !group && message.canReact ? ' can-react' : '')
                   }
                 >
                   {message.sender && <strong>{message.sender}</strong>}
@@ -489,7 +491,7 @@ export function Thread(props: Props) {
                       <CheckCheck size={16} aria-label="Sent in mock" />
                     )}
                   </time>
-                  {live && !group && enabled && message.canReact && (
+                  {live && !group && message.canReact && (
                     <button
                       className="react-button"
                       aria-label="React to message"
@@ -643,22 +645,18 @@ export function Thread(props: Props) {
           </button>
         </Modal>
       )}
-      {target && enabled && !group && live && (
+      {target && !group && live && (
         <ReactionPicker
           message={target}
+          enableReplies={enabled ? undefined : () => enable(true)}
           online={online}
           close={() => chooseTarget(undefined)}
-          changed={(reaction) =>
-            setPage(
-              (current) =>
-                current && {
-                  ...current,
-                  messages: current.messages.map((m) =>
-                    m.id === target.id ? { ...m, myReaction: reaction || undefined } : m,
-                  ),
-                },
-            )
-          }
+          changed={(reaction) => {
+            const update = (m: Message) =>
+              m.id === target.id ? { ...m, myReaction: reaction || undefined } : m
+            confirmOwn((current) => current.map(update))
+            setPage((current) => current && { ...current, messages: current.messages.map(update) })
+          }}
         />
       )}
       {photoId && (

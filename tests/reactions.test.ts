@@ -56,6 +56,31 @@ it('shows a phone-originated reaction to an incoming message', () => {
   expect(observe(message(false), true)).toMatchObject({ myReaction: '👍' })
 })
 
+it('offers reactions on a confirmed new send before its history echo', async () => {
+  const live = createLive('fixture', async (url) =>
+    String(url).endsWith('/new-message-id')
+      ? Response.json({ id: 'FRESH123' })
+      : Response.json({ id: 'true_222@c.us_FRESH123', fromMe: true, timestamp: 5, ack: 1 }),
+  )
+  const sent = await live.send(
+    { chatId: phone, operationId: randomUUID(), text: 'Example' },
+    () => true,
+  )
+  expect(sent?.canReact).toBe(true)
+})
+
+it('keeps reactions when a fresh send with a phone ID returns in linked-ID history', async () => {
+  const live = createLive('fixture', async () => Response.json({ id: 'true_222@c.us_R1' }))
+  const fresh = { ...message(true, phone), chatId: phone }
+  await live.react(
+    { chatId: phone, messageId: fresh.id, reaction: '👍', operationId: randomUUID() },
+    () => true,
+  )
+  const echoed = { ...message(true), chatId: phone }
+  live.correlate([echoed])
+  expect(echoed.myReaction).toBe('👍')
+})
+
 it('binds a single reaction PUT to an exact personal history row in this login and supports removal', async () => {
   const device = {
     status: async () => 'connected' as const,
@@ -134,6 +159,21 @@ it('binds a single reaction PUT to an exact personal history row in this login a
   await react({ ...input, reaction: '', operationId: randomUUID() }).expect(200)
   expect((await history()).body.messages[0].myReaction).toBeUndefined()
   expect(JSON.parse(String(transport.mock.calls[1][1]?.body)).reaction).toBe('')
+  transport
+    .mockResolvedValueOnce(Response.json({ id: 'FRESH123' }))
+    .mockResolvedValueOnce(
+      Response.json({ id: 'true_101@lid_FRESH123', timestamp: 10, fromMe: true, ack: 1 }),
+    )
+    .mockResolvedValueOnce(Response.json({ id: 'true_101@lid_R3' }))
+  const fresh = await app
+    .post('/api/link/text')
+    .set(auth)
+    .send({ chatId, operationId: randomUUID(), text: 'New text' })
+    .expect(200)
+  await react({ ...input, messageId: fresh.body.id, operationId: randomUUID() }).expect(200)
+  expect(JSON.parse(String(transport.mock.calls.at(-1)?.[1]?.body)).messageId).toBe(
+    'true_101@lid_FRESH123',
+  )
 })
 
 it('does not replay a reaction after a dropped response', async () => {

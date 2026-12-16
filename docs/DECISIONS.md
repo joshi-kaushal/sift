@@ -87,3 +87,7 @@ The gateway omits reactions from history. Keep incoming emoji and removal events
 ## D18 · React to individual personal messages
 
 On 2026-12-16 expand D17 to both participants and message directions after the owner reproduced the missing reaction. Keep **Enable replies** as the explicit gate for sending. A choice in the message picker sends one reaction to that specific item. Keep it separate from composing text. Hold each participant’s latest reaction independently, with the same bounded lifetime and no historical backfill. Never automatically retry an uncertain reaction.
+
+### D18 follow-up · 2026-12-16
+
+Offer the picker from each eligible personal bubble and let the owner enable replies inside it. Include confirmed sends before their history echo. Use only a validated gateway mapping to bridge different event and history addresses for one person. The additional lookup is confined to reaction events and requires no contact directory or new storage.
