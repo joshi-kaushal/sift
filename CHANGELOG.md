@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Show synced photo previews inside personal conversations. Tap to open the original. Eligible photos without a usable preview keep the **View photo** button.
+
 - Added a per-message reaction picker for sent and received personal messages. Choose an emoji, change it or remove your own reaction after enabling replies.
 
 - Added on-demand viewing of eligible JPEG and PNG photos and live incoming reactions on outgoing personal messages in the linked preview.

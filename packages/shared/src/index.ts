@@ -17,6 +17,13 @@ export type Send = z.infer<typeof sendSchema>
 export const deliverySchema = z.enum(['pending', 'sent', 'delivered', 'read', 'played', 'failed'])
 export type Delivery = z.infer<typeof deliverySchema>
 
+const previewSchema = z.object({
+  jpeg: z.base64().max(43692),
+  width: z.number().int().positive().max(512),
+  height: z.number().int().positive().max(512),
+})
+export type PhotoPreview = z.infer<typeof previewSchema>
+
 const base = z.object({
   id,
   chatId: id,
@@ -41,6 +48,7 @@ export const messageSchema = z.discriminatedUnion('type', [
     text: z.string(),
     art: z.enum(['alpine', 'beach']).optional(),
     canViewPhoto: z.literal(true).optional(),
+    preview: previewSchema.optional(),
   }),
 ])
 export type Message = z.infer<typeof messageSchema>

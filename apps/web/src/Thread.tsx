@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { DeliveryMark } from './DeliveryMark'
 import { PhotoViewer } from './PhotoViewer'
+import { PhotoButton } from './PhotoButton'
 import { ReactionPicker } from './ReactionPicker'
 import { useViewed } from './useViewed'
 import { mergeMessages, type Chat, type Message, type Page } from '@sift/shared'
@@ -462,13 +463,11 @@ export function Thread(props: Props) {
                       </button>
                     ) : live && !group && message.canViewPhoto ? (
                       <>
-                        <button
-                          className="open-photo"
-                          disabled={!online}
-                          onClick={() => openPhoto(message.id)}
-                        >
-                          <FileImage size={20} /> View photo
-                        </button>
+                        <PhotoButton
+                          preview={message.preview}
+                          online={online}
+                          open={() => openPhoto(message.id)}
+                        />
                         {message.text !== 'Photo' && (
                           <span>{message.text.replace(/^Photo · /, '')}</span>
                         )}

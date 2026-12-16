@@ -24,7 +24,9 @@ The browser waits 600 ms after scrolling or changing focus. It sends `POST /api/
 
 ## Personal photos and reactions
 
-History continues to request metadata only. The adapter registers a photo loader for each eligible row. The browser receives a capability flag and posts the chat and message IDs to `/api/link/photo` on demand. The server checks session access, requests that one message with media enabled and verifies the private file against the original [metadata](SECURITY.md#data-handling). The browser opens the image in a modal and cancels its request on close.
+History requests keep `downloadMedia=false`. For listed personal chats, the adapter registers a photo loader for each eligible row. If the message already contains a small JPEG thumbnail, history includes the validated preview and its dimensions. The browser reserves space before decoding it. A missing or broken thumbnail leaves the **View photo** button available. The overview never includes the attachment preview.
+
+Only a tap posts the chat and message IDs to `/api/link/photo`. The server checks session access, requests that one message with media enabled and verifies the private file against the original [metadata](SECURITY.md#data-handling). The browser opens the image in a modal and cancels its request on close.
 
 The private socket subscribes to `message.reaction`. Require the event ID to agree with the personal chat and actor direction. For an incoming event whose target references the other side of that chat, invert the target direction from the reacting phone’s perspective. Always use the event chat for routing. Match the token and direction within the serialized or merged history peer only. Track each actor independently. Preserve empty reactions as removal records and ignore older timestamps. Distinct events in the same second use arrival order. No new message or read request is created by a reaction.
 

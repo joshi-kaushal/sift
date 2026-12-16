@@ -260,13 +260,19 @@ export function createLinkApp(
       await respond(res, async () => {
         const { chatId } = parsed.data
         const grants = photos.get(res.locals.id)
-        const page = await inbox.history(parsed.data, group, (id, load) => {
-          if (!grants || !listed.get(res.locals.id)?.has(chatId)) return
-          const key = chatId + '/' + id
-          grants.delete(key)
-          if (load) grants.set(key, load)
-          if (grants.size > 512) grants.delete(grants.keys().next().value!)
-        })
+        const page = await inbox.history(
+          parsed.data,
+          group,
+          !group && listed.get(res.locals.id)?.has(chatId)
+            ? (id, load) => {
+                if (!grants || !listed.get(res.locals.id)?.has(chatId)) return
+                const key = chatId + '/' + id
+                grants.delete(key)
+                if (load) grants.set(key, load)
+                if (grants.size > 512) grants.delete(grants.keys().next().value!)
+              }
+            : undefined,
+        )
         if (!parsed.data.before && listed.get(res.locals.id)?.has(parsed.data.chatId))
           opened.get(res.locals.id)?.add(parsed.data.chatId)
         live?.correlate(page.messages)

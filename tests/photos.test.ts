@@ -12,7 +12,9 @@ const chatId = '101@lid'
 const peer = '112@c.us'
 const bytes = Buffer.from('ffd8ff123456ffd9', 'hex')
 const mimetype = 'image/jpeg'
+const jpegHeader = Buffer.from('ffd8ffc0000b080040006001011100ffd9', 'hex').toString('base64')
 const imageMessage = {
+  JPEGThumbnail: jpegHeader,
   mimetype,
   fileLength: bytes.length,
   fileSHA256: createHash('sha256').update(bytes).digest('base64'),
@@ -75,10 +77,18 @@ it('limits photo access to the browser, conversation and history item and rechec
   await app.post('/api/link/photo').set(headers).send(input).expect(401)
   const auth = await login()
   const open = (body: object = input) => app.post('/api/link/photo').set(auth).send(body)
-  await app.get('/api/link/personal').set(auth).expect(200)
+  const unlisted = await app.post('/api/link/history').set(auth).send({ chatId }).expect(200)
+  expect(unlisted.text).not.toContain(jpegHeader)
+  const overview = await app.get('/api/link/personal').set(auth).expect(200)
+  expect(overview.text).not.toContain(jpegHeader)
   await open().expect(403)
   const page = await app.post('/api/link/history').set(auth).send({ chatId }).expect(200)
-  expect(page.body.messages[0]).toMatchObject({ canViewPhoto: true, text: 'Photo · Snapshot' })
+  expect(page.body.messages[0]).toMatchObject({
+    canViewPhoto: true,
+    text: 'Photo · Snapshot',
+    preview: { jpeg: jpegHeader, width: 96, height: 64 },
+  })
+  expect(page.headers['cache-control']).toBe('no-store')
   expect(page.text).not.toContain(imageMessage.fileSHA256)
   await open({ ...input, chatId: '102@lid' }).expect(403)
   await open({ ...input, messageId: '../ABC' }).expect(403)
@@ -116,6 +126,39 @@ it('does not request view-once, oversized, quoted media or unsupported images', 
   ])
     expect(photoLoader(call, chatId, bad)).toBeUndefined()
   expect(photoLoader(call, '123@g.us', photo)).toBeUndefined()
+})
+
+it('omits invalid previews without disabling the original photo', async () => {
+  const invalid = [
+    undefined,
+    'not a jpeg',
+    bytes.toString('base64'),
+    'A'.repeat(44000),
+    Buffer.from('ffd8ffc0000b080040ffff01011100ffd9', 'hex').toString('base64'),
+    Buffer.from('ffd8ffe0000000000000000000ffd9', 'hex').toString('base64'),
+  ]
+  for (const JPEGThumbnail of invalid) {
+    const item = {
+      ...photo,
+      _data: { ...photo._data, Message: { imageMessage: { ...imageMessage, JPEGThumbnail } } },
+    }
+    const inbox = createInbox('fixture', async () => Response.json([item]))
+    const { messages } = await inbox.history({ chatId }, false, () => {})
+    expect(messages[0]).toMatchObject({ canViewPhoto: true })
+    expect(messages[0]).not.toHaveProperty('preview')
+  }
+})
+
+it('never attaches embedded previews to view-once or group photos', async () => {
+  const hidden = { ...photo, _data: { ...photo._data, IsViewOnce: true } }
+  const group = { ...photo, from: '101@g.us' }
+  for (const row of [hidden, group]) {
+    const inbox = createInbox('fixture', async () => Response.json([row]))
+    const { messages } = await inbox.history({ chatId: row.from }, true, () => {})
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).not.toHaveProperty('preview')
+    expect(messages[0]).not.toHaveProperty('canViewPhoto')
+  }
 })
 
 it('rejects changed identity, arbitrary URLs, bad signatures, wrong sizes and digest mismatches', async () => {

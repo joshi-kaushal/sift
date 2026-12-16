@@ -91,3 +91,7 @@ On 2026-12-16 expand D17 to both participants and message directions after the o
 ### D18 follow-up · 2026-12-16
 
 Offer the picker from each eligible personal bubble and let the owner enable replies inside it. Include confirmed sends before their history echo. Use only a validated gateway mapping to bridge different event and history addresses for one person. The additional lookup is confined to reaction events and requires no contact directory or new storage.
+
+## D19 · Show synced thumbnails in personal threads
+
+On 2026-12-16 extend D17 to show the small JPEG preview already present in eligible personal history. The owner requested photos directly in conversation. Opening the thread reveals thumbnails and tapping one requests the original. This preserves the D05 on-demand download decision and avoids fetching full images as the owner scrolls. Preview quality depends on the sender’s thumbnail.

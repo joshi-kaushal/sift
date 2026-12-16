@@ -166,7 +166,11 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
           const message = normalize(row, chatId)
           if (register) {
             const loader =
-              message?.type === 'attachment' ? photoLoader(call, chatId, raw[i]) : undefined
+              message?.type === 'attachment'
+                ? photoLoader(call, chatId, raw[i], (preview) => {
+                    message.preview = preview
+                  })
+                : undefined
             register(row.id, loader)
             if (loader && message?.type === 'attachment') message.canViewPhoto = true
           }

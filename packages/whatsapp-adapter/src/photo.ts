@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { personalId } from '@sift/shared'
+import { personalId, type PhotoPreview } from '@sift/shared'
 import type { gateway } from './device.js'
 
 type Call = ReturnType<typeof gateway>
@@ -19,6 +19,7 @@ const photo = z.object({
     IsViewOnceV2Extension: z.literal(false).optional(),
     Message: z.object({
       imageMessage: z.object({
+        JPEGThumbnail: z.string().max(43692).optional().catch(undefined),
         viewOnce: z.literal(false).optional(),
         mimetype: mime,
         fileLength: z
@@ -51,13 +52,51 @@ function identify(raw: unknown) {
 
 // Capture only the identity and integrity metadata from a listed chat's history.
 // GOWS looks up a single message by token alone, even with a chat in the route.
-export function photoLoader(call: Call, chatId: string, raw: unknown) {
+export function photoLoader(
+  call: Call,
+  chatId: string,
+  raw: unknown,
+  preview?: (value: PhotoPreview) => void,
+) {
   if (!personalId.safeParse(chatId).success) return
   const info = identify(raw)
   if (!info) return
-  return load(call, chatId, info.id, info.token, info.image)
+  const { JPEGThumbnail, ...image } = info.image
+  if (preview && JPEGThumbnail) {
+    const thumbnail = embeddedJpeg(JPEGThumbnail)
+    if (thumbnail) preview(thumbnail)
+  }
+  return load(call, chatId, info.id, info.token, image)
 }
 export type PhotoLoader = NonNullable<ReturnType<typeof photoLoader>>
+
+// Read the JPEG frame dimensions before exposing a small, already synced preview.
+// Missing or unsupported metadata never prevents opening the original.
+function embeddedJpeg(jpeg: string): PhotoPreview | undefined {
+  const bytes = Buffer.from(jpeg, 'base64')
+  if (
+    bytes.length < 13 ||
+    bytes.length > 32 * 1024 ||
+    bytes.toString('base64') !== jpeg ||
+    bytes.readUInt16BE(0) !== 0xffd8 ||
+    bytes.readUInt16BE(bytes.length - 2) !== 0xffd9
+  )
+    return
+  let pos = 2
+  while (pos + 4 <= bytes.length && bytes[pos] === 0xff) {
+    const marker = bytes[pos + 1]
+    const length = bytes.readUInt16BE(pos + 2)
+    if (length < 2 || pos + 2 + length > bytes.length || marker === 0xda) return
+    if (marker === 0xc0 || marker === 0xc2) {
+      if (length < 8) return
+      const height = bytes.readUInt16BE(pos + 5)
+      const width = bytes.readUInt16BE(pos + 7)
+      if (width && height && width <= 512 && height <= 512) return { jpeg, width, height }
+      return
+    }
+    pos += 2 + length
+  }
+}
 
 function load(
   call: Call,

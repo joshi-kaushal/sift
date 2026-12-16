@@ -14,6 +14,19 @@ for (const width of [390, 1366]) {
         })
       })
       const chatId = '101@lid'
+      const preview = await page.evaluate((portrait) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = portrait ? 64 : 96
+        canvas.height = portrait ? 96 : 64
+        const ctx = canvas.getContext('2d')!
+        ctx.fillStyle = '#326969'
+        ctx.fillRect(0, 0, 96, 96)
+        return {
+          jpeg: canvas.toDataURL('image/jpeg').split(',')[1],
+          width: canvas.width,
+          height: canvas.height,
+        }
+      }, width === 390)
       const messages = [
         {
           chatId,
@@ -33,6 +46,7 @@ for (const width of [390, 1366]) {
           type: 'attachment',
           text: 'Photo · A beach walk',
           canViewPhoto: true,
+          preview,
           canReact: true,
         },
       ]
@@ -75,6 +89,15 @@ for (const width of [390, 1366]) {
       await page.getByText('Taylor').click()
       await expect(page.getByRole('img', { name: 'Taylor reacted ❤️' })).toBeVisible()
       await expect(page.getByText('A beach walk', { exact: true })).toBeVisible()
+      const inline = page.locator('.photo-preview img')
+      await expect
+        .poll(() => inline.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBe(preview.width)
+      const thumbUrl = await inline.getAttribute('src')
+      const thumbBox = await inline.boundingBox()
+      expect(thumbBox!.width).toBeGreaterThan(130)
+      expect(thumbBox!.x + thumbBox!.width).toBeLessThan(width)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
       expect(requests).toHaveLength(0)
       await page.getByRole('button', { name: 'View photo' }).click()
       await expect(page.getByRole('alert')).toContainText('expired')
@@ -135,8 +158,34 @@ for (const width of [390, 1366]) {
       expect(sent).toHaveLength(4)
       expect(sent[3]).toMatchObject({ messageId: 'one', reaction: '🎉' })
       await expect(draft).toHaveValue('Still drafting')
+      await expect(inline).toHaveAttribute('src', thumbUrl!)
+      expect(requests).toHaveLength(2)
       await expect(page.getByRole('img', { name: 'Taylor reacted ❤️' })).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await page.getByLabel('Search loaded messages').click()
+      const search = page.getByPlaceholder('Search loaded messages')
+      await search.fill('Beautiful day')
+      await expect(inline).toHaveCount(0)
+      await expect
+        .poll(() =>
+          page.evaluate(
+            async (url) =>
+              fetch(url!).then(
+                () => true,
+                () => false,
+              ),
+            thumbUrl,
+          ),
+        )
+        .toBe(false)
+      preview.jpeg = 'AQID'
+      await page.getByLabel('Search loaded messages').click()
+      if (width < 760) await page.getByLabel('Back to chats').click()
+      await page.getByLabel('Manage device').click()
+      await page.getByText('Open personal chats').click()
+      await page.getByText('Taylor').click()
+      await expect(page.getByRole('button', { name: 'View photo' })).toHaveText('View photo')
+      expect(requests).toHaveLength(2)
     },
   )
 }
