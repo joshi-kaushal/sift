@@ -177,6 +177,71 @@ it('restores both actors after stream closure and restart without reviving a rem
   expect(read(final)).toEqual([undefined, '👍'])
 })
 
+it('matches a first read event across verified addresses without inferring reads from the next text', async () => {
+  const phone = '123@c.us'
+  const lid = '101@lid'
+  const transport = vi.fn<typeof fetch>(async () => Response.json({ lid, pn: phone }))
+  const live = createLive('fixture', transport)
+  const stop = live.subscribe(vi.fn(), vi.fn())
+  const socket = sockets.at(-1)!.events
+  const item = (peer: string, token: string): Message => ({
+    id: 'true_' + peer + '_' + token,
+    chatId: peer,
+    from: 'me',
+    type: 'text',
+    at: 1000,
+    text: 'Test',
+    delivery: 'delivered',
+  })
+  const statuses = () => {
+    const rows = [item(phone, 'FIRST'), item(lid, 'SECOND'), item('888@c.us', 'FIRST')]
+    live.correlate(rows)
+    return rows.map((m) => m.delivery)
+  }
+  const read = (peer: string, token: string) => {
+    socket.emit(
+      'message',
+      Buffer.from(
+        JSON.stringify({
+          session: 'default',
+          event: 'message.ack',
+          payload: {
+            id: 'true_' + peer + '_' + token,
+            fromMe: true,
+            from: peer,
+            to: null,
+            ack: 3,
+            ackName: 'READ',
+          },
+        }),
+      ),
+      false,
+    )
+  }
+  try {
+    read(lid, 'SECOND')
+    await setImmediate()
+    expect(statuses()).toEqual(['delivered', 'read', 'delivered'])
+    read('999@lid', 'FIRST')
+    await setImmediate()
+    expect(statuses()).toEqual(['delivered', 'read', 'delivered'])
+    read(lid, 'FIRST')
+    await setImmediate()
+    expect(statuses()).toEqual(['read', 'read', 'delivered'])
+    expect(transport.mock.calls.every(([, init]) => init?.method === 'GET')).toBe(true)
+    live.reset()
+    transport.mockClear()
+    read(lid, 'FIRST')
+    read(lid, 'SECOND')
+    expect(transport).toHaveBeenCalledTimes(1)
+    live.reset()
+    await setImmediate()
+    expect(statuses()).toEqual(['delivered', 'delivered', 'delivered'])
+  } finally {
+    stop()
+  }
+})
+
 it('matches a linked-ID reaction to fresh phone-addressed history only with a confirmed mapping', async () => {
   const phone = '101@c.us'
   const lid = '202@lid'

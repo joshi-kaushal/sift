@@ -30,6 +30,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Fixed
 
+- Match explicit read and played receipts when the gateway uses different verified phone and linked addresses for the same outgoing message. Keep earlier messages independent of later receipts.
+
 - Keep observed personal reactions across reloads, changes of chat address and local app restarts. Remember the latest reaction or removal for each participant for up to 30 days in an encrypted, account-specific cache.
 
 - Matched reactions across linked-device and phone identifiers confirmed by the gateway. Made the reaction picker available directly on personal messages, including confirmed sends still waiting for a history update.

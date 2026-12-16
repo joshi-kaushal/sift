@@ -26,6 +26,8 @@ The server checks the optional target against eligible personal texts already re
 
 ## New arrivals and acknowledgements
 
+For an outgoing `message.ack` with an explicit read or played status, also check the gateway’s mapping for the event address. Apply that status only to the same outgoing token under the confirmed alternate address. Concurrent events for one peer share a pending lookup. Ignore late results after expiry or unlink. A read on a later text never promotes earlier texts. The incoming read preference does not affect this path.
+
 The adapter also subscribes to `message.ack` and retains status by exact message ID. A late acknowledgement cannot downgrade a confirmed delivery or read. Unknown or inconsistent gateway codes provide no new evidence. Use the same status mapping for outgoing personal previews, history and send responses. An incoming message event with a validated sender and serialized ID contributes once to `newInSift`. The ID in a merged history row can associate a phone identifier with a linked ID. Keep WhatsApp's `unread` field absent when unavailable.
 
 The browser waits 600 ms after scrolling or changing focus. It sends `POST /api/link/viewed` with the chat ID, newest ID, fully visible incoming IDs and an explicit boolean for whether WhatsApp receipts are enabled. The API requires a previously opened personal chat, rechecks login and device status and fetches fresh history. Reject a changed newest ID or an unknown target. Clear the local badge only for selected IDs. With explicit opt-in, submit eligible text IDs in a nonempty `messageIds` array to `sendSeen`. No group, attachment, played receipt or chat-wide operation is issued.

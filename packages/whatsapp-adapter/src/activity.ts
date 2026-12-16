@@ -122,12 +122,23 @@ export function activity(reactions = reactionCache()) {
         },
       }
     }
-    if (
-      event === 'message.ack' &&
-      fromMe === true &&
-      /^true_[0-9]+@(lid|c\.us|s\.whatsapp\.net)_/.test(id)
-    ) {
-      advance(id, deliveryOf(payload))
+    if (event === 'message.ack' && fromMe === true) {
+      const target = personalKey(id)
+      const value = deliveryOf(payload)
+      if (!target?.mine || !value) return
+      advance(id, value)
+      if (value !== 'read' && value !== 'played') return
+      const source = records.get(id)
+      return {
+        peer: target.peer,
+        associate(alias: string) {
+          trim()
+          if (!source || records.get(id) !== source) return false
+          const alternate = 'true_' + alias + '_' + target.token
+          const old = records.get(alternate)?.delivery
+          return advance(alternate, value) !== old
+        },
+      }
     }
     if (event === 'message.any' && fromMe === false && from && incomingId(id) === from) {
       const item = record(id)

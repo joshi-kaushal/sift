@@ -116,6 +116,17 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
   const state = activity(reactions)
   const operations = new Map<string, Operation>()
   const reacting = new Set<string>()
+  // Several receipts for one person can arrive together. Share only the pending lookup.
+  const lookups = new Map<string, Promise<string | undefined>>()
+  function lookup(peer: string) {
+    const active = lookups.get(peer)
+    if (active) return active
+    const pending = personalAlias(call, peer).finally(() => {
+      if (lookups.get(peer) === pending) lookups.delete(peer)
+    })
+    lookups.set(peer, pending)
+    return pending
+  }
   function prune() {
     for (const [id, item] of operations) if (item.expires <= Date.now()) operations.delete(id)
   }
@@ -127,11 +138,11 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         notify,
         closed,
         (event, payload) => {
-          const reaction = state.observe(event, payload)
-          if (!reaction) return
-          void personalAlias(call, reaction.peer)
+          const change = state.observe(event, payload)
+          if (!change) return
+          void lookup(change.peer)
             .then((alias) => {
-              if (alias && reaction.associate(alias)) notify('refresh')
+              if (alias && change.associate(alias)) notify('refresh')
             })
             .catch(() => {
               // A missing alias leaves exact matches available. Never retry a write.
@@ -140,6 +151,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         groups,
       ),
     reset: () => {
+      lookups.clear()
       operations.clear()
       reacting.clear()
       state.reset()

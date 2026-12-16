@@ -85,7 +85,7 @@ If Sift shows **Delivery unknown**, check the phone before resending. Sift will 
 ### New messages, ticks and read receipts
 
 - **New** counts personal arrivals observed while the inbox was open. The badge clears for messages you see in a focused window at the newest message. Counts are shared by this server's browsers and reset on restart or unlink. Activity outside Sift and messages missed during a disconnect can make the phone's unread count different.
-- **Outgoing ticks** reflect the gateway's acknowledgement. One tick means sent, two mean delivered and two blue ticks mean read. A clock means pending. Unknown delivery states have no tick. Groups have no delivery indicators.
+- **Outgoing ticks** reflect the gateway's acknowledgement for each message. One tick means sent, two gray ticks mean delivered and two blue ticks mean read. Gray ticks can remain even when a later message turns blue. They mean Sift has no read confirmation for that particular text. **Mark texts as read in Sift** controls incoming messages only. A clock means pending. Unknown delivery states have no tick. Groups have no delivery indicators.
 - **Marking texts as read** is a Sift opt-in. In a personal chat, select the crossed-out eye and confirm **Enable for this chat**. Sift can immediately ask WhatsApp to mark visible incoming texts as read. This can affect your phone’s unread state. Your WhatsApp privacy settings stay the same. Select the eye again or leave the thread to stop Sift’s requests. Search, background tabs and scrolling away from the latest message suppress new requests.
 
 ## Project guides
