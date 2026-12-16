@@ -23,6 +23,16 @@ const previewSchema = z.object({
   height: z.number().int().positive().max(512),
 })
 export type PhotoPreview = z.infer<typeof previewSchema>
+const quoteSchema = z.object({
+  text: z.string().min(1).max(240),
+  from: z.enum(['me', 'them']).optional(),
+})
+export type Quote = z.infer<typeof quoteSchema>
+export type QuoteDraft = Required<Quote> & { id: string }
+export function quoteExcerpt(text: string) {
+  const line = text.trim().replace(/\s+/g, ' ')
+  return line.length <= 240 ? line : line.slice(0, 239).replace(/[\uD800-\uDBFF]$/, '') + '…'
+}
 
 const base = z.object({
   id,
@@ -41,6 +51,8 @@ export const messageSchema = z.discriminatedUnion('type', [
   base.extend({
     type: z.literal('text'),
     text: z.string().min(1),
+    canQuote: z.literal(true).optional(),
+    quote: quoteSchema.optional(),
     operationId: z.uuid().optional(),
   }),
   base.extend({
@@ -90,7 +102,8 @@ export const reactionQuery = photoQuery.extend({
 })
 export type ReactionRequest = z.infer<typeof reactionQuery>
 export const reactionResult = z.object({ ok: z.literal(true) })
-export const replySchema = sendSchema.extend({ chatId: personalId })
+export const replySchema = sendSchema.extend({ chatId: personalId, replyTo: id.optional() })
+export type ReplyRequest = z.infer<typeof replySchema>
 export const viewedSchema = z.strictObject({
   chatId: personalId,
   latest: id,

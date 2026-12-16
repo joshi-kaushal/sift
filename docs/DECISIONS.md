@@ -95,3 +95,7 @@ Offer the picker from each eligible personal bubble and let the owner enable rep
 ## D19 · Show synced thumbnails in personal threads
 
 On 2026-12-16 extend D17 to show the small JPEG preview already present in eligible personal history. The owner requested photos directly in conversation. Opening the thread reveals thumbnails and tapping one requests the original. This preserves the D05 on-demand download decision and avoids fetching full images as the owner scrolls. Preview quality depends on the sender’s thumbnail.
+
+## D20 · Quote a personal text within the existing reply flow
+
+On 2026-12-16 add a reply arrow beside the reaction control. The owner requested that row actions appear on hover anywhere across the row. Use keyboard focus and a tap on touchscreens as equivalent ways to reach them. Selecting a quote only prepares the draft. D14 still gates sending while D04 governs uncertain delivery and explicit resend. Store the excerpt in browser memory and send the original message ID to the API. Restrict the first version to personal text.

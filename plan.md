@@ -124,3 +124,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Display an eligible photo’s embedded JPEG in its personal thread. Keep the original on demand and retain the fallback for missing or broken previews.
 - [x] Pass 46 unit, component and API tests and 17 Chrome tests. Cover portrait and landscape thumbnails, loading an original on tap, excluding groups and view-once photos, filtering the list, releasing blob URLs and preserving reactions.
 - [ ] Confirm preview quality on the owner’s device. Verify temporary file expiry separately. The read receipt follow-up remains deferred.
+
+### 2J · Quoted replies and message row controls
+
+- [x] Show personal reaction and reply controls on row hover, keyboard focus or a touchscreen tap. Prepare a quote from a received or sent text. Preserve the quote on chat switches and explicit resend, and preserve the draft when cancelling the quote.
+- [x] Check the installed gateway’s quote parsing and request construction with a fictional client. Require a previously returned personal text in the same chat and session before dispatch.
+- [x] Pass 48 offline unit, API and component tests and 19 Chrome tests including blank row space, keyboard navigation, touch, failed delivery and resend. Build, type, lint and formatting checks passed.
+- [ ] Confirm native quoted replies on the spare phone in both directions and after refreshing. Check expired or deleted originals separately.

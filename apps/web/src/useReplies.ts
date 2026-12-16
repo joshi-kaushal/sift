@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react'
 import type { Pending } from './App'
-import { messageSchema, type Message, type Send } from '@sift/shared'
+import { messageSchema, type Message, type ReplyRequest, type QuoteDraft } from '@sift/shared'
 import { linkRequest } from './linkRequest'
 import { Rejected } from './api'
 
-export async function sendReply(input: Send) {
+export async function sendReply(input: ReplyRequest) {
   try {
     const result = messageSchema.parse(await (await linkRequest('text', input)).json())
     if (
@@ -23,6 +23,7 @@ export async function sendReply(input: Send) {
 
 export function useReplies() {
   const [drafts, draft] = useState<Record<string, string>>({})
+  const [quotes, quote] = useState<Record<string, QuoteDraft | undefined>>({})
   const [pending, change] = useState<Record<string, Pending | undefined>>({})
   const reconcile = useCallback((id: string, messages: Message[]) => {
     change((current) => {
@@ -39,6 +40,7 @@ export function useReplies() {
   }, [])
   const clear = useCallback(() => {
     draft({})
+    quote({})
     change({})
   }, [])
   return {
@@ -46,6 +48,8 @@ export function useReplies() {
     reconcile,
     forChat: (id: string) => ({
       draft: drafts[id] ?? '',
+      quote: quotes[id],
+      setQuote: (value?: QuoteDraft) => quote((items) => ({ ...items, [id]: value })),
       setDraft: (text: string) => draft((d) => ({ ...d, [id]: text })),
       pending: pending[id],
       setPending: (item?: Pending, expected?: string) =>

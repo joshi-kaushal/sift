@@ -7,6 +7,7 @@ import {
   Search,
   Smile,
   SmilePlus,
+  Reply,
   X,
   Eye,
   EyeOff,
@@ -16,7 +17,15 @@ import { PhotoViewer } from './PhotoViewer'
 import { PhotoButton } from './PhotoButton'
 import { ReactionPicker } from './ReactionPicker'
 import { useViewed } from './useViewed'
-import { mergeMessages, type Chat, type Message, type Page } from '@sift/shared'
+import {
+  mergeMessages,
+  quoteExcerpt,
+  type Chat,
+  type Message,
+  type Page,
+  type QuoteDraft,
+  type Quote,
+} from '@sift/shared'
 import { api, dayLabel, time, Rejected } from './api'
 import type { Pending } from './App'
 import { Button, Modal } from './ui'
@@ -48,12 +57,24 @@ type Props = {
   revision?: number
   reconcile?: (id: string, messages: Message[]) => void
   draft: string
+  quote?: QuoteDraft
+  setQuote?: (quote?: QuoteDraft) => void
   setDraft: (text: string) => void
   pending?: Pending
   setPending: (item?: Pending, expected?: string) => void
   sent: (msg: Message) => void
   onRead?: (chat: Chat) => void
   viewed?: (id: string, remaining: number) => void
+}
+function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
+  return (
+    <blockquote className="quote-block">
+      <strong>
+        {quote.from === 'me' ? 'You' : quote.from === 'them' ? name : 'Quoted message'}
+      </strong>
+      <span>{quote.text}</span>
+    </blockquote>
+  )
 }
 export function Thread(props: Props) {
   const { chat, online, back } = props
@@ -74,6 +95,7 @@ export function Thread(props: Props) {
   const [showArt, preview] = useState<(typeof images)[keyof typeof images]>()
   const [photoId, openPhoto] = useState<string>()
   const [reactingTo, chooseTarget] = useState<string>()
+  const [touchRow, touch] = useState<string>()
   const target =
     page?.messages.find((m) => m.id === reactingTo && m.canReact) ??
     own.find((m) => m.id === reactingTo && m.canReact)
@@ -277,19 +299,26 @@ export function Thread(props: Props) {
     if (submitting.current || !text.trim() || !online || !page || (!again && pending)) return
     submitting.current = true
     const request = { chatId: id, text: text.trim(), operationId: crypto.randomUUID() }
-    if (!again) setDraft('')
+    const quote = again ? pending?.quote : props.quote
+    if (!again) {
+      setDraft('')
+      props.setQuote?.()
+    }
     pickEmoji(false)
     confirm(false)
     bottom.current = true
-    setPending({ ...request, state: 'sending' })
+    setPending({ ...request, quote, state: 'sending' })
     try {
-      const message = await (live ? sendReply(request) : api.send(request))
+      const message = await (live
+        ? sendReply({ ...request, replyTo: quote?.id })
+        : api.send(request))
+      if (quote && message.type === 'text') message.quote = { text: quote.text, from: quote.from }
       if (live) confirmOwn((current) => mergeMessages(current, [message]))
       sent(message)
       setPending(undefined, request.operationId)
     } catch (error) {
       setPending(
-        { ...request, state: error instanceof Rejected ? 'failed' : 'unknown' },
+        { ...request, quote, state: error instanceof Rejected ? 'failed' : 'unknown' },
         request.operationId,
       )
     } finally {
@@ -321,7 +350,14 @@ export function Thread(props: Props) {
     find(search === undefined ? '' : undefined)
   }
   return (
-    <section className="thread" aria-label={'Chat with ' + chat.name}>
+    <section
+      className="thread"
+      aria-label={'Chat with ' + chat.name}
+      onPointerDownCapture={(event) => {
+        if (event.pointerType !== 'mouse' && !(event.target as Element).closest('.row'))
+          touch(undefined)
+      }}
+    >
       <header>
         <Button className="back" aria-label="Back to chats" onClick={back}>
           <ArrowLeft />
@@ -436,9 +472,13 @@ export function Thread(props: Props) {
                 className={
                   'row ' +
                   message.from +
+                  (touchRow === message.id ? ' touched' : '') +
                   (!separate && previous.from === message.from ? ' together' : '')
                 }
                 key={message.id}
+                onPointerDown={(event) => {
+                  if (event.pointerType !== 'mouse') touch(message.id)
+                }}
               >
                 {separate && <div className="day">{date}</div>}
                 <div
@@ -450,6 +490,9 @@ export function Thread(props: Props) {
                   }
                 >
                   {message.sender && <strong>{message.sender}</strong>}
+                  {message.type === 'text' && message.quote && (
+                    <QuoteBlock quote={message.quote} name={chat.name} />
+                  )}
                   {message.type === 'attachment' ? (
                     photo ? (
                       <button onClick={() => preview(photo)} aria-label={'Enlarge ' + photo.title}>
@@ -491,15 +534,36 @@ export function Thread(props: Props) {
                     )}
                   </time>
                   {live && !group && message.canReact && (
-                    <button
-                      className="react-button"
-                      aria-label="React to message"
-                      title="React to message"
-                      disabled={!online}
-                      onClick={() => chooseTarget(message.id)}
-                    >
-                      <SmilePlus size={18} />
-                    </button>
+                    <span className="row-actions">
+                      <button
+                        className="react-button"
+                        aria-label="React to message"
+                        title="React to message"
+                        disabled={!online}
+                        onClick={() => chooseTarget(message.id)}
+                      >
+                        <SmilePlus size={18} />
+                      </button>
+                      {message.type === 'text' && message.canQuote && (
+                        <button
+                          className="react-button"
+                          title="Reply to message"
+                          aria-label="Reply to message"
+                          onClick={() => {
+                            props.setQuote?.({
+                              id: message.id,
+                              from: message.from,
+                              text: quoteExcerpt(message.text),
+                            })
+                            touch(undefined)
+                            pickEmoji(false)
+                            composer.current?.focus()
+                          }}
+                        >
+                          <Reply size={18} />
+                        </button>
+                      )}
+                    </span>
                   )}
                 </div>
                 {live && !group && (message.reaction || message.myReaction) && (
@@ -526,6 +590,7 @@ export function Thread(props: Props) {
           {pending && (
             <div className="row me">
               <div className="bubble">
+                {pending.quote && <QuoteBlock quote={pending.quote} name={chat.name} />}
                 {pending.text}
                 <div className="delivery" role="status">
                   {pending.state === 'sending'
@@ -547,6 +612,21 @@ export function Thread(props: Props) {
           )}
         </div>
       </div>
+      {live && !group && props.quote && (
+        <div className="quote-draft" aria-label="Replying to" role="group">
+          <Reply size={18} aria-hidden="true" />
+          <QuoteBlock quote={props.quote} name={chat.name} />
+          <Button
+            aria-label="Cancel reply"
+            onClick={() => {
+              props.setQuote?.()
+              composer.current?.focus()
+            }}
+          >
+            <X size={18} />
+          </Button>
+        </div>
+      )}
       {compose ? (
         <div className="composer-area">
           {live && (
@@ -594,7 +674,10 @@ export function Thread(props: Props) {
                   e.preventDefault()
                   void send(draft)
                 }
-                if (e.key === 'Escape') pickEmoji(false)
+                if (e.key === 'Escape') {
+                  if (emoji) pickEmoji(false)
+                  else props.setQuote?.()
+                }
               }}
             />
             <Button
@@ -616,7 +699,10 @@ export function Thread(props: Props) {
           <button
             className="ml-auto font-semibold"
             disabled={!online || busy}
-            onClick={() => enable(true)}
+            onClick={() => {
+              enable(true)
+              requestAnimationFrame(() => composer.current?.focus())
+            }}
           >
             Enable replies
           </button>
@@ -668,6 +754,7 @@ export function Thread(props: Props) {
       )}
       {resend && pending && (
         <Modal title="Send this message again?" onClose={() => confirm(false)}>
+          {pending.quote && <QuoteBlock quote={pending.quote} name={chat.name} />}
           <p>The first message may already have arrived. Sending again could create a duplicate.</p>
           <button
             className="confirm"

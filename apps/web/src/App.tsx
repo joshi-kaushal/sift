@@ -10,7 +10,7 @@ import {
   Moon,
   Monitor,
 } from 'lucide-react'
-import type { Chat, Message, Send } from '@sift/shared'
+import type { Chat, Message, Send, QuoteDraft } from '@sift/shared'
 import { Button, Modal } from './ui'
 import { api, dayLabel, time } from './api'
 import { Avatar } from './Avatar'
@@ -19,7 +19,7 @@ import { DeliveryMark } from './DeliveryMark'
 
 const filters = ['All', 'Personal', 'Groups'] as const
 type Filter = (typeof filters)[number]
-export type Pending = Send & { state: 'sending' | 'unknown' | 'failed' }
+export type Pending = Send & { state: 'sending' | 'unknown' | 'failed'; quote?: QuoteDraft }
 export function filterChats(chats: Chat[], filter: Filter, query: string) {
   return chats.filter(
     (c) =>

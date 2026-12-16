@@ -92,15 +92,16 @@ export function createLinkApp(
   const listed = new Map<string, Set<string>>()
   const pictures = new Map<string, Map<string, string>>()
   const photos = new Map<string, Map<string, PhotoLoader>>()
-  const reactionTargets = new Map<string, Set<string>>()
+  const messageTargets = new Map<string, Map<string, 'text' | 'reaction'>>()
   const opened = new Map<string, Set<string>>()
   function registerTarget(session: string, chatId: string, message: Message) {
-    const targets = reactionTargets.get(session)
+    const targets = messageTargets.get(session)
     if (!targets || message.chatId !== chatId || !opened.get(session)?.has(chatId)) return
     const key = chatId + '/' + message.id
     targets.delete(key)
-    if (message.canReact) targets.add(key)
-    if (targets.size > 2048) targets.delete(targets.values().next().value!)
+    if (message.canReact)
+      targets.set(key, message.type === 'text' && message.canQuote ? 'text' : 'reaction')
+    if (targets.size > 2048) targets.delete(targets.keys().next().value!)
   }
   const streams = new Map<string, Set<express.Response>>()
   function revoke(id: string) {
@@ -108,7 +109,7 @@ export function createLinkApp(
     listed.delete(id)
     pictures.delete(id)
     photos.delete(id)
-    reactionTargets.delete(id)
+    messageTargets.delete(id)
     opened.delete(id)
     for (const stream of streams.get(id) ?? []) stream.end()
     streams.delete(id)
@@ -170,7 +171,7 @@ export function createLinkApp(
       listed.set(id, new Set())
       pictures.set(id, new Map())
       photos.set(id, new Map())
-      reactionTargets.set(id, new Set())
+      messageTargets.set(id, new Map())
       opened.set(id, new Set())
       res.cookie(cookie, id, { ...flags, maxAge: ttl }).json({ ok: true })
     } finally {
@@ -324,7 +325,7 @@ export function createLinkApp(
           !res.destroyed &&
           (signedIn.get(session) ?? 0) > clock() &&
           opened.get(session)?.has(chatId) === true &&
-          reactionTargets.get(session)?.has(chatId + '/' + messageId) === true
+          messageTargets.get(session)?.has(chatId + '/' + messageId) === true
         if (!allowed()) {
           res.sendStatus(403)
           return
@@ -377,9 +378,13 @@ export function createLinkApp(
           res.sendStatus(400)
           return
         }
+        const { chatId, replyTo } = parsed.data
         const allowed = () =>
+          !res.destroyed &&
           (signedIn.get(res.locals.id) ?? 0) > clock() &&
-          opened.get(res.locals.id)?.has(parsed.data.chatId) === true
+          opened.get(res.locals.id)?.has(chatId) === true &&
+          (replyTo === undefined ||
+            messageTargets.get(res.locals.id)?.get(chatId + '/' + replyTo) === 'text')
         if (!allowed()) {
           res.sendStatus(403)
           return

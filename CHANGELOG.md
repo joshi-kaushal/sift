@@ -6,6 +6,9 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Quote a sent or received personal text. Keep the selected quote with the in-memory draft and any manual resend. Display available quoted text in synced messages.
+- Reveal the reaction and reply controls when hovering anywhere across a message row, tapping on touchscreens or focusing the controls by keyboard.
+
 - Show synced photo previews inside personal conversations. Tap to open the original. Eligible photos without a usable preview keep the **View photo** button.
 
 - Added a per-message reaction picker for sent and received personal messages. Choose an emoji, change it or remove your own reaction after enabling replies.

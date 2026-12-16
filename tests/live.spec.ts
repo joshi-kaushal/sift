@@ -134,6 +134,7 @@ for (const width of [390, 1366]) {
       await expect(page.locator('.bubble').last()).toContainText('Second reply')
       await expect(page.locator('.delivery')).toHaveCount(0)
       await expect(page.locator('.bubble')).toHaveCount(5)
+      await page.locator('.row').last().hover()
       await page.getByRole('button', { name: 'React to message' }).click()
       await page.getByRole('button', { name: 'React with 👍', exact: true }).click()
       await expect(page.getByRole('img', { name: 'You reacted 👍' })).toBeVisible()

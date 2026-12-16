@@ -70,13 +70,15 @@ While the inbox is open, incoming changes trigger a refresh of recent chats and 
 
 Open an existing chat, check the recipient and select **Enable replies**. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. Switching conversations requires enabling replies again. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
-If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending creates a new message and may duplicate the original. Quoted replies, group messaging and sending attachments are still pending.
+To quote a personal text, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, enable replies if needed, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
+
+If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one. Group messaging and sending attachments are still pending.
 
 ### Photos and reactions
 
 - In personal chats, photos with a synced thumbnail appear directly in the conversation. The small preview can look soft. Tap it to open the original JPEG or PNG up to 8 MiB. If there’s no usable preview, select **View photo**. Sift skips view-once messages, photos quoting other media and files without verifiable metadata. If WhatsApp can no longer supply the file, check your phone.
 - Keep the inbox open to see new reactions beneath sent and received personal messages. Your reaction is labeled **You**. The gateway omits reactions from history. Sift shows matched events on refreshed messages for up to eight hours, until eviction or until the app server restarts. Older loaded messages may need reopening. A missed change or removal can leave an earlier reaction visible.
-- Tap the **smile-plus beside the message** you want to react to. Choose **Enable replies** if prompted, check the preview and pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer inserts an emoji into your draft. If Sift cannot confirm a reaction, check WhatsApp before trying again.
+- Hover over the message row or tap it on a touchscreen to reveal the **smile-plus**. Choose **Enable replies** if prompted, check the preview and pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer inserts an emoji into your draft. If Sift cannot confirm a reaction, check WhatsApp before trying again.
 
 ### New messages, ticks and read receipts
 

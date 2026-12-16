@@ -1,6 +1,6 @@
 import WebSocket from 'ws'
 import { z } from 'zod'
-import { personalId, groupId, type Message, type Send } from '@sift/shared'
+import { personalId, groupId, type Message, type ReplyRequest } from '@sift/shared'
 import { gateway } from './device.js'
 import { activity, deliveryOf, reactionTarget } from './activity.js'
 import type { ReactionRequest, Viewed } from '@sift/shared'
@@ -225,7 +225,7 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
         }
       }
     },
-    async send(input: Send, authorized: () => boolean): Promise<Message | null> {
+    async send(input: ReplyRequest, authorized: () => boolean): Promise<Message | null> {
       prune()
       const { chatId, text, operationId } = input
       if (operations.has(operationId) || operations.size >= 4096) return null
@@ -239,6 +239,7 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
         chatId,
         text,
         id: op.token,
+        reply_to: input.replyTo,
         linkPreview: false,
         linkPreviewHighQuality: false,
       })
@@ -256,7 +257,10 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
         delivery: deliveryOf(result),
       }
       state.decorate(message)
-      if (reactionTarget(message)) message.canReact = true
+      if (reactionTarget(message)) {
+        message.canReact = true
+        message.canQuote = true
+      }
       return message
     },
   }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   mergeMessages,
+  quoteExcerpt,
   overviewSchema,
   pageSchema,
   personalId,
@@ -28,10 +29,30 @@ const entry = z.object({
   from: z.string().nullish(),
   to: z.string().nullish(),
   body: z.string().nullish(),
+  replyTo: z
+    .object({
+      id: z.string().regex(/^[A-Za-z0-9-]{1,256}$/),
+      body: z.string().nullish(),
+      participant: z.string().nullish(),
+      hasMedia: z.literal(false),
+    })
+    .nullish()
+    .catch(null),
   isGroupStatus: z.boolean().nullish(),
   participant: z.string().nullish(),
   _data: z
-    .object({ Info: z.object({ PushName: z.string().nullish() }).nullish() })
+    .object({
+      Info: z.object({ PushName: z.string().nullish() }).nullish(),
+      Message: z
+        .object({
+          extendedTextMessage: z
+            .object({
+              contextInfo: z.object({ remoteJID: z.string().nullish() }).nullish(),
+            })
+            .nullish(),
+        })
+        .nullish(),
+    })
     .nullish()
     .catch(null),
   hasMedia: z.boolean(),
@@ -88,10 +109,21 @@ function normalize(item: Entry, chatId: string): Message | null {
   }
   const eligible =
     !group && !item.fromMe && !!body && !!item.from && incomingId(item.id) === item.from
+  const reply = item.replyTo
+  const remote = item._data?.Message?.extendedTextMessage?.contextInfo?.remoteJID
+  const quoted =
+    !group &&
+    reply?.body?.trim() &&
+    (!remote || personalId.safeParse(remote).success) &&
+    (!reply.participant || personalId.safeParse(reply.participant).success)
+      ? quoteExcerpt(reply.body)
+      : undefined
   return {
     ...base,
     type: 'text',
     text: body || 'Unsupported message',
+    canQuote: (!group && !!body) || undefined,
+    quote: quoted ? { text: quoted } : undefined,
     receiptEligible: eligible || undefined,
   }
 }
@@ -177,6 +209,17 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
           return message
         })
         .filter((row) => row !== null)
+      // GOWS returns only the stanza token in replyTo.id. Label the author only
+      // when that token identifies a unique text in this conversation page.
+      for (const message of messages) {
+        if (message.type !== 'text' || !message.quote) continue
+        const token = rows.find((row) => row.id === message.id)?.replyTo?.id
+        const sources = messages.filter(
+          (m) =>
+            m.id !== message.id && m.type === 'text' && m.canQuote && m.id.split('_')[2] === token,
+        )
+        if (token && sources.length === 1) message.quote.from = sources[0].from
+      }
       return pageSchema.parse({
         messages: mergeMessages([], messages),
         next,
