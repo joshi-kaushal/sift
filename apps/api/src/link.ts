@@ -8,10 +8,11 @@ import {
   groupId,
   inboxScope,
   pictureQuery,
+  photoQuery,
   viewedSchema,
 } from '@sift/shared'
 import { pictureUrl, thumbnail } from './pictures.js'
-import type { Device, Inbox, Live } from '@sift/whatsapp-adapter'
+import type { Device, Inbox, Live, PhotoLoader } from '@sift/whatsapp-adapter'
 
 const origin = 'http://localhost:3120'
 const cookie = 'sift_test_session'
@@ -88,12 +89,14 @@ export function createLinkApp(
   const signedIn = new Map<string, number>()
   const listed = new Map<string, Set<string>>()
   const pictures = new Map<string, Map<string, string>>()
+  const photos = new Map<string, Map<string, PhotoLoader>>()
   const opened = new Map<string, Set<string>>()
   const streams = new Map<string, Set<express.Response>>()
   function revoke(id: string) {
     signedIn.delete(id)
     listed.delete(id)
     pictures.delete(id)
+    photos.delete(id)
     opened.delete(id)
     for (const stream of streams.get(id) ?? []) stream.end()
     streams.delete(id)
@@ -154,6 +157,7 @@ export function createLinkApp(
       signedIn.set(id, clock() + ttl)
       listed.set(id, new Set())
       pictures.set(id, new Map())
+      photos.set(id, new Map())
       opened.set(id, new Set())
       res.cookie(cookie, id, { ...flags, maxAge: ttl }).json({ ok: true })
     } finally {
@@ -241,12 +245,50 @@ export function createLinkApp(
         return
       }
       await respond(res, async () => {
-        const page = await inbox.history(parsed.data, group)
+        const { chatId } = parsed.data
+        const grants = photos.get(res.locals.id)
+        const page = await inbox.history(parsed.data, group, (id, load) => {
+          if (!grants || !listed.get(res.locals.id)?.has(chatId)) return
+          const key = chatId + '/' + id
+          grants.delete(key)
+          if (load) grants.set(key, load)
+          if (grants.size > 512) grants.delete(grants.keys().next().value!)
+        })
         if (!parsed.data.before && listed.get(res.locals.id)?.has(parsed.data.chatId))
           opened.get(res.locals.id)?.add(parsed.data.chatId)
         live?.correlate(page.messages)
         return page
       })
+    })
+    routes.post('/photo', async (req, res) => {
+      const parsed = photoQuery.safeParse(req.body)
+      if (!parsed.success) {
+        res.sendStatus(400)
+        return
+      }
+      const { chatId, messageId } = parsed.data
+      const session = res.locals.id
+      const key = chatId + '/' + messageId
+      const load = photos.get(session)?.get(key)
+      const allowed = () =>
+        !res.destroyed &&
+        (signedIn.get(session) ?? 0) > clock() &&
+        opened.get(session)?.has(chatId) === true &&
+        photos.get(session)?.has(key) === true
+      if (!load || !allowed()) {
+        res.sendStatus(403)
+        return
+      }
+      if ((await device.status()) !== 'connected' || !allowed()) {
+        res.sendStatus(409)
+        return
+      }
+      const result = await load(allowed).catch(() => undefined)
+      if (!result || !allowed()) {
+        res.sendStatus(404)
+        return
+      }
+      res.type(result.type).send(result.bytes)
     })
     if (live) {
       routes.post('/viewed', async (req, res) => {

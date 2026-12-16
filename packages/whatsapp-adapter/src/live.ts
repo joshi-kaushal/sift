@@ -7,7 +7,13 @@ import type { Viewed } from '@sift/shared'
 
 const eventSchema = z.object({
   session: z.literal('default'),
-  event: z.enum(['message.any', 'message.edited', 'message.revoked', 'message.ack']),
+  event: z.enum([
+    'message.any',
+    'message.edited',
+    'message.revoked',
+    'message.ack',
+    'message.reaction',
+  ]),
   payload: z.object({
     isGroupStatus: z.boolean().nullish(),
     fromMe: z.boolean().nullish(),
@@ -16,6 +22,13 @@ const eventSchema = z.object({
     id: z.string().min(1).max(256).optional(),
     ack: z.unknown().optional(),
     ackName: z.unknown().optional(),
+    timestamp: z.number().int().positive().max(9999999999).optional(),
+    reaction: z
+      .object({
+        text: z.string().max(32),
+        messageId: z.string().min(1).max(256),
+      })
+      .optional(),
   }),
 })
 export function personalChange(
@@ -48,7 +61,7 @@ function subscribe(
   // WAHA authenticates /ws after the upgrade and ignores the REST key header.
   // Keep this URL inside the private adapter. Never log the URL, socket or errors.
   const socket = new WebSocket(
-    'ws://sift-gateway:3000/ws?session=default&events=message.any&events=message.edited&events=message.revoked&events=message.ack&x-api-key=' +
+    'ws://sift-gateway:3000/ws?session=default&events=message.any&events=message.edited&events=message.revoked&events=message.ack&events=message.reaction&x-api-key=' +
       encodeURIComponent(key),
     {
       followRedirects: false,

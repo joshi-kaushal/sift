@@ -10,6 +10,7 @@ import {
   type Message,
 } from '@sift/shared'
 import { gateway } from './device.js'
+import { photoLoader, type PhotoLoader } from './photo.js'
 import { deliveryOf, incomingId } from './activity.js'
 
 const summary = z.object({
@@ -132,14 +133,18 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
       })
       return overviewSchema.parse({ chats, next: rows.length === limit ? offset + limit : null })
     },
-    async history(input: z.infer<typeof personalQuery>, includeGroups = false) {
+    async history(
+      input: z.infer<typeof personalQuery>,
+      includeGroups = false,
+      register?: (id: string, loader?: PhotoLoader) => void,
+    ) {
       const { chatId, before } = personalQuery.parse(input)
       if (!includeGroups) personalId.parse(chatId)
       const limit = 30
       const [until, skipped] = before?.split(':').map(Number) ?? []
       const filter = before ? '&filter.timestamp.lte=' + until + '&offset=' + skipped : ''
-      const rows = z
-        .array(entry)
+      const raw = z
+        .array(z.unknown())
         .parse(
           await get(
             encodeURIComponent(chatId) +
@@ -149,13 +154,25 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
               filter,
           ),
         )
+      const rows = z.array(entry).parse(raw)
       const oldest = rows.at(-1)?.timestamp
       // Count raw rows at the inclusive boundary, including filtered records.
       const count =
         rows.filter((row) => row.timestamp === oldest).length +
         (oldest === until ? (skipped ?? 0) : 0)
       const next = rows.length === limit ? oldest + ':' + count : null
-      const messages = rows.map((row) => normalize(row, chatId)).filter((row) => row !== null)
+      const messages = rows
+        .map((row, i) => {
+          const message = normalize(row, chatId)
+          if (register) {
+            const loader =
+              message?.type === 'attachment' ? photoLoader(call, chatId, raw[i]) : undefined
+            register(row.id, loader)
+            if (loader && message?.type === 'attachment') message.canViewPhoto = true
+          }
+          return message
+        })
+        .filter((row) => row !== null)
       return pageSchema.parse({
         messages: mergeMessages([], messages),
         next,

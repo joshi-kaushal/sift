@@ -26,12 +26,12 @@ function statesKeys() {
 
 export function gateway(key: string, transport: typeof fetch) {
   if (!key) throw Error('Missing gateway credentials')
-  return async function call(path: string, body?: object, image = false) {
+  return async function call(path: string, body?: object, accept = 'application/json') {
     const response = await transport('http://sift-gateway:3000/api/' + path, {
       method: body ? 'POST' : 'GET',
       headers: {
         'X-Api-Key': key,
-        Accept: image ? 'image/png' : 'application/json',
+        Accept: accept,
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       redirect: 'error',
@@ -75,7 +75,7 @@ export function createDevice(key: string, transport: typeof fetch = fetch): Devi
       }),
     async qr() {
       if ((await status()) !== 'scan') return null
-      const response = await call('default/auth/qr?format=image', undefined, true)
+      const response = await call('default/auth/qr?format=image', undefined, 'image/png')
       if (response.headers.get('content-type')?.split(';')[0] !== 'image/png')
         throw Error('Invalid QR response')
       const bytes = new Uint8Array(await response.arrayBuffer())

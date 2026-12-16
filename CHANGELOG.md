@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Added on-demand viewing of eligible JPEG and PNG photos and live incoming reactions on outgoing personal messages in the linked preview.
+
 - Added personal delivery indicators, new-arrival badges for messages observed in Sift and optional read receipts that turn off when leaving a thread.
 - Added All and read-only Groups to the linked Personal inbox, along with available sender names, profile thumbnails and a notice for single-message histories.
 - Added event-driven personal chat updates, reconnect refresh, offline drafts and opt-in text replies from the linked spare account. Timed-out sends remain visible for ID-based reconciliation and require confirmation to resend.
@@ -19,6 +21,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 - Extended mobile and desktop tests to check that opening a single preview shows multiple messages and loading older history prepends them.
 
 ### Fixed
+
+- Clarified that the eye icon controls Sift’s own mark-as-read requests. It leaves WhatsApp privacy settings unchanged.
 
 - Eli Parker’s fictional photo now opens in the chat and viewer. A failed download still shows an unavailable attachment.
 - Pinned the Docker build to a verified Node 22 image and check that its executable is nonempty before installing dependencies.

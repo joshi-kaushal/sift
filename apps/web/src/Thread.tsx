@@ -11,6 +11,7 @@ import {
   EyeOff,
 } from 'lucide-react'
 import { DeliveryMark } from './DeliveryMark'
+import { PhotoViewer } from './PhotoViewer'
 import { useViewed } from './useViewed'
 import { mergeMessages, type Chat, type Message, type Page } from '@sift/shared'
 import { api, dayLabel, time, Rejected } from './api'
@@ -68,6 +69,7 @@ export function Thread(props: Props) {
   const [busy, setBusy] = useState(true)
   const [attempt, retry] = useState(0)
   const [showArt, preview] = useState<(typeof images)[keyof typeof images]>()
+  const [photoId, openPhoto] = useState<string>()
   const [failedImage, setFailedImage] = useState<string>()
   const [emoji, pickEmoji] = useState(false)
   const [search, find] = useState<string>()
@@ -91,6 +93,7 @@ export function Thread(props: Props) {
       !failure &&
       !staleHistory &&
       !showArt &&
+      !photoId &&
       !resend &&
       !pending &&
       !explain &&
@@ -320,7 +323,7 @@ export function Thread(props: Props) {
         {live && !group && (
           <Button
             className="ml-auto"
-            title={receipts ? 'Turn off read receipts' : 'Read receipts are off'}
+            title={receipts ? 'Stop marking texts as read in Sift' : 'Let Sift mark texts as read'}
             aria-label="Read receipts"
             aria-pressed={receipts}
             onClick={() => (receipts ? allowReceipts(false) : showExplanation(true))}
@@ -443,6 +446,19 @@ export function Thread(props: Props) {
                           onError={() => setFailedImage(message.id)}
                         />
                       </button>
+                    ) : live && !group && message.canViewPhoto ? (
+                      <>
+                        <button
+                          className="open-photo"
+                          disabled={!online}
+                          onClick={() => openPhoto(message.id)}
+                        >
+                          <FileImage size={20} /> View photo
+                        </button>
+                        {message.text !== 'Photo' && (
+                          <span>{message.text.replace(/^Photo · /, '')}</span>
+                        )}
+                      </>
                     ) : (
                       <span className="flex items-center gap-2">
                         <FileImage size={18} />
@@ -462,6 +478,15 @@ export function Thread(props: Props) {
                     )}
                   </time>
                 </div>
+                {live && !group && message.from === 'me' && message.reaction && (
+                  <span
+                    className="reaction"
+                    role="img"
+                    aria-label={chat.name + ' reacted ' + message.reaction}
+                  >
+                    {message.reaction}
+                  </span>
+                )}
               </div>
             )
           })}
@@ -554,7 +579,7 @@ export function Thread(props: Props) {
         <div className="foot justify-center">Group · Read only · No read receipts</div>
       ) : (
         <div className="foot">
-          {receipts ? 'Read receipts on' : 'Read only · No read receipts'}{' '}
+          {receipts ? 'Marking texts as read' : 'Read only · No read receipts'}{' '}
           <button
             className="ml-auto font-semibold"
             disabled={!online || busy}
@@ -565,14 +590,15 @@ export function Thread(props: Props) {
         </div>
       )}
       {explain && (
-        <Modal title="Turn on read receipts?" onClose={() => showExplanation(false)}>
+        <Modal title="Mark texts as read in Sift?" onClose={() => showExplanation(false)}>
           <p>
-            WhatsApp will be told which incoming texts you see in this chat. This can update your
-            phone and show the sender that you read them.
+            Sift will ask WhatsApp to mark visible incoming texts as read. This may update your
+            phone and show the sender that you read them, depending on your WhatsApp privacy
+            settings.
           </p>
           <p className="mt-3">
-            Sift only targets fully visible texts while this window is focused at the newest
-            message. Receipts turn off when you leave the chat.
+            This controls Sift only. Your WhatsApp settings stay the same. Sift only marks fully
+            visible texts while focused at the newest message and stops when you leave this chat.
           </p>
           <button
             className="confirm"
@@ -584,6 +610,9 @@ export function Thread(props: Props) {
             Enable for this chat
           </button>
         </Modal>
+      )}
+      {photoId && (
+        <PhotoViewer chatId={id} messageId={photoId} close={() => openPhoto(undefined)} />
       )}
       {showArt && (
         <Modal title={showArt.title} onClose={() => preview(undefined)}>

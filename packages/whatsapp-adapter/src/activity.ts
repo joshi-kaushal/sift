@@ -23,6 +23,8 @@ export function incomingId(id: string) {
 }
 
 interface Signal extends Receipt {
+  timestamp?: number
+  reaction?: { text: string; messageId: string }
   id?: string
   fromMe?: boolean | null
   from?: string | null
@@ -30,6 +32,7 @@ interface Signal extends Receipt {
   isGroupStatus?: boolean | null
 }
 type RecordState = {
+  reaction?: { text: string; timestamp: number; eventId: string }
   at: number
   delivery?: Delivery
   peer?: string
@@ -46,7 +49,17 @@ const ranks: Record<Delivery, number> = {
   played: 5,
 }
 
-// Retain only bounded, short-lived identity and status data for this linked account.
+const emoji = new Intl.Segmenter('en', { granularity: 'grapheme' })
+function validReaction(text: string) {
+  return (
+    text === '' ||
+    (text.length <= 32 &&
+      /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(text) &&
+      [...emoji.segment(text)].length === 1)
+  )
+}
+
+// Retain only bounded, short-lived activity for this linked account.
 export function activity() {
   const records = new Map<string, RecordState>()
   function trim() {
@@ -77,6 +90,28 @@ export function activity() {
     trim()
     const { id, from, fromMe } = payload
     if (!id || payload.isGroupStatus) return
+    if (event === 'message.reaction') {
+      const { reaction, timestamp } = payload
+      if (
+        fromMe !== false ||
+        !from ||
+        incomingId(id) !== from ||
+        !timestamp ||
+        !reaction ||
+        !validReaction(reaction.text) ||
+        !reaction.messageId.startsWith('true_' + from + '_') ||
+        !/^true_[0-9]+@(lid|c\.us|s\.whatsapp\.net)_[a-zA-Z0-9-]+$/.test(reaction.messageId)
+      )
+        return
+      const target = record(reaction.messageId)
+      // Keep an empty value as a tombstone against delayed updates.
+      if (
+        !target.reaction ||
+        (timestamp >= target.reaction.timestamp && target.reaction.eventId !== id)
+      )
+        target.reaction = { text: reaction.text, timestamp, eventId: id }
+      return
+    }
     if (
       event === 'message.ack' &&
       fromMe === true &&
@@ -91,9 +126,11 @@ export function activity() {
     }
   }
   function decorate(message: Message) {
+    trim()
     if (!personalId.safeParse(message.chatId).success) return
     if (message.from === 'me') {
       message.delivery = advance(message.id, message.delivery)
+      message.reaction = records.get(message.id)?.reaction?.text || undefined
     } else {
       const item = records.get(message.id)
       if (item) {

@@ -1,0 +1,202 @@
+import { createHash } from 'node:crypto'
+import { expect, it, vi } from 'vitest'
+import request from 'supertest'
+import { createInbox, personalChange } from '@sift/whatsapp-adapter'
+import { createLinkApp } from '../apps/api/src/link.js'
+import { activity } from '../packages/whatsapp-adapter/src/activity.js'
+import { photoLoader } from '../packages/whatsapp-adapter/src/photo.js'
+import { gateway } from '../packages/whatsapp-adapter/src/device.js'
+import type { Message } from '@sift/shared'
+
+const chatId = '101@lid'
+const peer = '112@c.us'
+const bytes = Buffer.from('ffd8ff123456ffd9', 'hex')
+const mimetype = 'image/jpeg'
+const imageMessage = {
+  mimetype,
+  fileLength: bytes.length,
+  fileSHA256: createHash('sha256').update(bytes).digest('base64'),
+}
+const photo = {
+  id: 'false_' + peer + '_ABC',
+  from: peer,
+  fromMe: false,
+  timestamp: 1800000000,
+  body: 'Snapshot',
+  hasMedia: true,
+  media: { mimetype, url: null },
+  _data: { Info: { ID: 'ABC' }, IsViewOnce: false, Message: { imageMessage } },
+}
+const path = 'files/default/ABC.jpg'
+const loaded = { ...photo, media: { mimetype, url: 'http://localhost:3000/api/' + path } }
+const file = (data = bytes, type = mimetype) =>
+  new Response(data, { headers: { 'Content-Type': type } })
+
+it('limits photo access to the browser, conversation and history item and rechecks revocation', async () => {
+  const device = {
+    status: async () => 'connected' as const,
+    start: vi.fn(),
+    qr: vi.fn(),
+    unlink: vi.fn(),
+  }
+  let downloads = 0
+  const revoke = vi.fn<() => Promise<void>>()
+  const inbox = createInbox('fixture', async (url, init) => {
+    expect(init?.method).toBe('GET')
+    expect(init?.redirect).toBe('error')
+    if (String(url).includes('overview')) return Response.json([{ id: chatId, lastMessage: photo }])
+    if (String(url).includes('downloadMedia=false')) return Response.json([photo])
+    if (String(url).endsWith('/messages/' + encodeURIComponent(photo.id) + '?downloadMedia=true')) {
+      downloads++
+      return Response.json(loaded)
+    }
+    expect(url).toBe('http://sift-gateway:3000/api/' + path)
+    await revoke()
+    return file()
+  })
+  const app = request(
+    createLinkApp(
+      device,
+      { setup: async () => false, authenticate: async () => true },
+      Date.now,
+      inbox,
+    ),
+  )
+  const headers = { Host: 'localhost:3120', Origin: 'http://localhost:3120', 'X-Sift': 'pairing' }
+  const input = { chatId, messageId: photo.id }
+  const login = async () => {
+    const result = await app
+      .post('/api/link/login')
+      .set(headers)
+      .send({ passphrase: 'fictional testing only' })
+      .expect(200)
+    return { ...headers, Cookie: result.headers['set-cookie'][0].split(';')[0] }
+  }
+  await app.post('/api/link/photo').set(headers).send(input).expect(401)
+  const auth = await login()
+  const open = (body: object = input) => app.post('/api/link/photo').set(auth).send(body)
+  await app.get('/api/link/personal').set(auth).expect(200)
+  await open().expect(403)
+  const page = await app.post('/api/link/history').set(auth).send({ chatId }).expect(200)
+  expect(page.body.messages[0]).toMatchObject({ canViewPhoto: true, text: 'Photo · Snapshot' })
+  expect(page.text).not.toContain(imageMessage.fileSHA256)
+  await open({ ...input, chatId: '102@lid' }).expect(403)
+  await open({ ...input, messageId: '../ABC' }).expect(403)
+  await open({ ...input, url: 'http://example.org' }).expect(400)
+  await app
+    .post('/api/link/photo')
+    .set(await login())
+    .send(input)
+    .expect(403)
+  expect(downloads).toBe(0)
+  const result = await open()
+    .expect(200)
+    .expect('Cache-Control', 'no-store')
+    .expect('Content-Type', mimetype)
+  expect(result.body).toEqual(bytes)
+  expect(downloads).toBe(1)
+  revoke.mockImplementationOnce(async () => {
+    await app.post('/api/link/signout').set(auth).send({}).expect(200)
+  })
+  await open().expect(404)
+  await open().expect(401)
+})
+
+it('does not request view-once, oversized, quoted media or unsupported images', () => {
+  const call = gateway('fixture', vi.fn())
+  for (const bad of [
+    { ...photo, _data: { ...photo._data, IsViewOnce: true } },
+    { ...photo, _data: { ...photo._data, IsViewOnceV2: true } },
+    { ...photo, replyTo: { hasMedia: true } },
+    { ...photo, media: { mimetype: 'image/svg+xml' } },
+    ...[{ fileLength: 8388609 }, { viewOnce: true }, { fileSHA256: null }].map((extra) => ({
+      ...photo,
+      _data: { ...photo._data, Message: { imageMessage: { ...imageMessage, ...extra } } },
+    })),
+  ])
+    expect(photoLoader(call, chatId, bad)).toBeUndefined()
+  expect(photoLoader(call, '123@g.us', photo)).toBeUndefined()
+})
+
+it('rejects changed identity, arbitrary URLs, bad signatures, wrong sizes and digest mismatches', async () => {
+  for (const wrong of [
+    { ...loaded, id: 'false_112@c.us_DEF' },
+    { ...loaded, media: { mimetype, url: 'https://example.org/' + path } },
+    photo,
+  ]) {
+    const transport = vi.fn(async () => Response.json(wrong))
+    const load = photoLoader(gateway('fixture', transport), chatId, photo)!
+    expect(await load(() => true)).toBeUndefined()
+    expect(transport).toHaveBeenCalledTimes(1)
+  }
+  for (const response of [
+    file(Buffer.alloc(bytes.length)),
+    file(bytes, 'text/plain'),
+    file(bytes.subarray(0, 4)),
+    file(Buffer.concat([bytes, bytes])),
+    file(Buffer.from('ffd8ff000000ffd9', 'hex')),
+  ]) {
+    const transport = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(loaded))
+      .mockResolvedValueOnce(response)
+    expect(
+      await photoLoader(gateway('fixture', transport), chatId, photo)!(() => true),
+    ).toBeUndefined()
+  }
+})
+
+it('attaches an incoming personal reaction to the exact outgoing message and honors replacement, removal and expiry', () => {
+  const state = activity()
+  const target: Message = {
+    id: 'true_' + peer + '_ONE',
+    chatId,
+    at: 1,
+    from: 'me',
+    type: 'text',
+    text: 'Hello',
+  }
+  function react(text: string, timestamp: number, extra = {}) {
+    personalChange(
+      JSON.stringify({
+        event: 'message.reaction',
+        session: 'default',
+        payload: {
+          id: 'false_' + peer + '_R' + timestamp,
+          from: peer,
+          fromMe: false,
+          timestamp,
+          reaction: { messageId: target.id, text },
+          ...extra,
+        },
+      }),
+      false,
+      state.observe,
+    )
+    state.decorate(target)
+    return target.reaction
+  }
+  expect(react('👍🏽', 1)).toBe('👍🏽')
+  expect(react('👍🏽', 1)).toBe('👍🏽')
+  expect(state.count(chatId)).toBe(0)
+  for (const extra of [
+    { isGroupStatus: true },
+    { from: '123@g.us' },
+    { from: '102@lid' },
+    { fromMe: true },
+    { reaction: { messageId: target.id + '2', text: '😀' } },
+  ])
+    expect(react('😀', 2, extra)).toBe('👍🏽')
+  expect(react('hello', 2)).toBe('👍🏽')
+  expect(react('❤️', 3)).toBe('❤️')
+  expect(react('', 4)).toBeUndefined()
+  expect(react('❤️', 3)).toBeUndefined()
+  expect(react('🎉', 5)).toBe('🎉')
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 9 * 3600000)
+  try {
+    state.decorate(target)
+    expect(target.reaction).toBeUndefined()
+  } finally {
+    now.mockRestore()
+  }
+})

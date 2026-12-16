@@ -22,6 +22,12 @@ The adapter also subscribes to `message.ack` and retains status by exact message
 
 The browser waits 600 ms after scrolling or changing focus. It sends `POST /api/link/viewed` with the chat ID, newest ID, fully visible incoming IDs and an explicit boolean for whether WhatsApp receipts are enabled. The API requires a previously opened personal chat, rechecks login and device status and fetches fresh history. Reject a changed newest ID or an unknown target. Clear the local badge only for selected IDs. With explicit opt-in, submit eligible text IDs in a nonempty `messageIds` array to `sendSeen`. No group, attachment, played receipt or chat-wide operation is issued.
 
+## Personal photos and reactions
+
+History continues to request metadata only. The adapter registers a photo loader for each eligible row. The browser receives a capability flag and posts the chat and message IDs to `/api/link/photo` on demand. The server checks session access, requests that one message with media enabled and verifies the private file against the original [metadata](SECURITY.md#data-handling). The browser opens the image in a modal and cancels its request on close.
+
+The private socket also subscribes to `message.reaction`. Require an incoming event ID consistent with the personal sender and an outgoing target ID for that peer. Attach a single emoji by exact target ID on subsequent snapshots. Preserve empty reactions as removal records and ignore older timestamps. Distinct events in the same second use arrival order. No new message or read request is created by a reaction.
+
 ## Runtime and ownership
 
 ```text

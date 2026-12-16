@@ -205,8 +205,8 @@ export function Pairing() {
                 <h1>Spare account connected</h1>
                 <p>
                   Personal chats update automatically. Enable replies inside a conversation to send
-                  real WhatsApp texts. Read receipts start off. The eye icon turns them on for an
-                  open personal chat.
+                  real WhatsApp texts. Use the eye icon to let Sift mark texts as read in the open
+                  chat. Your WhatsApp privacy settings stay the same.
                 </p>
                 <p>
                   “New” counts messages Sift observed while open. Your phone’s unread count may

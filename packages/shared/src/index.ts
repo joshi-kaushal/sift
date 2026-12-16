@@ -24,6 +24,7 @@ const base = z.object({
   from: z.enum(['me', 'them']),
   sender: z.string().optional(),
   delivery: deliverySchema.optional(),
+  reaction: z.string().min(1).max(32).optional(),
   newInSift: z.boolean().optional(),
   receiptEligible: z.boolean().optional(),
 })
@@ -37,6 +38,7 @@ export const messageSchema = z.discriminatedUnion('type', [
     type: z.literal('attachment'),
     text: z.string(),
     art: z.enum(['alpine', 'beach']).optional(),
+    canViewPhoto: z.literal(true).optional(),
   }),
 ])
 export type Message = z.infer<typeof messageSchema>
@@ -57,6 +59,7 @@ export const groupId = z.string().regex(/^\d{1,32}(?:-\d{1,32})?@g\.us$/)
 export const inboxScope = z.enum(['Personal', 'All', 'Groups'])
 export type InboxScope = z.infer<typeof inboxScope>
 export const pictureQuery = z.strictObject({ chatId: z.union([personalId, groupId]) })
+export const photoQuery = z.strictObject({ chatId: personalId, messageId: id })
 export const replySchema = sendSchema.extend({ chatId: personalId })
 export const viewedSchema = z.strictObject({
   chatId: personalId,

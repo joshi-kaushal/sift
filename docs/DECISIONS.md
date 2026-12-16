@@ -77,3 +77,9 @@ On 2026-12-16 extend the linked preview to the D02 filters. The API defaults to 
 ## D16 · Separate new arrivals in Sift from WhatsApp unread counts
 
 On 2026-12-16 the linked GOWS chat list and overview both lacked a reliable unread count. Use a local counter for observed personal arrivals and label it as new. Preserve D03's visibility boundary. Extend D14 with an option to enable receipts for the open thread, off by default. The pinned source supports exact message targeting. The effect on the phone remains a separate live check.
+
+## D17 · Open personal photos on demand and display observed reactions
+
+On 2026-12-16 extend D13 to allow a deliberate photo request for an eligible personal history item. D05 still rules out a second archive. Require enough metadata to check file identity, type and size. Exclude view-once images and quoted media because the gateway can process both photos in a single request.
+
+The gateway omits reactions from history. Keep incoming emoji and removal events for outgoing personal messages in the existing bounded activity map. Accept missed updates while disconnected. Do not infer reactions from text. D16 controls only Sift’s own mark-as-read requests. The owner keeps WhatsApp read receipts off on the spare account.

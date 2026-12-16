@@ -88,7 +88,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Add opt-in All and Groups views. Keep group threads read-only. Filter Status and broadcasts. Show sender names, contact names and restricted profile thumbnails where available.
 - [x] Compare raw and normalized history depth in a bounded sample. Indicate when only one message is available after paging.
 - [ ] Verify a real group conversation against the phone. Review history depth for any specific chat where the linked device differs from the phone.
-- [ ] Later, support photo attachments and render reactions to outgoing messages. The owner observed both limitations in the spare-account check.
+- [x] Address the missing personal photos and reactions reported by the owner in 2F.
 
 ### 2E · Personal message activity
 
@@ -96,3 +96,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Implement opt-in receipts for visible incoming texts at the newest message. Reject stale views and never issue a broad chat read.
 - [x] Pass the build, type check, lint, 29 unit and component tests, and 15 Chrome tests. Simulate focus loss, search, older messages, concurrent arrivals and duplicate IDs. Verify delivery mapping, stream heartbeat and signed-out denial on the running app without sending a real receipt.
 - [ ] Verify the opt-in on the spare phone with a consenting test contact. Compare receipt timing and phone unread state in two browsers, with concurrent arrivals and across reconnect. See [secondary-account checks](docs/PHASE-0.md#secondary-account-checks).
+
+### 2F · View personal photos and incoming reactions
+
+- [x] Check the installed media route and reaction event types. Verify that a real history item qualifies for the viewer without downloading it. Verify the event heartbeat and signed-out denial. See [linked observations](docs/PHASE-0.md#secondary-account-checks).
+- [x] Add on-demand photo viewing, captions, manual retry and browser cleanup. Render incoming reaction changes on matched outgoing messages. Clarify that the eye icon controls only Sift. The owner keeps WhatsApp receipts disabled.
+- [x] Pass 33 unit, API and component checks and 17 Chrome tests including 390 and 1366 px layouts. Exercise cross-session denial, invalid files, interrupted login access, reaction replacement and removal with fictional data.
+- [ ] Confirm a real photo opens and verify a fresh reaction on an outgoing message while the inbox is open. Check removal, merged IDs, missed changes across reconnects and temporary file expiry. Photo uploads and sending reactions remain separate work.

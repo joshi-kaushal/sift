@@ -10,7 +10,7 @@ The first usable release is **personal text**. The mock build is a development c
 | 1 · Foundation | npm workspaces, mock API and responsive client | Local inbox, tests and mock Docker health verified. Real mobile keyboard check remains open. |
 | 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Spare account linked. Personal previews match phone. Live incoming reply confirmed. Verify recovery, group browsing and deeper history against the phone. |
 | 3 · Messaging | Personal text milestone, then group text and richer actions | Owner confirmed two-way personal text. Delivery indicators, Sift arrival counts and opt-in read receipts implemented. Verify receipt propagation on the spare phone. Groups remain read-only. |
-| 4 · Multimedia | Attachments and voice notes | Transfers, playback, unavailable media and cleanup tested on target browsers and the approved secondary account. |
+| 4 · Multimedia | Attachments and voice notes | Personal photo viewer implemented. Verify live downloads and cleanup. Other transfers, recording and playback are pending. |
 | 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | Keyboard, accessibility, themes, slow networks, reconnect and mobile keyboard tested. |
 | 6 · Production | Private Railway deployment | Review [operations](SECURITY.md), rehearse restore and rollback, obtain explicit approval before deploying. |
 
@@ -26,7 +26,7 @@ The first usable release is **personal text**. The mock build is a development c
 ## Later scope
 
 - **Groups and chat organization.** All, Personal and Groups filters and available sender names are in the preview. Add group text, group details, participants, mentions and group updates. Verify pin and archive behavior separately from message pins. Advanced group administration stays outside the MVP.
-- **Message actions.** Reactions, edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
+- **Message actions.** The preview displays observed incoming reactions to outgoing personal messages. Verify live replacement and removal. Add sending reactions, edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
 - **Media.** Send and receive captioned images, video and documents. Include previews, playback, filenames, sizes, downloads, progress where available and expired-media recovery. Record, send and play compatible voice notes.
 - **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
 

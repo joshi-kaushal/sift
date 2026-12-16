@@ -70,13 +70,18 @@ While the inbox is open, incoming changes trigger a refresh of recent chats and 
 
 Open an existing chat, check the recipient and select **Enable replies**. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. Switching conversations requires enabling replies again. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
-If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending creates a new message and may duplicate the original. Quoted replies, group messaging and attachment transfers are still pending.
+If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending creates a new message and may duplicate the original. Quoted replies, group messaging and sending attachments are still pending.
+
+### Photos and reactions
+
+- Select **View photo** in a personal chat to request one JPEG or PNG up to 8 MiB. The caption stays in the thread. Sift skips view-once messages, photos quoting other media and files without verifiable metadata. If WhatsApp can no longer supply the file, check your phone.
+- Keep the inbox open to see new reactions to your outgoing personal messages. The gateway omits reactions from history. Sift shows matched events on refreshed messages for up to eight hours, until eviction or until the app server restarts. Older loaded messages may need reopening. A missed change or removal can leave an earlier reaction visible. Sending reactions is pending.
 
 ### New messages, ticks and read receipts
 
 - **New** counts personal arrivals observed while the inbox was open. The badge clears for messages you see in a focused window at the newest message. Counts are shared by this server's browsers and reset on restart or unlink. Activity outside Sift and messages missed during a disconnect can make the phone's unread count different.
 - **Outgoing ticks** reflect the gateway's acknowledgement. One tick means sent, two mean delivered and two blue ticks mean read. A clock means pending. Unknown delivery states have no tick. Groups have no delivery indicators.
-- **Read receipts** are a separate opt-in. In a personal chat, select the crossed-out eye and confirm **Enable for this chat**. This can immediately tell WhatsApp which incoming texts are visible, change the phone's unread state and notify the sender. Select the eye again or leave the thread to turn receipts off. Search, background tabs and scrolling away from the latest message suppress new requests.
+- **Marking texts as read** is a Sift opt-in. In a personal chat, select the crossed-out eye and confirm **Enable for this chat**. Sift can immediately ask WhatsApp to mark visible incoming texts as read. This can affect your phone’s unread state. Your WhatsApp privacy settings stay the same. Select the eye again or leave the thread to stop Sift’s requests. Search, background tabs and scrolling away from the latest message suppress new requests.
 
 ## Project guides
 

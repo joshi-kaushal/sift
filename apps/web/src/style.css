@@ -423,6 +423,34 @@ h1 {
   padding: 0 8px;
   border-radius: 12px;
 }
+.open-photo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin-bottom: 4px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.open-photo:hover {
+  background: var(--shade);
+}
+.reaction {
+  position: relative;
+  margin: -5px 7px 0;
+  padding: 3px 7px;
+  font-size: 17px;
+  line-height: 1.25;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--lift);
+}
 .art {
   width: min(360px, 44vh);
   padding: 5px;
