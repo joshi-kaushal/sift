@@ -31,8 +31,10 @@ interface Signal extends Receipt {
   to?: string | null
   isGroupStatus?: boolean | null
 }
+type Change = { text: string; timestamp: number; eventId: string }
 type RecordState = {
-  reaction?: { text: string; timestamp: number; eventId: string }
+  reaction?: Change
+  myReaction?: Change
   at: number
   delivery?: Delivery
   peer?: string
@@ -50,6 +52,21 @@ const ranks: Record<Delivery, number> = {
 }
 
 const emoji = new Intl.Segmenter('en', { granularity: 'grapheme' })
+function personalKey(id: string) {
+  const parts = /^(true|false)_([0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net))_([A-Za-z0-9-]+)$/.exec(id)
+  if (parts) return { mine: parts[1] === 'true', peer: parts[2], token: parts[4] }
+}
+export function reactionTarget(message: Message) {
+  return (
+    personalId.safeParse(message.chatId).success &&
+    personalKey(message.id)?.mine === (message.from === 'me') &&
+    message.delivery !== 'failed'
+  )
+}
+function latest(a?: Change, b?: Change) {
+  if (!a) return b
+  return b && b.timestamp > a.timestamp ? b : a
+}
 function validReaction(text: string) {
   return (
     text === '' ||
@@ -86,30 +103,40 @@ export function activity() {
     }
     return old
   }
+  function updateReaction(id: string, own: boolean, change: Change) {
+    const target = record(id)
+    const field = own ? 'myReaction' : 'reaction'
+    const old = target[field]
+    // Preserve empty reactions as tombstones against older events.
+    if (!old || (change.timestamp >= old.timestamp && change.eventId !== old.eventId))
+      target[field] = change
+  }
   function observe(event: string, payload: Signal) {
     trim()
     const { id, from, fromMe } = payload
     if (!id || payload.isGroupStatus) return
     if (event === 'message.reaction') {
       const { reaction, timestamp } = payload
+      const actor = personalKey(id)
+      const target = reaction && personalKey(reaction.messageId)
       if (
-        fromMe !== false ||
-        !from ||
-        incomingId(id) !== from ||
-        !timestamp ||
+        !actor ||
+        actor.mine !== fromMe ||
+        !target ||
         !reaction ||
+        !timestamp ||
         !validReaction(reaction.text) ||
-        !reaction.messageId.startsWith('true_' + from + '_') ||
-        !/^true_[0-9]+@(lid|c\.us|s\.whatsapp\.net)_[a-zA-Z0-9-]+$/.test(reaction.messageId)
+        (fromMe ? (payload.to ?? from) !== actor.peer : from !== actor.peer)
       )
         return
-      const target = record(reaction.messageId)
-      // Keep an empty value as a tombstone against delayed updates.
-      if (
-        !target.reaction ||
-        (timestamp >= target.reaction.timestamp && target.reaction.eventId !== id)
-      )
-        target.reaction = { text: reaction.text, timestamp, eventId: id }
+      // GOWS can serialize a received target from the reacting phone's perspective.
+      // Reverse its direction in that case. Always route via the event's verified chat.
+      const mine = !fromMe && actor.peer !== target.peer ? !target.mine : target.mine
+      updateReaction(String(mine) + '_' + actor.peer + '_' + target.token, fromMe, {
+        text: reaction.text,
+        timestamp,
+        eventId: id,
+      })
       return
     }
     if (
@@ -128,9 +155,15 @@ export function activity() {
   function decorate(message: Message) {
     trim()
     if (!personalId.safeParse(message.chatId).success) return
+    const key = personalKey(message.id)
+    if (key && key.mine === (message.from === 'me')) {
+      const exact = records.get(message.id)
+      const merged = records.get(String(key.mine) + '_' + message.chatId + '_' + key.token)
+      message.reaction = latest(exact?.reaction, merged?.reaction)?.text || undefined
+      message.myReaction = latest(exact?.myReaction, merged?.myReaction)?.text || undefined
+    }
     if (message.from === 'me') {
       message.delivery = advance(message.id, message.delivery)
-      message.reaction = records.get(message.id)?.reaction?.text || undefined
     } else {
       const item = records.get(message.id)
       if (item) {
@@ -174,5 +207,13 @@ export function activity() {
     }
     return ids
   }
-  return { observe, decorate, overview, viewed, count, reset: () => records.clear() }
+  return {
+    observe,
+    decorate,
+    overview,
+    viewed,
+    count,
+    updateReaction,
+    reset: () => records.clear(),
+  }
 }

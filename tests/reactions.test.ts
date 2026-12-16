@@ -1,0 +1,151 @@
+import { expect, it, vi } from 'vitest'
+import { randomUUID } from 'node:crypto'
+import request from 'supertest'
+import { createLinkApp } from '../apps/api/src/link.js'
+import { createLive, personalChange } from '@sift/whatsapp-adapter'
+import { activity } from '../packages/whatsapp-adapter/src/activity.js'
+import type { Message } from '@sift/shared'
+
+const chatId = '101@lid'
+const phone = '222@c.us'
+const message = (fromMe: boolean, peer = chatId): Message => ({
+  id: String(fromMe) + '_' + peer + '_ABC',
+  chatId,
+  from: fromMe ? 'me' : 'them',
+  at: 1000,
+  text: 'Example',
+  type: 'text',
+})
+function observe(
+  target: Message,
+  fromMe = false,
+  peer = chatId,
+  messageId = String(target.from === 'me') + '_' + peer + '_ABC',
+) {
+  const state = activity()
+  const event = JSON.stringify({
+    session: 'default',
+    event: 'message.reaction',
+    payload: {
+      id: String(fromMe) + '_' + peer + '_R1',
+      fromMe,
+      from: peer,
+      to: null,
+      timestamp: 2,
+      reaction: { messageId, text: '👍' },
+    },
+  })
+  expect(personalChange(event, false, state.observe)).toBe(true)
+  state.decorate(target)
+  return target
+}
+it('converts a reaction to my sent text from the other phone’s perspective', () => {
+  expect(observe(message(true), false, chatId, 'false_999@lid_ABC').reaction).toBe('👍')
+})
+it('never joins a matching token across peers or the wrong sender', () => {
+  expect(observe(message(true), false, '777@lid', 'false_999@lid_ABC').reaction).toBeUndefined()
+  expect(observe(message(false), false, chatId, 'false_999@lid_ABC').reaction).toBeUndefined()
+})
+it('shows a new reaction to a sent text in merged personal history', () => {
+  expect(observe(message(true, phone)).reaction).toBe('👍')
+})
+it('shows a contact reaction to an incoming message', () => {
+  expect(observe(message(false)).reaction).toBe('👍')
+})
+it('shows a phone-originated reaction to an incoming message', () => {
+  expect(observe(message(false), true)).toMatchObject({ myReaction: '👍' })
+})
+
+it('binds a single reaction PUT to an exact personal history row in this login and supports removal', async () => {
+  const device = {
+    status: async () => 'connected' as const,
+    start: vi.fn(),
+    qr: vi.fn(),
+    unlink: vi.fn(),
+  }
+  const inbox = {
+    overview: async () => ({
+      chats: [{ id: chatId, kind: 'personal' as const, name: 'Taylor', avatar: null, last: null }],
+      next: null,
+    }),
+    history: async () => ({
+      messages: [message(false, phone), message(true)],
+      earlierUnavailable: true,
+      next: null,
+    }),
+  }
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ id: 'true_222@c.us_R1' }))
+    .mockResolvedValueOnce(Response.json({ id: 'true_222@c.us_R2' }))
+  const app = request(
+    createLinkApp(
+      device,
+      { setup: async () => false, authenticate: async () => true },
+      Date.now,
+      inbox,
+      createLive('fixture', transport),
+    ),
+  )
+  const headers = { Host: 'localhost:3120', Origin: 'http://localhost:3120', 'X-Sift': 'pairing' }
+  const login = async () => {
+    const result = await app
+      .post('/api/link/login')
+      .set(headers)
+      .send({ passphrase: 'fictional testing only' })
+      .expect(200)
+    return { ...headers, Cookie: result.headers['set-cookie'][0].split(';')[0] }
+  }
+  const input = {
+    chatId,
+    messageId: message(false, phone).id,
+    reaction: '❤️',
+    operationId: randomUUID(),
+  }
+  await app.post('/api/link/reaction').set(headers).send(input).expect(401)
+  const auth = await login()
+  const react = (data: object) => app.post('/api/link/reaction').set(auth).send(data)
+  const history = () => app.post('/api/link/history').set(auth).send({ chatId }).expect(200)
+  await app.get('/api/link/personal').set(auth).expect(200)
+  await react(input).expect(403)
+  const page = await history()
+  expect(page.body.messages.every((m: Message) => m.canReact)).toBe(true)
+  await app
+    .post('/api/link/reaction')
+    .set(await login())
+    .send(input)
+    .expect(403)
+  await react({ ...input, chatId: '123@g.us' }).expect(400)
+  await react({ ...input, reaction: 'a message' }).expect(400)
+  await react({ ...input, messageId: 'true_222@c.us_UNKNOWN' }).expect(403)
+  expect(transport).not.toHaveBeenCalled()
+  await react(input).expect(200)
+  await react(input).expect(409)
+  expect(transport).toHaveBeenCalledOnce()
+  const [url, init] = transport.mock.calls[0]
+  expect(String(url)).toBe('http://sift-gateway:3000/api/reaction')
+  expect(init?.method).toBe('PUT')
+  expect(JSON.parse(String(init?.body))).toEqual({
+    session: 'default',
+    messageId: input.messageId,
+    reaction: '❤️',
+  })
+  expect((await history()).body.messages[0].myReaction).toBe('❤️')
+  await react({ ...input, reaction: '', operationId: randomUUID() }).expect(200)
+  expect((await history()).body.messages[0].myReaction).toBeUndefined()
+  expect(JSON.parse(String(transport.mock.calls[1][1]?.body)).reaction).toBe('')
+})
+
+it('does not replay a reaction after a dropped response', async () => {
+  const transport = vi.fn<typeof fetch>().mockRejectedValue(new Error('disconnected'))
+  const live = createLive('fixture', transport)
+  const input = {
+    chatId,
+    messageId: message(true).id,
+    reaction: '👍' as const,
+    operationId: randomUUID(),
+  }
+  await expect(live.react(input, () => true)).rejects.toThrow()
+  expect(await live.react(input, () => true)).toBe(false)
+  expect(transport).toHaveBeenCalledOnce()
+})

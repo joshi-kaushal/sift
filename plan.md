@@ -102,4 +102,11 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Check the installed media route and reaction event types. Verify that a real history item qualifies for the viewer without downloading it. Verify the event heartbeat and signed-out denial. See [linked observations](docs/PHASE-0.md#secondary-account-checks).
 - [x] Add on-demand photo viewing, captions, manual retry and browser cleanup. Render incoming reaction changes on matched outgoing messages. Clarify that the eye icon controls only Sift. The owner keeps WhatsApp receipts disabled.
 - [x] Pass 33 unit, API and component checks and 17 Chrome tests including 390 and 1366 px layouts. Exercise cross-session denial, invalid files, interrupted login access, reaction replacement and removal with fictional data.
-- [ ] Confirm a real photo opens and verify a fresh reaction on an outgoing message while the inbox is open. Check removal, merged IDs, missed changes across reconnects and temporary file expiry. Photo uploads and sending reactions remain separate work.
+- [x] Owner confirmed a real photo opens. Track inline previews and further read receipt investigation for later.
+- [ ] Check temporary file expiry and cleanup. Photo uploads remain separate work.
+
+### 2G · Reactions on individual messages
+
+- [x] Reproduce the missing incoming reaction with a spare-account check. Normalize the peer and direction from the reacting phone’s perspective. Cover both participants and merged history.
+- [x] Add a picker gated by Enable replies for personal history messages. Check add, change, removal, duplicate protection, uncertain outcomes and preservation of composer drafts. Pass 41 unit, component and API tests and 17 browser tests at desktop and phone widths.
+- [ ] Verify a fresh reaction in the updated inbox and confirm sending, replacing and removing from Sift on the phone. Check reconnect gaps and mixed identifiers. Older reactions are unavailable when missed by the event stream.

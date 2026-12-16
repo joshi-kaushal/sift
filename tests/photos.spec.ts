@@ -23,6 +23,7 @@ for (const width of [390, 1366]) {
           type: 'text',
           text: 'Beautiful day',
           reaction: '❤️',
+          canReact: true,
         },
         {
           chatId,
@@ -32,11 +33,21 @@ for (const width of [390, 1366]) {
           type: 'attachment',
           text: 'Photo · A beach walk',
           canViewPhoto: true,
+          canReact: true,
         },
       ]
       const requests: unknown[] = []
+      const sent: { messageId: string; reaction: string }[] = []
       await page.route('**/api/**', async (route) => {
         const path = new URL(route.request().url()).pathname
+        if (path.endsWith('/reaction')) {
+          const input = route.request().postDataJSON()
+          sent.push(input)
+          if (sent.length === 4) return route.abort()
+          const item = messages.find((m) => m.id === input.messageId)!
+          Object.assign(item, { myReaction: input.reaction || undefined })
+          return route.fulfill({ json: { ok: true } })
+        }
         if (path.endsWith('/photo')) {
           requests.push(route.request().postDataJSON())
           if (requests.length === 1) return route.fulfill({ status: 404 })
@@ -93,6 +104,35 @@ for (const width of [390, 1366]) {
       expect(requests).toHaveLength(2)
       await page.getByRole('button', { name: 'Read receipts', exact: true }).click()
       await expect(page.getByText(/Your WhatsApp settings stay the same/)).toBeVisible()
+      await page.keyboard.press('Escape')
+      const controls = page.getByRole('button', { name: 'React to message', exact: true })
+      await expect(controls).toHaveCount(0)
+      await page.getByText('Enable replies').click()
+      await expect(controls).toHaveCount(2)
+      const draft = page.getByRole('textbox', { name: 'Message', exact: true })
+      await draft.fill('Still drafting')
+      await controls.last().click()
+      await expect(page.getByRole('blockquote')).toContainText('A beach walk')
+      expect(sent).toHaveLength(0)
+      await page.getByRole('button', { name: 'React with 👍', exact: true }).click()
+      await expect(page.getByRole('img', { name: 'You reacted 👍' })).toBeVisible()
+      expect(sent[0]).toMatchObject({ chatId, messageId: 'two', reaction: '👍' })
+      await controls.last().click()
+      await page.getByRole('button', { name: 'React with 😂' }).click()
+      await expect(page.getByRole('img', { name: 'You reacted 😂' })).toBeVisible()
+      await controls.last().click()
+      await page.getByRole('button', { name: /Remove my reaction/ }).click()
+      await expect(page.getByRole('img', { name: /You reacted/ })).toHaveCount(0)
+      expect(sent[2]).toMatchObject({ messageId: 'two', reaction: '' })
+      await controls.first().click()
+      await page.getByRole('button', { name: 'React with 🎉' }).click()
+      await expect(page.getByRole('alert')).toContainText('Couldn’t confirm')
+      await page.keyboard.press('Escape')
+      expect(sent).toHaveLength(4)
+      expect(sent[3]).toMatchObject({ messageId: 'one', reaction: '🎉' })
+      await expect(draft).toHaveValue('Still drafting')
+      await expect(page.getByRole('img', { name: 'Taylor reacted ❤️' })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     },
   )
 }

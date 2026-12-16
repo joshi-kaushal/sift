@@ -27,6 +27,8 @@ The owner accepts private hosting on Railway. The WAHA linked device and Sift ba
 
 ## Data handling
 
+Each signed-in session retains up to 2,048 recent reaction targets as chat and message identifier pairs. Only allow personal items returned by history in a listed, opened thread. Recheck access before dispatch and discard targets on sign-out. Enabling replies is a browser control. A signed-in browser can send reactions. The server accepts only preset emoji or removal and shares the text operation replay guard.
+
 The adapter keeps a bounded in-memory record of up to 4,096 activity entries with an eight-hour window, pruned during use. It contains message identifiers, routing identifiers, timestamps, reaction emoji and status flags. Unlinking clears it. The browser's receipt preference lives only in the open personal thread. Server checks constrain requests to an authenticated, previously opened conversation and current incoming messages. The server relies on the trusted browser for visibility and consent. A receipt already dispatched cannot be recalled.
 
 Each browser session can retain access metadata for up to 512 eligible photos from its listed personal conversations. Sign-out drops those permissions. A request requires an opened conversation and valid session through the transfer. Sift builds the private file path from the validated message token. Reject redirects, unexpected URLs, type or signature mismatches, files exceeding 8 MiB and any mismatch with the original length or SHA-256 digest. These limits apply to Sift. WAHA can independently finish a temporary download after cancellation. Its local expiry setting is 180 seconds. The app sends responses with `no-store` and releases the browser object URL when closing the viewer.

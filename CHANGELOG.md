@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Added a per-message reaction picker for sent and received personal messages. Choose an emoji, change it or remove your own reaction after enabling replies.
+
 - Added on-demand viewing of eligible JPEG and PNG photos and live incoming reactions on outgoing personal messages in the linked preview.
 
 - Added personal delivery indicators, new-arrival badges for messages observed in Sift and optional read receipts that turn off when leaving a thread.
@@ -21,6 +23,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 - Extended mobile and desktop tests to check that opening a single preview shows multiple messages and loading older history prepends them.
 
 ### Fixed
+
+- Fixed incoming reactions being dropped when the other phone referenced a sent message from its own perspective. Show each person’s reaction separately.
 
 - Clarified that the eye icon controls Sift’s own mark-as-read requests. It leaves WhatsApp privacy settings unchanged.
 

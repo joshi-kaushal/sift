@@ -9,6 +9,7 @@ import {
   inboxScope,
   pictureQuery,
   photoQuery,
+  reactionQuery,
   viewedSchema,
 } from '@sift/shared'
 import { pictureUrl, thumbnail } from './pictures.js'
@@ -90,6 +91,7 @@ export function createLinkApp(
   const listed = new Map<string, Set<string>>()
   const pictures = new Map<string, Map<string, string>>()
   const photos = new Map<string, Map<string, PhotoLoader>>()
+  const reactionTargets = new Map<string, Set<string>>()
   const opened = new Map<string, Set<string>>()
   const streams = new Map<string, Set<express.Response>>()
   function revoke(id: string) {
@@ -97,6 +99,7 @@ export function createLinkApp(
     listed.delete(id)
     pictures.delete(id)
     photos.delete(id)
+    reactionTargets.delete(id)
     opened.delete(id)
     for (const stream of streams.get(id) ?? []) stream.end()
     streams.delete(id)
@@ -158,6 +161,7 @@ export function createLinkApp(
       listed.set(id, new Set())
       pictures.set(id, new Map())
       photos.set(id, new Map())
+      reactionTargets.set(id, new Set())
       opened.set(id, new Set())
       res.cookie(cookie, id, { ...flags, maxAge: ttl }).json({ ok: true })
     } finally {
@@ -257,6 +261,15 @@ export function createLinkApp(
         if (!parsed.data.before && listed.get(res.locals.id)?.has(parsed.data.chatId))
           opened.get(res.locals.id)?.add(parsed.data.chatId)
         live?.correlate(page.messages)
+        const targets = reactionTargets.get(res.locals.id)
+        if (targets && opened.get(res.locals.id)?.has(chatId) && !group) {
+          for (const message of page.messages) {
+            const key = chatId + '/' + message.id
+            targets.delete(key)
+            if (message.canReact && message.chatId === chatId) targets.add(key)
+            if (targets.size > 2048) targets.delete(targets.values().next().value!)
+          }
+        }
         return page
       })
     })
@@ -291,6 +304,33 @@ export function createLinkApp(
       res.type(result.type).send(result.bytes)
     })
     if (live) {
+      routes.post('/reaction', async (req, res) => {
+        const parsed = reactionQuery.safeParse(req.body)
+        if (!parsed.success) {
+          res.sendStatus(400)
+          return
+        }
+        const { chatId, messageId } = parsed.data
+        const session = res.locals.id
+        const allowed = () =>
+          !res.destroyed &&
+          (signedIn.get(session) ?? 0) > clock() &&
+          opened.get(session)?.has(chatId) === true &&
+          reactionTargets.get(session)?.has(chatId + '/' + messageId) === true
+        if (!allowed()) {
+          res.sendStatus(403)
+          return
+        }
+        if ((await device.status()) !== 'connected' || !allowed()) {
+          res.sendStatus(409)
+          return
+        }
+        if (!(await live.react(parsed.data, allowed))) {
+          res.sendStatus(409)
+          return
+        }
+        res.json({ ok: true })
+      })
       routes.post('/viewed', async (req, res) => {
         const parsed = viewedSchema.safeParse(req.body)
         if (!parsed.success) {

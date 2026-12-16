@@ -25,6 +25,8 @@ const base = z.object({
   sender: z.string().optional(),
   delivery: deliverySchema.optional(),
   reaction: z.string().min(1).max(32).optional(),
+  myReaction: z.string().min(1).max(32).optional(),
+  canReact: z.literal(true).optional(),
   newInSift: z.boolean().optional(),
   receiptEligible: z.boolean().optional(),
 })
@@ -60,6 +62,26 @@ export const inboxScope = z.enum(['Personal', 'All', 'Groups'])
 export type InboxScope = z.infer<typeof inboxScope>
 export const pictureQuery = z.strictObject({ chatId: z.union([personalId, groupId]) })
 export const photoQuery = z.strictObject({ chatId: personalId, messageId: id })
+export const reactions = [
+  '👍',
+  '❤️',
+  '😂',
+  '😮',
+  '😢',
+  '🙏',
+  '🔥',
+  '🎉',
+  '😍',
+  '👏',
+  '🙌',
+  '😅',
+] as const
+export const reactionQuery = photoQuery.extend({
+  reaction: z.union([z.enum(reactions), z.literal('')]),
+  operationId: z.uuid(),
+})
+export type ReactionRequest = z.infer<typeof reactionQuery>
+export const reactionResult = z.object({ ok: z.literal(true) })
 export const replySchema = sendSchema.extend({ chatId: personalId })
 export const viewedSchema = z.strictObject({
   chatId: personalId,

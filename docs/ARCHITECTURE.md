@@ -26,7 +26,9 @@ The browser waits 600 ms after scrolling or changing focus. It sends `POST /api/
 
 History continues to request metadata only. The adapter registers a photo loader for each eligible row. The browser receives a capability flag and posts the chat and message IDs to `/api/link/photo` on demand. The server checks session access, requests that one message with media enabled and verifies the private file against the original [metadata](SECURITY.md#data-handling). The browser opens the image in a modal and cancels its request on close.
 
-The private socket also subscribes to `message.reaction`. Require an incoming event ID consistent with the personal sender and an outgoing target ID for that peer. Attach a single emoji by exact target ID on subsequent snapshots. Preserve empty reactions as removal records and ignore older timestamps. Distinct events in the same second use arrival order. No new message or read request is created by a reaction.
+The private socket subscribes to `message.reaction`. Require the event ID to agree with the personal chat and actor direction. For an incoming event whose target references the other side of that chat, invert the target direction from the reacting phone’s perspective. Always use the event chat for routing. Match the token and direction within the serialized or merged history peer only. Track each actor independently. Preserve empty reactions as removal records and ignore older timestamps. Distinct events in the same second use arrival order. No new message or read request is created by a reaction.
+
+`POST /api/link/reaction` requires a previously returned personal history target and a new operation UUID. Send the exact serialized message ID with an allowed emoji or an empty string to [WAHA’s reaction endpoint](https://waha.devlike.pro/docs/how-to/send-messages/#add-a-reaction) using PUT. Record the owner’s reaction after a successful response containing an ID. Prevent overlapping writes to the same message and reuse of the same operation ID. A missing response leaves the outcome uncertain.
 
 ## Runtime and ownership
 

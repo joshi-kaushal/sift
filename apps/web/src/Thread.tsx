@@ -6,12 +6,14 @@ import {
   FileImage,
   Search,
   Smile,
+  SmilePlus,
   X,
   Eye,
   EyeOff,
 } from 'lucide-react'
 import { DeliveryMark } from './DeliveryMark'
 import { PhotoViewer } from './PhotoViewer'
+import { ReactionPicker } from './ReactionPicker'
 import { useViewed } from './useViewed'
 import { mergeMessages, type Chat, type Message, type Page } from '@sift/shared'
 import { api, dayLabel, time, Rejected } from './api'
@@ -70,6 +72,8 @@ export function Thread(props: Props) {
   const [attempt, retry] = useState(0)
   const [showArt, preview] = useState<(typeof images)[keyof typeof images]>()
   const [photoId, openPhoto] = useState<string>()
+  const [reactingTo, chooseTarget] = useState<string>()
+  const target = page?.messages.find((m) => m.id === reactingTo && m.canReact)
   const [failedImage, setFailedImage] = useState<string>()
   const [emoji, pickEmoji] = useState(false)
   const [search, find] = useState<string>()
@@ -94,6 +98,7 @@ export function Thread(props: Props) {
       !staleHistory &&
       !showArt &&
       !photoId &&
+      !reactingTo &&
       !resend &&
       !pending &&
       !explain &&
@@ -433,7 +438,14 @@ export function Thread(props: Props) {
                 key={message.id}
               >
                 {separate && <div className="day">{date}</div>}
-                <div data-bubble className={'bubble ' + (photo ? 'art' : '')}>
+                <div
+                  data-bubble
+                  className={
+                    'bubble ' +
+                    (photo ? 'art' : '') +
+                    (enabled && message.canReact ? ' can-react' : '')
+                  }
+                >
                   {message.sender && <strong>{message.sender}</strong>}
                   {message.type === 'attachment' ? (
                     photo ? (
@@ -477,15 +489,35 @@ export function Thread(props: Props) {
                       <CheckCheck size={16} aria-label="Sent in mock" />
                     )}
                   </time>
+                  {live && !group && enabled && message.canReact && (
+                    <button
+                      className="react-button"
+                      aria-label="React to message"
+                      title="React to message"
+                      disabled={!online}
+                      onClick={() => chooseTarget(message.id)}
+                    >
+                      <SmilePlus size={18} />
+                    </button>
+                  )}
                 </div>
-                {live && !group && message.from === 'me' && message.reaction && (
-                  <span
-                    className="reaction"
-                    role="img"
-                    aria-label={chat.name + ' reacted ' + message.reaction}
-                  >
-                    {message.reaction}
-                  </span>
+                {live && !group && (message.reaction || message.myReaction) && (
+                  <div className="reaction">
+                    {message.reaction && (
+                      <span role="img" aria-label={chat.name + ' reacted ' + message.reaction}>
+                        {message.reaction}
+                      </span>
+                    )}
+                    {message.myReaction && (
+                      <span
+                        className="own-reaction"
+                        role="img"
+                        aria-label={'You reacted ' + message.myReaction}
+                      >
+                        {message.myReaction} <small>You</small>
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
             )
@@ -518,7 +550,7 @@ export function Thread(props: Props) {
         <div className="composer-area">
           {live && (
             <div className="text-xs text-center pb-2 text-[var(--quiet)]">
-              Replies send from your spare WhatsApp account
+              Replies and reactions send from your spare WhatsApp account
             </div>
           )}
           {emoji && (
@@ -610,6 +642,24 @@ export function Thread(props: Props) {
             Enable for this chat
           </button>
         </Modal>
+      )}
+      {target && enabled && !group && live && (
+        <ReactionPicker
+          message={target}
+          online={online}
+          close={() => chooseTarget(undefined)}
+          changed={(reaction) =>
+            setPage(
+              (current) =>
+                current && {
+                  ...current,
+                  messages: current.messages.map((m) =>
+                    m.id === target.id ? { ...m, myReaction: reaction || undefined } : m,
+                  ),
+                },
+            )
+          }
+        />
       )}
       {photoId && (
         <PhotoViewer chatId={id} messageId={photoId} close={() => openPhoto(undefined)} />

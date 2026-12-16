@@ -83,3 +83,7 @@ On 2026-12-16 the linked GOWS chat list and overview both lacked a reliable unre
 On 2026-12-16 extend D13 to allow a deliberate photo request for an eligible personal history item. D05 still rules out a second archive. Require enough metadata to check file identity, type and size. Exclude view-once images and quoted media because the gateway can process both photos in a single request.
 
 The gateway omits reactions from history. Keep incoming emoji and removal events for outgoing personal messages in the existing bounded activity map. Accept missed updates while disconnected. Do not infer reactions from text. D16 controls only Sift’s own mark-as-read requests. The owner keeps WhatsApp read receipts off on the spare account.
+
+## D18 · React to individual personal messages
+
+On 2026-12-16 expand D17 to both participants and message directions after the owner reproduced the missing reaction. Keep **Enable replies** as the explicit gate for sending. A choice in the message picker sends one reaction to that specific item. Keep it separate from composing text. Hold each participant’s latest reaction independently, with the same bounded lifetime and no historical backfill. Never automatically retry an uncertain reaction.

@@ -2,8 +2,8 @@ import WebSocket from 'ws'
 import { z } from 'zod'
 import { personalId, groupId, type Message, type Send } from '@sift/shared'
 import { gateway } from './device.js'
-import { activity, deliveryOf } from './activity.js'
-import type { Viewed } from '@sift/shared'
+import { activity, deliveryOf, reactionTarget } from './activity.js'
+import type { ReactionRequest, Viewed } from '@sift/shared'
 
 const eventSchema = z.object({
   session: z.literal('default'),
@@ -109,6 +109,7 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
   const call = gateway(key, transport)
   const state = activity()
   const operations = new Map<string, Operation>()
+  const reacting = new Set<string>()
   function prune() {
     for (const [id, item] of operations) if (item.expires <= Date.now()) operations.delete(id)
   }
@@ -117,9 +118,37 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
       subscribe(key, notify, closed, state.observe, groups),
     reset: () => {
       operations.clear()
+      reacting.clear()
       state.reset()
     },
     overview: state.overview,
+    async react(input: ReactionRequest, authorized: () => boolean) {
+      prune()
+      const { operationId, chatId, messageId, reaction } = input
+      if (
+        !authorized() ||
+        operations.has(operationId) ||
+        reacting.has(messageId) ||
+        operations.size >= 4096
+      )
+        return false
+      const op = { chatId, expires: Date.now() + 8 * 3600000 }
+      operations.set(operationId, op)
+      reacting.add(messageId)
+      try {
+        const response = await call('reaction', { session: 'default', messageId, reaction })
+        const result = z.object({ id: z.string().min(1).max(256) }).parse(await response.json())
+        if (operations.get(operationId) !== op || !authorized()) return false
+        state.updateReaction(messageId, true, {
+          text: reaction,
+          timestamp: Math.floor(Date.now() / 1000),
+          eventId: result.id,
+        })
+        return true
+      } finally {
+        reacting.delete(messageId)
+      }
+    },
     async viewed(input: Viewed, fresh: Message[]) {
       if (
         !personalId.safeParse(input.chatId).success ||
@@ -146,6 +175,7 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
       prune()
       for (const m of messages) {
         state.decorate(m)
+        if (reactionTarget(m)) m.canReact = true
         if (m.type !== 'text' || m.from !== 'me') continue
         // A merged chat can carry a different LID or phone peer in its serialized ID.
         const generated = /^true_[0-9]+@(?:lid|c\.us|s\.whatsapp\.net)_([a-zA-Z0-9-]+)$/.exec(

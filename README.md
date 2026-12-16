@@ -75,7 +75,8 @@ If Sift shows **Delivery unknown**, check the phone before resending. Sift will 
 ### Photos and reactions
 
 - Select **View photo** in a personal chat to request one JPEG or PNG up to 8 MiB. The caption stays in the thread. Sift skips view-once messages, photos quoting other media and files without verifiable metadata. If WhatsApp can no longer supply the file, check your phone.
-- Keep the inbox open to see new reactions to your outgoing personal messages. The gateway omits reactions from history. Sift shows matched events on refreshed messages for up to eight hours, until eviction or until the app server restarts. Older loaded messages may need reopening. A missed change or removal can leave an earlier reaction visible. Sending reactions is pending.
+- Keep the inbox open to see new reactions beneath sent and received personal messages. Your reaction is labeled **You**. The gateway omits reactions from history. Sift shows matched events on refreshed messages for up to eight hours, until eviction or until the app server restarts. Older loaded messages may need reopening. A missed change or removal can leave an earlier reaction visible.
+- To react, choose **Enable replies** and tap the smile-plus beside the individual message. Check the preview, then pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer still inserts an emoji into your draft. If Sift cannot confirm a reaction, check WhatsApp before trying again.
 
 ### New messages, ticks and read receipts
 
