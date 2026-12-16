@@ -99,3 +99,7 @@ On 2026-12-16 extend D17 to show the small JPEG preview already present in eligi
 ## D20 · Quote a personal text within the existing reply flow
 
 On 2026-12-16 add a reply arrow beside the reaction control. The owner requested that row actions appear on hover anywhere across the row. Use keyboard focus and a tap on touchscreens as equivalent ways to reach them. Selecting a quote only prepares the draft. D14 still gates sending while D04 governs uncertain delivery and explicit resend. Store the excerpt in browser memory and send the original message ID to the API. Restrict the first version to personal text.
+
+## D21 · Remember observed reactions across restarts
+
+On 2026-12-16 the owner chose 30 days for observed reactions. This supersedes the eight-hour in-memory reaction lifetime in D17 and D18. GOWS omits reaction rows from history. Store a bounded encrypted snapshot of the latest reaction or removal per actor and target on the existing private owner volume. Keep message history with WAHA under D05. Changes missed while offline can leave stale reactions. Changing the gateway key or linked identity invalidates the cache.

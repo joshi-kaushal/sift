@@ -235,7 +235,7 @@ it('attaches an incoming personal reaction to the exact outgoing message and hon
   expect(react('', 4)).toBeUndefined()
   expect(react('❤️', 3)).toBeUndefined()
   expect(react('🎉', 5)).toBe('🎉')
-  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 9 * 3600000)
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 86400000)
   try {
     state.decorate(target)
     expect(target.reaction).toBeUndefined()

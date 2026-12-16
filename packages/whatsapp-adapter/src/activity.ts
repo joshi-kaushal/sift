@@ -1,3 +1,4 @@
+import { personalKey, reactionCache } from './reactions.js'
 import { personalId, type Delivery, type Message, type Chat } from '@sift/shared'
 
 const acknowledgements = [
@@ -31,10 +32,7 @@ interface Signal extends Receipt {
   to?: string | null
   isGroupStatus?: boolean | null
 }
-type Change = { text: string; timestamp: number; eventId: string }
 type RecordState = {
-  reaction?: Change
-  myReaction?: Change
   at: number
   delivery?: Delivery
   peer?: string
@@ -51,11 +49,6 @@ const ranks: Record<Delivery, number> = {
   played: 5,
 }
 
-const emoji = new Intl.Segmenter('en', { granularity: 'grapheme' })
-function personalKey(id: string) {
-  const parts = /^(true|false)_([0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net))_([A-Za-z0-9-]+)$/.exec(id)
-  if (parts) return { mine: parts[1] === 'true', peer: parts[2], token: parts[4] }
-}
 export function reactionTarget(message: Message) {
   return (
     personalId.safeParse(message.chatId).success &&
@@ -63,21 +56,9 @@ export function reactionTarget(message: Message) {
     message.delivery !== 'failed'
   )
 }
-function latest(a?: Change, b?: Change) {
-  if (!a) return b
-  return b && b.timestamp > a.timestamp ? b : a
-}
-function validReaction(text: string) {
-  return (
-    text === '' ||
-    (text.length <= 32 &&
-      /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(text) &&
-      [...emoji.segment(text)].length === 1)
-  )
-}
 
-// Retain only bounded, short-lived activity for this linked account.
-export function activity() {
+// Read and delivery activity remains in memory only.
+export function activity(reactions = reactionCache()) {
   const records = new Map<string, RecordState>()
   function trim() {
     const cutoff = Date.now() - 8 * 3600000
@@ -103,14 +84,6 @@ export function activity() {
     }
     return old
   }
-  function updateReaction(id: string, own: boolean, change: Change) {
-    const target = record(id)
-    const field = own ? 'myReaction' : 'reaction'
-    const old = target[field]
-    // Preserve empty reactions as tombstones against older events.
-    if (!old || (change.timestamp >= old.timestamp && change.eventId !== old.eventId))
-      target[field] = change
-  }
   function observe(event: string, payload: Signal) {
     trim()
     const { id, from, fromMe } = payload
@@ -125,7 +98,6 @@ export function activity() {
         !target ||
         !reaction ||
         !timestamp ||
-        !validReaction(reaction.text) ||
         (fromMe ? (payload.to ?? from) !== actor.peer : from !== actor.peer)
       )
         return
@@ -139,17 +111,14 @@ export function activity() {
         timestamp,
         eventId: id,
       }
-      updateReaction(key, fromMe, change)
-      const field = fromMe ? 'myReaction' : 'reaction'
-      if (records.get(key)?.[field] !== change) return
+      const saved = reactions.update(key, fromMe, change)
+      if (!saved) return
       return {
         peer: actor.peer,
         associate(alias: string) {
           // Ignore late lookups after replacement, removal, expiry or unlink.
-          trim()
-          if (records.get(key)?.[field] !== change) return false
-          updateReaction(keyFor(alias), fromMe, change)
-          return true
+          if (reactions.get(key, fromMe) !== saved) return false
+          return !!reactions.update(keyFor(alias), fromMe, change)
         },
       }
     }
@@ -171,10 +140,9 @@ export function activity() {
     if (!personalId.safeParse(message.chatId).success) return
     const key = personalKey(message.id)
     if (key && key.mine === (message.from === 'me')) {
-      const exact = records.get(message.id)
-      const merged = records.get(String(key.mine) + '_' + message.chatId + '_' + key.token)
-      message.reaction = latest(exact?.reaction, merged?.reaction)?.text || undefined
-      message.myReaction = latest(exact?.myReaction, merged?.myReaction)?.text || undefined
+      const merged = String(key.mine) + '_' + message.chatId + '_' + key.token
+      message.reaction = reactions.latest(message.id, merged, false)
+      message.myReaction = reactions.latest(message.id, merged, true)
     }
     if (message.from === 'me') {
       message.delivery = advance(message.id, message.delivery)
@@ -227,7 +195,9 @@ export function activity() {
     overview,
     viewed,
     count,
-    updateReaction,
-    reset: () => records.clear(),
+    reset: () => {
+      records.clear()
+      reactions.reset()
+    },
   }
 }

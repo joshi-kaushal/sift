@@ -26,7 +26,7 @@ The first usable release is **personal text**. The mock build is a development c
 ## Later scope
 
 - **Groups and chat organization.** All, Personal and Groups filters and available sender names are in the preview. Add group text, group details, participants, mentions and group updates. Verify pin and archive behavior separately from message pins. Advanced group administration stays outside the MVP.
-- **Message actions.** The owner confirmed working personal message reactions after the mixed identifier fix. Check removal and reconnect behavior. Add edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
+- **Message actions.** The owner confirmed reactions and quoting in Sift. Observed personal reactions now survive app restarts for up to 30 days. Compare changes and removals with the spare phone across a restart and check gaps while disconnected. Add edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
 - **Media.** Eligible photos show synced thumbnails in personal threads. Tap to request the original. Add photo uploads, video and documents. Include captions, playback, filenames, sizes, downloads, progress where available and expired-media recovery. Record, send and play compatible voice notes.
 - **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
 

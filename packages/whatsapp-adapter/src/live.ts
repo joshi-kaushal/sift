@@ -1,3 +1,4 @@
+import { reactionCache } from './reactions.js'
 import WebSocket from 'ws'
 import { z } from 'zod'
 import { personalId, groupId, type Message, type ReplyRequest } from '@sift/shared'
@@ -71,6 +72,7 @@ function subscribe(
       perMessageDeflate: false,
     },
   )
+  let stopped = false
   let alive = false
   const timer = setInterval(() => {
     if (!alive) return socket.terminate()
@@ -83,7 +85,7 @@ function subscribe(
   socket.once('pong', () => notify('ready'))
   socket.on('open', () => socket.ping())
   socket.on('message', (data, binary) => {
-    if (!binary && personalChange(data.toString(), groups, observe)) notify('refresh')
+    if (!stopped && !binary && personalChange(data.toString(), groups, observe)) notify('refresh')
   })
   socket.on('error', () => socket.terminate())
   socket.on('close', () => {
@@ -91,6 +93,7 @@ function subscribe(
     closed()
   })
   return () => {
+    stopped = true
     clearInterval(timer)
     socket.terminate()
   }
@@ -122,15 +125,17 @@ const accepted = z.object({
 })
 type Operation = { chatId: string; expires: number; token?: string; actual?: string }
 export type Live = ReturnType<typeof createLive>
-export function createLive(key: string, transport: typeof fetch = fetch) {
+export function createLive(key: string, transport: typeof fetch = fetch, cachePath?: string) {
   const call = gateway(key, transport)
-  const state = activity()
+  const reactions = reactionCache(key, cachePath)
+  const state = activity(reactions)
   const operations = new Map<string, Operation>()
   const reacting = new Set<string>()
   function prune() {
     for (const [id, item] of operations) if (item.expires <= Date.now()) operations.delete(id)
   }
   return {
+    bindAccount: reactions.bind,
     subscribe: (notify: Parameters<typeof subscribe>[1], closed: () => void, groups = false) =>
       subscribe(
         key,
@@ -172,11 +177,16 @@ export function createLive(key: string, transport: typeof fetch = fetch) {
         const response = await call('reaction', { session: 'default', messageId, reaction })
         const result = z.object({ id: z.string().min(1).max(256) }).parse(await response.json())
         if (operations.get(operationId) !== op || !authorized()) return false
-        state.updateReaction(messageId, true, {
-          text: reaction,
-          timestamp: Math.floor(Date.now() / 1000),
-          eventId: result.id,
-        })
+        reactions.update(
+          messageId,
+          true,
+          {
+            text: reaction,
+            timestamp: Math.floor(Date.now() / 1000),
+            eventId: result.id,
+          },
+          chatId,
+        )
         return true
       } finally {
         reacting.delete(messageId)

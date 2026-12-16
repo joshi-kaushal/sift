@@ -190,6 +190,17 @@ for (const width of [390, 1366]) {
       await page.getByText('Taylor').click()
       await expect(page.getByRole('button', { name: 'View photo' })).toHaveText('View photo')
       expect(requests).toHaveLength(2)
+      await openReactions(1)
+      const enable = page.getByRole('dialog').getByRole('button', { name: 'Enable replies' })
+      if (await enable.isVisible()) await enable.click()
+      await page.getByRole('button', { name: 'React with 👍', exact: true }).click()
+      await expect(page.getByRole('img', { name: 'You reacted 👍' })).toBeVisible()
+      await page.reload()
+      await page.getByText('Open personal chats').click()
+      await page.getByText('Taylor').click()
+      await expect(page.getByRole('img', { name: 'You reacted 👍' })).toBeVisible()
+      await expect(page.getByRole('img', { name: 'Taylor reacted ❤️' })).toBeVisible()
+      expect(sent).toHaveLength(5)
     },
   )
 }

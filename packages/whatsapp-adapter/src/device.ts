@@ -1,4 +1,4 @@
-import type { LinkState } from '@sift/shared'
+import { personalId, type LinkState } from '@sift/shared'
 import { z } from 'zod'
 
 export interface Device {
@@ -18,7 +18,7 @@ const states = {
   PASSKEY_CONFIRMATION_REQUIRED: 'attention',
 } as const
 const sessions = z
-  .array(z.object({ name: z.literal('default'), status: z.enum(statesKeys()) }))
+  .array(z.object({ name: z.literal('default'), status: z.enum(statesKeys()), me: z.unknown() }))
   .max(1)
 function statesKeys() {
   return Object.keys(states) as (keyof typeof states)[]
@@ -43,12 +43,22 @@ export function gateway(key: string, transport: typeof fetch) {
   }
 }
 
-export function createDevice(key: string, transport: typeof fetch = fetch): Device {
+export function createDevice(
+  key: string,
+  transport: typeof fetch = fetch,
+  bindAccount?: (id: string | null) => void,
+): Device {
   const call = gateway(key, transport)
   async function status(): Promise<LinkState> {
     const result = await call('sessions?all=true')
     const [session] = sessions.parse(await result.json())
-    return session ? states[session.status] : 'unlinked'
+    const state = session ? states[session.status] : 'unlinked'
+    if (bindAccount && state === 'connected') {
+      const me = z.object({ id: personalId }).parse(session.me)
+      bindAccount(me.id)
+    }
+    if (state === 'unlinked' || state === 'scan') bindAccount?.(null)
+    return state
   }
   let changing = false
   async function change(action: () => Promise<void>) {

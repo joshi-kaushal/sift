@@ -3,6 +3,9 @@ import { createLive } from '@sift/whatsapp-adapter'
 import type { Message } from '@sift/shared'
 import { EventEmitter } from 'node:events'
 import { setImmediate } from 'node:timers/promises'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 
 const sockets = vi.hoisted(
   () => [] as { url: string; options: { followRedirects: boolean }; events: EventEmitter }[],
@@ -105,6 +108,73 @@ it('refreshes both reactions on a sent bubble from GOWS events and removes them 
   } finally {
     stop()
   }
+})
+
+it('restores both actors after stream closure and restart without reviving a removed reaction', async ({
+  onTestFinished,
+}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'sift-events-'))
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
+  const start = () => {
+    const live = createLive(
+      'fictional',
+      async () => Response.json({ lid: '101@lid', pn: '222@c.us' }),
+      join(dir, 'cache'),
+    )
+    live.bindAccount('999@lid')
+    return live
+  }
+  const row = {
+    id: 'true_222@c.us_X',
+    chatId: '222@c.us',
+    type: 'text',
+    text: 'Sample',
+    at: 1,
+    from: 'me',
+  } as const
+  const read = (live: ReturnType<typeof start>) => {
+    const current: Message = { ...row }
+    live.correlate([current])
+    return [current.reaction, current.myReaction]
+  }
+  async function receive(
+    live: ReturnType<typeof start>,
+    own: boolean,
+    text: string,
+    timestamp: number,
+  ) {
+    const stop = live.subscribe(vi.fn(), vi.fn())
+    try {
+      const peer = '101@lid'
+      const payload = {
+        id: String(own) + '_' + peer + '_R' + timestamp,
+        fromMe: own,
+        from: peer,
+        timestamp,
+        reaction: { text, messageId: own ? 'true_101@lid_X' : 'false_999@lid_X' },
+      }
+      sockets
+        .at(-1)!
+        .events.emit(
+          'message',
+          Buffer.from(JSON.stringify({ session: 'default', event: 'message.reaction', payload })),
+          false,
+        )
+      await setImmediate()
+    } finally {
+      stop()
+    }
+  }
+  const first = start()
+  await receive(first, false, '🔥', 1)
+  await receive(first, true, '👍', 2)
+  expect(read(first)).toEqual(['🔥', '👍'])
+  const restored = start()
+  expect(read(restored)).toEqual(['🔥', '👍'])
+  await receive(restored, false, '', 3)
+  const final = start()
+  await receive(final, false, '🔥', 1)
+  expect(read(final)).toEqual([undefined, '👍'])
 })
 
 it('matches a linked-ID reaction to fresh phone-addressed history only with a confirmed mapping', async () => {

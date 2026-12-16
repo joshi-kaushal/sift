@@ -2,7 +2,10 @@ import { expect, it, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { createLinkApp } from '../apps/api/src/link.js'
-import { createLive, personalChange } from '@sift/whatsapp-adapter'
+import { createDevice, createLive, personalChange } from '@sift/whatsapp-adapter'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { activity } from '../packages/whatsapp-adapter/src/activity.js'
 import type { Message } from '@sift/shared'
 
@@ -79,6 +82,75 @@ it('keeps reactions when a fresh send with a phone ID returns in linked-ID histo
   const echoed = { ...message(true), chatId: phone }
   live.correlate([echoed])
   expect(echoed.myReaction).toBe('👍')
+})
+
+it('keeps my reaction when refreshed history switches to the chat address', async () => {
+  const live = createLive('fixture', async () => Response.json({ id: 'true_222@c.us_R1' }))
+  await live.react(
+    { chatId, messageId: message(false, phone).id, reaction: '👍', operationId: randomUUID() },
+    () => true,
+  )
+  const fresh = message(false)
+  const other = { ...message(false, '777@lid'), chatId: '777@lid' }
+  live.correlate([fresh, other])
+  expect(fresh.myReaction).toBe('👍')
+  expect(other.myReaction).toBeUndefined()
+})
+
+it('restores only observed reactions for the same linked account across server restarts', async ({
+  onTestFinished,
+}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'sift-restart-'))
+  const path = join(dir, 'reactions')
+  const now = Date.now()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+  onTestFinished(() => {
+    clock.mockRestore()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const start = async (account = '900@c.us') => {
+    const transport: typeof fetch = async (url) =>
+      String(url).endsWith('/reaction')
+        ? Response.json({ id: 'true_101@lid_' + randomUUID() })
+        : Response.json([{ name: 'default', status: 'WORKING', me: { id: account } }])
+    const live = createLive('fictional-key', transport, path)
+    await createDevice('fictional-key', transport, live.bindAccount).status()
+    return live
+  }
+  const read = (live: ReturnType<typeof createLive>) => {
+    const item = message(false)
+    live.correlate([item])
+    return item.myReaction
+  }
+  const react = async (live: ReturnType<typeof createLive>, reaction: '👍' | '❤️' | '') => {
+    await live.react(
+      { chatId, messageId: message(false).id, reaction, operationId: randomUUID() },
+      () => true,
+    )
+  }
+  const first = await start()
+  await react(first, '👍')
+  expect(read(first)).toBe('👍')
+  clock.mockReturnValue(now + 29 * 86400000)
+  const restored = await start()
+  expect(read(restored)).toBe('👍')
+  const saved = readFileSync(path)
+  for (const value of [chatId, '👍', '900@c.us', 'Example'])
+    expect(saved.includes(value)).toBe(false)
+  clock.mockReturnValue(now + 30 * 86400000)
+  expect(read(await start())).toBeUndefined()
+  const next = await start()
+  await react(next, '❤️')
+  expect(read(await start())).toBe('❤️')
+  await react(next, '')
+  expect(read(await start())).toBeUndefined()
+  await react(next, '👍')
+  expect(read(await start('901@c.us'))).toBeUndefined()
+  await react(next, '❤️')
+  next.reset()
+  expect(read(await start())).toBeUndefined()
+  writeFileSync(path, saved.subarray(0, saved.length - 1))
+  expect(read(await start())).toBeUndefined()
 })
 
 it('binds a single reaction PUT to an exact personal history row in this login and supports removal', async () => {

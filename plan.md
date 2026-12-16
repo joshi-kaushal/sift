@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 16 December 2026** — The owner confirmed two-way text, photo viewing and message reactions on the spare account. The [linked preview](README.md#browse-the-spare-account) now shows synced thumbnails in personal threads. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 16 December 2026** — The owner confirmed quoted replies, hover controls and draft preservation in Sift. The [linked preview](README.md#browse-the-spare-account) now remembers observed reactions across restarts. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -131,3 +131,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Check the installed gateway’s quote parsing and request construction with a fictional client. Require a previously returned personal text in the same chat and session before dispatch.
 - [x] Pass 48 offline unit, API and component tests and 19 Chrome tests including blank row space, keyboard navigation, touch, failed delivery and resend. Build, type, lint and formatting checks passed.
 - [ ] Confirm native quoted replies on the spare phone in both directions and after refreshing. Check expired or deleted originals separately.
+
+### 2K · Keep observed personal reactions after refresh and restart
+
+- [x] Reproduce the lost in-memory state and the address change on refreshed history. Remember verified targets and store up to 30 days of observed reactions and removals per D21.
+- [x] Pass 51 unit, component and API checks and 19 Chrome tests. Check both participants, stream closure, older events after removal, expiry, unlink, account separation and a corrupt snapshot. Verify browser reloads at 390 and 1366 px. Build, type, lint and formatting checks passed.
+- [x] Rebuild the linked app and restore a fictional reaction in a second process using a separate test file in the owner volume. Verify the spare session identity and signed-out denial without sending a real reaction.
+- [ ] Compare new reactions and removals on the spare phone after a refresh and a server restart. Changes missed while the event stream is closed cannot be restored from history.

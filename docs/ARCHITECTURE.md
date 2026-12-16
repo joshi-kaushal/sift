@@ -36,6 +36,8 @@ An event can arrive under a linked ID even when both the thread and message use 
 
 `POST /api/link/reaction` requires a previously returned personal history item or a confirmed send from this session and a new operation UUID. Send the exact serialized message ID with an allowed emoji or an empty string to [WAHA’s reaction endpoint](https://waha.devlike.pro/docs/how-to/send-messages/#add-a-reaction) using PUT. Record the owner’s reaction after a successful response containing an ID. Prevent overlapping writes to the same message and reuse of the same operation ID. A missing response leaves the outcome uncertain.
 
+The linked adapter binds the reaction cache to the validated account from the existing connected session check. It records confirmed writes under the original message address and the verified chat address when they differ. Incoming aliases still require the gateway mapping. A private snapshot is replaced atomically on change. History joins the latest unexpired observation for each actor without replaying any gateway action. The snapshot is independent of operation IDs, delivery state, read activity and browser sessions.
+
 ## Runtime and ownership
 
 ```text

@@ -6,15 +6,18 @@ import { createApp } from './app.js'
 import { createLinkApp, fileOwner } from './link.js'
 
 const pairing = process.env.SIFT_LINK === 'true'
-const app = pairing
-  ? createLinkApp(
-      createDevice(process.env.SIFT_GATEWAY_KEY ?? ''),
-      fileOwner('/sift/state/owner', process.env.SIFT_SETUP_DIGEST ?? ''),
-      Date.now,
-      createInbox(process.env.SIFT_GATEWAY_KEY ?? ''),
-      createLive(process.env.SIFT_GATEWAY_KEY ?? ''),
-    )
-  : createApp(mockAdapter())
+function linkedApp() {
+  const key = process.env.SIFT_GATEWAY_KEY ?? ''
+  const live = createLive(key, fetch, '/sift/state/reactions')
+  return createLinkApp(
+    createDevice(key, fetch, live.bindAccount),
+    fileOwner('/sift/state/owner', process.env.SIFT_SETUP_DIGEST ?? ''),
+    Date.now,
+    createInbox(key),
+    live,
+  )
+}
+const app = pairing ? linkedApp() : createApp(mockAdapter())
 const port = Number(process.env.PORT ?? 3100)
 const host = process.env.SIFT_CONTAINER === 'true' ? '0.0.0.0' : '127.0.0.1'
 const root = new URL('../../web/dist/', import.meta.url)
