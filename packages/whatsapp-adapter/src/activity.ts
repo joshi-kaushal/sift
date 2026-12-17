@@ -23,6 +23,22 @@ export function incomingId(id: string) {
   return /^false_([0-9]{1,32}@(c\.us|lid|s\.whatsapp\.net))_[A-Za-z0-9-]+$/.exec(id)?.[1]
 }
 
+// The pinned GOWS serializer appends the individual sender for groups.
+export function groupKey(id: string, chatId: string) {
+  const [direction, chat, token, participant, ...extra] = id.split('_')
+  if (
+    (direction !== 'true' && direction !== 'false') ||
+    chat !== chatId ||
+    !groupId.safeParse(chat).success ||
+    !token ||
+    !/^[a-zA-Z0-9-]{1,128}$/.test(token) ||
+    !personalId.safeParse(participant).success ||
+    extra.length
+  )
+    return
+  return { mine: direction === 'true', token, participant }
+}
+
 interface Signal extends Receipt {
   timestamp?: number
   reaction?: { text: string; messageId: string }
@@ -141,18 +157,7 @@ export function activity(reactions = reactionCache()) {
       }
     }
     if (event === 'message.any' && fromMe === false && from) {
-      if (incomingId(id) !== from) {
-        const [direction, chat, token, participant, ...extra] = id.split('_')
-        if (
-          direction !== 'false' ||
-          chat !== from ||
-          !groupId.safeParse(chat).success ||
-          !token ||
-          extra.length ||
-          !personalId.safeParse(participant).success
-        )
-          return
-      }
+      if (incomingId(id) !== from && groupKey(id, from)?.mine !== false) return
       const item = record(id)
       item.peer = from
       item.fresh ??= true

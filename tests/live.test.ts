@@ -91,7 +91,7 @@ it('requires owner access and a previously listed, opened personal thread for a 
     .expect(200)
   const auth = { ...headers, Cookie: login.headers['set-cookie'][0].split(';')[0] }
   const send = (data: object) => app.post('/api/link/text').set(auth).send(data)
-  await send({ ...input, chatId: '123@g.us' }).expect(400)
+  await send({ ...input, chatId: '123@g.us' }).expect(403)
   await send(input).expect(403)
   await app.get('/api/link/personal').set(auth).expect(200)
   await send(input).expect(403)

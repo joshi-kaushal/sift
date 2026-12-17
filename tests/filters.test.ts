@@ -6,7 +6,7 @@ import request from 'supertest'
 import { randomUUID } from 'node:crypto'
 const id = '123-456@g.us'
 const group = {
-  id: 'msg',
+  id: 'false_123-456@g.us_ORIGINAL_123@lid',
   from: id,
   fromMe: false,
   participant: '123@lid',
@@ -48,7 +48,7 @@ it('separates groups, drops Status previews, and derives display names from elig
   expect(personalChange(event)).toBe(false)
   expect(personalChange(event, true)).toBe(true)
 })
-it('requires a listed group before browsing, filters group Status and never authorizes group sends', async () => {
+it('requires a listed and opened group and restricts quoted sends to its own messages', async () => {
   const device = {
     status: vi.fn(async () => 'connected' as const),
     start: vi.fn(),
@@ -56,7 +56,11 @@ it('requires a listed group before browsing, filters group Status and never auth
     unlink: vi.fn(),
   }
   const owner = { setup: async () => false, authenticate: async () => true }
-  const transport = vi.fn()
+  const sentId = 'true_123-456@g.us_EXAMPLE123_555@c.us'
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ id: 'EXAMPLE123' }))
+    .mockResolvedValueOnce(Response.json({ id: sentId }))
   const app = request(
     createLinkApp(device, owner, Date.now, inbox(), createLive('fake', transport)),
   )
@@ -69,12 +73,35 @@ it('requires a listed group before browsing, filters group Status and never auth
     .expect(200)
   const auth = { ...headers, Cookie: login.headers['set-cookie'][0].split(';')[0] }
   const open = () => app.post('/api/link/history').set(auth).send({ chatId: id })
+  const input = {
+    chatId: id,
+    text: 'See you Saturday',
+    operationId: randomUUID(),
+    replyTo: group.id,
+  }
+  const send = (value: object) => app.post('/api/link/text').set(auth).send(value)
+  await send(input).expect(403)
   await app.get('/api/link/personal').set(auth).expect(200)
   await open().expect(403)
   await app.get('/api/link/personal?scope=Groups').set(auth).expect(200)
+  await send(input).expect(403)
   const page = await open().expect(200)
+  const second = await app
+    .post('/api/link/login')
+    .set(headers)
+    .send({ passphrase: 'a fictional passphrase' })
+    .expect(200)
+  const other = { ...headers, Cookie: second.headers['set-cookie'][0].split(';')[0] }
+  await app.post('/api/link/text').set(other).send(input).expect(403)
+  await app
+    .post('/api/link/text')
+    .set(other)
+    .send({ ...input, replyTo: undefined })
+    .expect(403)
   expect(page.body.messages).toHaveLength(1)
   expect(page.body.messages[0].sender).toBe('Taylor')
+  expect(page.body.messages[0].canQuote).toBe(true)
+  expect(page.body.messages[0].canReact).toBeUndefined()
   const view = { chatId: id, latest: group.id, ids: [group.id], receipts: false }
   await app.post('/api/link/viewed').set(auth).send(view).expect(200)
   await app
@@ -82,17 +109,107 @@ it('requires a listed group before browsing, filters group Status and never auth
     .set(auth)
     .send({ ...view, receipts: true })
     .expect(400)
-  await app
-    .post('/api/link/text')
-    .set(auth)
-    .send({ chatId: id, text: 'never', operationId: randomUUID() })
-    .expect(400)
+  await send({ ...input, chatId: 'status@broadcast' }).expect(400)
+  await send({ ...input, mentions: ['all'] }).expect(400)
+  await send({ ...input, replyTo: status.id }).expect(403)
+  await send({ ...input, replyTo: 'false_999@lid_ORIGINAL' }).expect(403)
+  await send({ ...input, chatId: '777@g.us' }).expect(403)
+  await app.post('/api/link/history').set(auth).send({ chatId: '777@g.us' }).expect(200)
+  await send({ ...input, chatId: '777@g.us' }).expect(403)
   await app
     .post('/api/link/picture')
     .set(auth)
     .send({ chatId: id, url: 'https://example.org' })
     .expect(404)
   expect(transport).not.toHaveBeenCalled()
+  const result = await send(input).expect(200)
+  expect(result.body).toMatchObject({
+    chatId: id,
+    from: 'me',
+    type: 'text',
+    id: sentId,
+    canQuote: true,
+    delivery: 'sent',
+    operationId: input.operationId,
+  })
+  expect(result.body.canReact).toBeUndefined()
+  await send(input).expect(502)
+  expect(transport).toHaveBeenCalledTimes(2)
+  expect(String(transport.mock.calls[1][0])).toMatch(/\/sendText$/)
+  expect(JSON.parse(String(transport.mock.calls[1][1]?.body))).toEqual({
+    session: 'default',
+    id: 'EXAMPLE123',
+    chatId: id,
+    text: input.text,
+    reply_to: group.id,
+    linkPreview: false,
+    linkPreviewHighQuality: false,
+  })
+})
+
+it('never retries a timed-out group text or substitutes a matching token from a different group', async () => {
+  const input = { chatId: id, text: 'Plain group text', operationId: randomUUID() }
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ id: 'GROUPMSG1' }))
+    .mockRejectedValueOnce(new Error('timeout'))
+  const live = createLive('fixture', transport)
+  await expect(live.send(input, () => true)).rejects.toThrow()
+  expect(await live.send(input, () => true)).toBeNull()
+  const rows = [id, '777@g.us'].map((chatId) => ({
+    chatId,
+    id: 'true_' + chatId + '_GROUPMSG1_123@lid',
+    type: 'text' as const,
+    from: 'me' as const,
+    text: input.text,
+    at: 1000,
+  }))
+  live.correlate(rows)
+  expect(rows[0]).toMatchObject({ operationId: input.operationId, canQuote: true })
+  expect(rows[1]).not.toHaveProperty('operationId')
+  expect(transport).toHaveBeenCalledTimes(2)
+})
+
+it('accepts only the exact group and reserved token, then reconciles an uncertain send by its group echo', async () => {
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ id: 'TESTGROUP' }))
+    .mockResolvedValueOnce(Response.json({ id: 'true_555@g.us_TESTGROUP_999@lid' }))
+  const live = createLive('fixture', transport)
+  const input = { chatId: id, text: 'Hello', operationId: randomUUID() }
+  expect(await live.send(input, () => true)).toBeNull()
+  expect(await live.send(input, () => true)).toBeNull()
+  const echo = {
+    ...group,
+    id: 'true_' + id + '_TESTGROUP_777@lid',
+    fromMe: true,
+    to: id,
+    participant: '777@lid',
+    ack: 3,
+    replyTo: { id: 'ORIGINAL', body: group.body, hasMedia: false, participant: group.participant },
+  }
+  const rows = [
+    group,
+    echo,
+    { ...echo, id: 'true_555@g.us_TESTGROUP_777@lid' },
+    { ...echo, id: 'true_' + id + '_ANOTHER_777@lid' },
+  ]
+  const { messages } = await createInbox('fixture', async () => Response.json(rows)).history(
+    { chatId: id },
+    true,
+  )
+  live.correlate(messages)
+  expect(messages.filter((m) => m.operationId)).toEqual([
+    expect.objectContaining({
+      id: echo.id,
+      operationId: input.operationId,
+      canQuote: true,
+      delivery: 'sent',
+      quote: { text: 'Hello', from: 'them', sender: 'Taylor' },
+    }),
+  ])
+  expect(messages.find((m) => m.id.includes('555@g.us'))?.canQuote).toBeUndefined()
+  expect(transport).toHaveBeenCalledTimes(2)
 })
 it('only proxies bounded profile images from the fixed WhatsApp host with no redirects or credentials', async () => {
   for (const invalid of [

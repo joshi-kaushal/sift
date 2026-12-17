@@ -5,7 +5,7 @@ import WebSocket from 'ws'
 import { z } from 'zod'
 import { attachmentLabel, personalId, groupId, type Message, type ReplyRequest } from '@sift/shared'
 import { gateway } from './device.js'
-import { activity, deliveryOf, reactionTarget } from './activity.js'
+import { activity, deliveryOf, groupKey, reactionTarget } from './activity.js'
 import type { ReactionRequest, Viewed } from '@sift/shared'
 
 const eventSchema = z.object({
@@ -109,6 +109,7 @@ const accepted = z.object({
   ack: z.number().nullish(),
   ackName: z.unknown().optional(),
 })
+const groupAccepted = accepted.partial({ fromMe: true, timestamp: true })
 type Operation = { chatId: string; expires: number; token?: string; actual?: string }
 export type Live = ReturnType<typeof createLive>
 export function createLive(key: string, transport: typeof fetch = fetch, cachePath?: string) {
@@ -218,7 +219,12 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
       prune()
       for (const m of messages) {
         state.decorate(m)
-        if (reactionTarget(m)) {
+        const group = groupId.safeParse(m.chatId).success
+        const key = group ? groupKey(m.id, m.chatId) : undefined
+        if (group) {
+          if (key && key.mine === (m.from === 'me') && m.delivery !== 'failed') m.canQuote = true
+          else delete m.canQuote
+        } else if (reactionTarget(m)) {
           m.canReact = true
           m.canQuote = true
         } else {
@@ -226,9 +232,8 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         }
         if (m.from !== 'me') continue
         // A merged chat can carry a different LID or phone peer in its serialized ID.
-        const generated = /^true_[0-9]+@(?:lid|c\.us|s\.whatsapp\.net)_([a-zA-Z0-9-]+)$/.exec(
-          m.id,
-        )?.[1]
+        const outgoing = group ? key : personalKey(m.id)
+        const generated = outgoing?.mine ? outgoing.token : undefined
         for (const [id, item] of operations) {
           if (
             item.chatId === m.chatId &&
@@ -297,8 +302,19 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         linkPreview: false,
         linkPreviewHighQuality: false,
       })
-      const result = accepted.parse(await response.json())
-      if (result.ack != null && result.ack < 0) return null
+      const group = groupId.safeParse(chatId).success
+      const result = (group ? groupAccepted : accepted).parse(await response.json())
+      const delivery = deliveryOf(result)
+      if (
+        operations.get(operationId) !== op ||
+        delivery === 'failed' ||
+        (result.ack != null && result.ack < 0)
+      )
+        return null
+      if (group) {
+        const key = groupKey(result.id, chatId)
+        if (!key?.mine || key.token !== op.token) return null
+      }
       op.actual = result.id
       const message: Message = {
         id: result.id,
@@ -306,12 +322,13 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         from: 'me',
         type: 'text',
         text,
-        at: result.timestamp * 1000,
+        at: result.timestamp ? result.timestamp * 1000 : Date.now(),
         operationId,
-        delivery: deliveryOf(result),
+        delivery: group && delivery !== 'pending' ? 'sent' : delivery,
       }
       state.decorate(message)
-      if (reactionTarget(message)) {
+      if (group) message.canQuote = true
+      else if (reactionTarget(message)) {
         message.canReact = true
         message.canQuote = true
       }

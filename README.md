@@ -60,7 +60,7 @@ Stop both services with `docker compose --env-file .local/pairing/link.env -f co
 
 ### Browse the spare account
 
-After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to browse groups in read-only mode. Each page filters up to 30 recent gateway chats. Use **Load more chats** even if the current page has no matches. Search covers loaded conversations in the selected filter.
+After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to open a group and send a text. Each page filters up to 30 recent gateway chats. Use **Load more chats** even if the current page has no matches. Search covers loaded conversations in the selected filter.
 
 Open a conversation and scroll up for older messages. When the linked device only has one message, check the phone for earlier history. Names and profile pictures can be missing. Sift shows initials when a thumbnail is unavailable.
 
@@ -74,7 +74,15 @@ Selecting someone opens available history without sending anything. A contact ca
 
 To quote a sent or received message, including a file, photo or voice note, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
 
-If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one. Groups remain read-only.
+If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one.
+
+### Send a group message
+
+Choose **Groups** or **All** and open an existing group. Check the group name above the composer. Send text or emoji with the arrow, or press Enter on desktop. Shift+Enter adds a line. Hover over a message row or tap it on a touchscreen to quote it, including your own messages. Each group keeps its own draft.
+
+Group messages go to the entire group from the spare account. A single tick indicates a send acknowledgement. Sift makes no claim that every member received or read the message. WhatsApp controls who can post. If a send is uncertain, check the phone before trying again.
+
+Group media, reactions and WhatsApp read receipts are unavailable in this version. Typed @names are plain text. See the [group test checklist](plan.md#group-phone-checks).
 
 ### Attach a file
 

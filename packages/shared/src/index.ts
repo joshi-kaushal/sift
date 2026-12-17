@@ -28,9 +28,10 @@ export type PhotoPreview = z.infer<typeof previewSchema>
 const quoteSchema = z.object({
   text: z.string().min(1).max(240),
   from: z.enum(['me', 'them']).optional(),
+  sender: z.string().min(1).max(128).optional(),
 })
 export type Quote = z.infer<typeof quoteSchema>
-export type QuoteDraft = Required<Quote> & { id: string }
+export type QuoteDraft = Quote & { id: string; from: 'me' | 'them' }
 export function quoteExcerpt(text: string) {
   const line = text.trim().replace(/\s+/g, ' ')
   return line.length <= 240 ? line : line.slice(0, 239).replace(/[\uD800-\uDBFF]$/, '') + '…'
@@ -126,9 +127,13 @@ export const reactionQuery = photoQuery.extend({
 })
 export type ReactionRequest = z.infer<typeof reactionQuery>
 export const reactionResult = z.object({ ok: z.literal(true) })
-export const replySchema = sendSchema.extend({ chatId: personalId, replyTo: id.optional() })
+export const replySchema = sendSchema.extend({
+  chatId: z.union([personalId, groupId]),
+  replyTo: id.optional(),
+})
 export type ReplyRequest = z.infer<typeof replySchema>
 export const attachmentRequest = replySchema.omit({ text: true }).extend({
+  chatId: personalId,
   caption: z.string().trim().max(captionLimit),
   name: z.string().min(1).max(180),
   voice: z.literal(true).optional(),

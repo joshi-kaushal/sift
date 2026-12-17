@@ -13,7 +13,7 @@ import {
 } from '@sift/shared'
 import { gateway } from './device.js'
 import { photoLoader, type PhotoLoader } from './photo.js'
-import { deliveryOf, incomingId } from './activity.js'
+import { deliveryOf, groupKey, incomingId } from './activity.js'
 
 const summary = z.object({
   id: z.string(),
@@ -91,20 +91,24 @@ function normalize(item: Entry, chatId: string): Message | null {
   const reply = item.replyTo
   const remote = item._data?.Message?.extendedTextMessage?.contextInfo?.remoteJID
   const quoted =
-    !group &&
     reply &&
-    (!remote || personalId.safeParse(remote).success) &&
+    (!remote || (group ? remote === chatId : personalId.safeParse(remote).success)) &&
     (!reply.participant || personalId.safeParse(reply.participant).success)
       ? reply.hasMedia
         ? 'Attachment'
         : reply.body?.trim() && quoteExcerpt(reply.body)
       : undefined
+  const delivery = item.fromMe ? deliveryOf(item) : undefined
   const base = {
     quote: quoted ? { text: quoted } : undefined,
     id: item.id,
     chatId,
     sender,
-    delivery: !group && item.fromMe ? deliveryOf(item) : undefined,
+    // A group acknowledgement cannot establish what every participant has seen.
+    delivery:
+      group && delivery && delivery !== 'failed' && delivery !== 'pending'
+        ? ('sent' as const)
+        : delivery,
     at: item.timestamp * 1000,
     from: item.fromMe ? ('me' as const) : ('them' as const),
   }
@@ -132,7 +136,7 @@ function normalize(item: Entry, chatId: string): Message | null {
     ...base,
     type: 'text',
     text: body || 'Unsupported message',
-    canQuote: (!group && !!body) || undefined,
+    canQuote: (!!body && (!group || groupKey(item.id, chatId)?.mine === item.fromMe)) || undefined,
     receiptEligible: eligible || undefined,
   }
 }
@@ -230,14 +234,23 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
         if (!message.quote) continue
         const reply = rows.find((row) => row.id === message.id)?.replyTo
         if (!reply) continue
-        const sources = messages.filter(
-          (m) =>
-            m.id !== message.id &&
-            (reply.hasMedia ? m.type === 'attachment' : m.type === 'text' && m.canQuote) &&
-            m.id.split('_')[2] === reply.id,
-        )
+        const sources = messages.filter((m) => {
+          if (
+            m.id === message.id ||
+            (reply.hasMedia ? m.type !== 'attachment' : m.type !== 'text' || !m.canQuote)
+          )
+            return false
+          if (!groupId.safeParse(chatId).success) return m.id.split('_')[2] === reply.id
+          const key = groupKey(m.id, chatId)
+          return (
+            key?.token === reply.id &&
+            key.mine === (m.from === 'me') &&
+            (!reply.participant || reply.participant === key.participant)
+          )
+        })
         if (sources.length === 1) {
           message.quote.from = sources[0].from
+          if (sources[0].sender) message.quote.sender = sources[0].sender
           if (reply.hasMedia) message.quote.text = quoteExcerpt(sources[0].text)
         }
       }

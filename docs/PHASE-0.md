@@ -82,6 +82,8 @@ These mappings come from the installed OpenAPI schema. Only the server version, 
 
 ## Unpaired checks
 
+**2026-12-17 · Group text.** The installed text request accepts a reserved ID, destination, text and optional reply target. A fictional client intercepted three GOWS requests for a group. Plain text and quotes of both an incoming and outgoing group message preserved the destination and token. Quoted requests carried the original stanza token. The response builder returned a serialized outgoing ID including the group and sender, with raw data and no required timestamp. No mentions or URL previews were requested. Restricted posting and phone-side rendering remain unverified.
+
 **2026-12-17 · Voice notes.** The installed voice request schema accepts a binary file, optional reply target and required conversion flag. Generated WebM/Opus, Ogg/Opus and MP4/AAC tones passed the pinned GOWS audio builder with a stub client. All produced Ogg/Opus, duration, reserved ID and quote target. Waveform data varied by sample. The installed media manager resolves the voice MIME to `.oga`. Chrome recordings made with an oscillator passed the Sift adapter for WebM and MP4. No real microphone, phone delivery or playback on a linked device was tested.
 
 1. Confirm Docker server availability. Resolve the pinned manifest for the host architecture. Start only the isolated, authenticated gateway with a disposable empty volume, no public port and no WhatsApp session.

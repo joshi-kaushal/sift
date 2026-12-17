@@ -320,8 +320,7 @@ export function createLinkApp(
         if (!parsed.data.before && listed.get(res.locals.id)?.has(parsed.data.chatId))
           opened.get(res.locals.id)?.add(parsed.data.chatId)
         live?.correlate(page.messages)
-        if (!group)
-          for (const message of page.messages) registerTarget(res.locals.id, chatId, message)
+        for (const message of page.messages) registerTarget(res.locals.id, chatId, message)
         return page
       })
     })
@@ -489,6 +488,7 @@ export function createLinkApp(
         return () =>
           !res.destroyed &&
           (signedIn.get(res.locals.id) ?? 0) > clock() &&
+          listed.get(res.locals.id)?.has(chatId) === true &&
           opened.get(res.locals.id)?.has(chatId) === true &&
           (replyTo === undefined ||
             messageTargets.get(res.locals.id)?.get(chatId + '/' + replyTo)?.quote === true)

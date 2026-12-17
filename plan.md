@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 17 December 2026** — The linked preview opens the personal composer immediately. Verify replies to your own messages and check the two tab badges on the spare account. During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 17 December 2026** — The linked preview supports [group text and quoted replies](README.md#send-a-group-message). The owner will test group behavior together later using the [group checklist](#group-phone-checks). During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -172,3 +172,19 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Count distinct personal and group chats with arrivals observed by Sift. Show positive totals independently of the active filter and search. Group views update local counts only.
 - [x] Pass 64 offline checks and 27 Chrome tests at phone and desktop widths. Cover self-quotes, media, touch, session and chat isolation, nonzero badges and group receipt rejection. Type, lint, formatting and build checks passed.
 - [ ] Verify real quote delivery for an outgoing text and attachment and compare badges while receiving personal and group messages. During the Settings review, remind the owner to reconsider the per-chat read preference.
+
+### 3A · Group text and quoted replies
+
+- [x] Check the pinned text builder with fictional groups and an in-memory client. Verify the exact group, token and both quoted directions. Keep group media, reactions and WhatsApp receipts disabled.
+- [x] Allow text and emoji only in groups listed and opened by the same login. Show the destination above the composer. Reconcile a lost response within the group without another send.
+- [x] Pass 66 offline tests and 27 Chrome tests including phone and desktop widths. Build, type, lint and formatting checks passed. The local linked preview and gateway are healthy. The packaged adapter passed a simulated send. Signed-out access was denied.
+
+### Group phone checks
+
+The owner will run these together later with the spare account and a consenting test group. No real group was contacted during implementation.
+
+- [ ] Start in Personal. Receive multiple messages in one group and verify its tab counts one chat. Check that Personal shows no group previews.
+- [ ] Open the group via Groups and All. Check the name, sender labels, older history, live updates and local badge clearing. Verify no group read receipt is requested.
+- [ ] Send one multiline text with emoji. Confirm the correct destination and one copy after refresh. Reply to another member, then quote your own message. Compare authors and excerpts on the phone.
+- [ ] Switch chats with a draft and quote. Confirm they stay with the original group. Go offline before sending and verify the send control is disabled. Check WhatsApp before repeating any uncertain send.
+- [ ] Check how a restricted group handles posting permissions. Do not infer that all members read a message from a single tick.

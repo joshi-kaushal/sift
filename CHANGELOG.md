@@ -11,6 +11,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Send group text and emoji, quote your own messages or another member, and check the group name above the composer. Keep drafts and delivery recovery scoped to the selected group.
+
 - Record a personal voice note, stop to listen, then discard or send it. Open eligible synced voice notes on demand. The microphone stops when the tab is hidden.
 
 - Attach a photo, video, audio file or document in a linked personal chat. Choose, paste or drop one file, preview it, add a caption and send explicitly. Open supported synced files on demand for playback or download.

@@ -77,7 +77,11 @@ function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
   return (
     <blockquote className="quote-block">
       <strong>
-        {quote.from === 'me' ? 'You' : quote.from === 'them' ? name : 'Quoted message'}
+        {quote.from === 'me'
+          ? 'You'
+          : quote.from === 'them'
+            ? (quote.sender ?? name)
+            : 'Quoted message'}
       </strong>
       <span>{quote.text}</span>
     </blockquote>
@@ -88,7 +92,6 @@ export function Thread(props: Props) {
   const historyLoader = props.history ?? api.history
   const live = !!props.history
   const group = live && chat.kind === 'group'
-  const compose = group ? undefined : props
   const { draft, pending, onRead, revision, reconcile } = props
   const [staleHistory, markStale] = useState(false)
   const received = useRef(revision)
@@ -119,7 +122,7 @@ export function Thread(props: Props) {
   const [receipts, allowReceipts] = useState(false)
   const [explain, showExplanation] = useState(false)
   const [voiceOpen, setVoiceOpen] = useState(false)
-  const attachment = useAttachment(live && !!compose, !online || !page || !!pending || voiceOpen)
+  const attachment = useAttachment(live && !group, !online || !page || !!pending || voiceOpen)
   const viewWarning = useViewed(
     log,
     chat,
@@ -305,8 +308,7 @@ export function Thread(props: Props) {
     }
   }
   async function send(text: string, again = false) {
-    if (!compose) return
-    const { setDraft, setPending, sent } = compose
+    const { setDraft, setPending, sent } = props
     if (submitting.current || !text.trim() || !online || !page || (!again && pending)) return
     submitting.current = true
     const request = { chatId: id, text: text.trim(), operationId: crypto.randomUUID() }
@@ -323,7 +325,7 @@ export function Thread(props: Props) {
       const message = await (live
         ? sendReply({ ...request, replyTo: quote?.id })
         : api.send(request))
-      if (quote) message.quote = { text: quote.text, from: quote.from }
+      if (quote) message.quote = { text: quote.text, from: quote.from, sender: quote.sender }
       if (live) confirmOwn((current) => mergeMessages(current, [message]))
       sent(message)
       setPending(undefined, request.operationId)
@@ -337,8 +339,8 @@ export function Thread(props: Props) {
     }
   }
   async function sendAttachment(file: File, caption: string, voice?: true) {
-    if (!live || !compose || !page || !online || pending || submitting.current) return
-    const { setPending, sent } = compose
+    if (!live || group || !page || !online || pending || submitting.current) return
+    const { setPending, sent } = props
     const operationId = crypto.randomUUID()
     const quote = props.quote
     const item: Pending = {
@@ -442,7 +444,7 @@ export function Thread(props: Props) {
       )}
       {!online && (
         <p className="notice" role="status">
-          {compose ? 'Offline · You can still draft a message' : 'Offline'}
+          Offline · You can still draft a message
         </p>
       )}
       {staleHistory && online && (
@@ -511,7 +513,7 @@ export function Thread(props: Props) {
                 ? images[message.art]
                 : undefined
             const separate = !previous || dayLabel(previous.at) !== date
-            const actions = live && !group && (message.canReact || message.canQuote)
+            const actions = live && ((!group && message.canReact) || message.canQuote)
             return (
               <div
                 className={
@@ -585,16 +587,14 @@ export function Thread(props: Props) {
                   )}
                   <time>
                     {time(message.at)}
-                    {live && !group && message.from === 'me' && (
-                      <DeliveryMark value={message.delivery} />
-                    )}
+                    {live && message.from === 'me' && <DeliveryMark value={message.delivery} />}
                     {!live && message.from === 'me' && (
                       <CheckCheck size={16} aria-label="Sent in mock" />
                     )}
                   </time>
                   {actions && (
                     <span className="row-actions">
-                      {message.canReact && (
+                      {!group && message.canReact && (
                         <button
                           className="react-button"
                           aria-label="React to message"
@@ -614,6 +614,7 @@ export function Thread(props: Props) {
                             props.setQuote?.({
                               id: message.id,
                               from: message.from,
+                              sender: message.sender,
                               text: quoteExcerpt(message.text),
                             })
                             touch(undefined)
@@ -665,7 +666,7 @@ export function Thread(props: Props) {
                         : pending.attachment
                           ? 'File rejected. Check format and size.'
                           : 'Send failed'}
-                  {compose && pending.state !== 'sending' && (
+                  {pending.state !== 'sending' && (
                     <>
                       {pending.attachment ? (
                         pending.state === 'unknown' && (
@@ -680,7 +681,7 @@ export function Thread(props: Props) {
                           Resend
                         </button>
                       )}
-                      <button onClick={() => compose?.setPending()}>Dismiss</button>
+                      <button onClick={() => props.setPending()}>Dismiss</button>
                     </>
                   )}
                 </div>
@@ -689,7 +690,7 @@ export function Thread(props: Props) {
           )}
         </div>
       </div>
-      {live && !group && props.quote && (
+      {live && props.quote && (
         <div className="quote-draft" aria-label="Replying to" role="group">
           <Reply size={18} aria-hidden="true" />
           <QuoteBlock quote={props.quote} name={chat.name} />
@@ -704,92 +705,96 @@ export function Thread(props: Props) {
           </Button>
         </div>
       )}
-      {compose ? (
-        <div className="composer-area">
-          {live && (
+      <div className="composer-area">
+        {group ? (
+          <div className="truncate text-xs text-center pb-2 text-[var(--quiet)]">
+            Group message to <bdi className="font-semibold">{chat.name}</bdi> · Spare account
+          </div>
+        ) : (
+          live && (
             <div className="text-xs text-center pb-2 text-[var(--quiet)]">
               Sending from your spare WhatsApp account
             </div>
-          )}
-          {emoji && (
-            <div className="emojis">
-              {['😀', '😂', '🥹', '😍', '❤️', '👍', '🙌', '✨', '🔥', '🌞', '👋', '🎉'].map(
-                (value) => (
-                  <button
-                    key={value}
-                    onClick={() => {
-                      if (draft.length + value.length <= 4096) compose.setDraft(draft + value)
-                      pickEmoji(false)
-                      composer.current?.focus()
-                    }}
-                  >
-                    {value}
-                  </button>
-                ),
-              )}
-            </div>
-          )}
-          <div className="composer">
-            {attachment.picker}
-            <Button aria-label="Emoji" aria-expanded={emoji} onClick={() => pickEmoji(!emoji)}>
-              <Smile size={23} />
-            </Button>
-            <textarea
-              rows={1}
-              maxLength={4096}
-              aria-label="Message"
-              placeholder={live ? 'Reply on WhatsApp…' : 'Write a message…'}
-              ref={composer}
-              value={draft}
-              onChange={(e) => compose.setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (
-                  e.key === 'Enter' &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing &&
-                  !matchMedia('(pointer: coarse)').matches
-                ) {
-                  e.preventDefault()
-                  void send(draft)
-                }
-                if (e.key === 'Escape') {
-                  if (emoji) pickEmoji(false)
-                  else props.setQuote?.()
-                }
-              }}
-            />
-            {live && !draft.trim() ? (
-              <Button
-                className="send"
-                variant="default"
-                title="Record voice note"
-                aria-label="Record voice note"
-                disabled={!online || !!pending || !page}
-                onClick={() => {
-                  pickEmoji(false)
-                  setVoiceOpen(true)
-                }}
-              >
-                <Mic size={22} />
-              </Button>
-            ) : (
-              <Button
-                className="send"
-                aria-label="Send message"
-                variant="default"
-                disabled={!online || !draft.trim() || !!pending || !page}
-                onClick={() => void send(draft)}
-              >
-                <ArrowUp size={23} strokeWidth={2.3} />
-              </Button>
+          )
+        )}
+        {emoji && (
+          <div className="emojis">
+            {['😀', '😂', '🥹', '😍', '❤️', '👍', '🙌', '✨', '🔥', '🌞', '👋', '🎉'].map(
+              (value) => (
+                <button
+                  key={value}
+                  onClick={() => {
+                    if (draft.length + value.length <= 4096) props.setDraft(draft + value)
+                    pickEmoji(false)
+                    composer.current?.focus()
+                  }}
+                >
+                  {value}
+                </button>
+              ),
             )}
           </div>
+        )}
+        <div className="composer">
+          {attachment.picker}
+          <Button aria-label="Emoji" aria-expanded={emoji} onClick={() => pickEmoji(!emoji)}>
+            <Smile size={23} />
+          </Button>
+          <textarea
+            rows={1}
+            maxLength={4096}
+            aria-label="Message"
+            placeholder={
+              group ? 'Message the group…' : live ? 'Reply on WhatsApp…' : 'Write a message…'
+            }
+            ref={composer}
+            value={draft}
+            onChange={(e) => props.setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === 'Enter' &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing &&
+                !matchMedia('(pointer: coarse)').matches
+              ) {
+                e.preventDefault()
+                void send(draft)
+              }
+              if (e.key === 'Escape') {
+                if (emoji) pickEmoji(false)
+                else props.setQuote?.()
+              }
+            }}
+          />
+          {live && !group && !draft.trim() ? (
+            <Button
+              className="send"
+              variant="default"
+              title="Record voice note"
+              aria-label="Record voice note"
+              disabled={!online || !!pending || !page}
+              onClick={() => {
+                pickEmoji(false)
+                setVoiceOpen(true)
+              }}
+            >
+              <Mic size={22} />
+            </Button>
+          ) : (
+            <Button
+              className="send"
+              aria-label="Send message"
+              variant="default"
+              disabled={!online || !draft.trim() || !!pending || !page}
+              onClick={() => void send(draft)}
+            >
+              <ArrowUp size={23} strokeWidth={2.3} />
+            </Button>
+          )}
         </div>
-      ) : (
-        <div className="foot justify-center">Group · Read only · No read receipts</div>
-      )}
+      </div>
       {attachment.review(chat.name, !!props.quote, sendAttachment)}
-      {voiceOpen && live && compose && (
+      {voiceOpen && live && !group && (
         <VoiceNote
           name={chat.name}
           quoted={!!props.quote}

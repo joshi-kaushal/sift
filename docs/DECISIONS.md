@@ -121,3 +121,7 @@ On 2026-12-17 use the browser recorder and the existing private gateway's voice 
 On 2026-12-17 the owner removed the **Enable replies** step from D14, D18, D20 and D22. Opening a personal conversation exposes the composer. Each send still requires a deliberate action, an authenticated browser and a successfully opened chat. Expand D20 to verified sent and received messages including attachments. Keep group messaging read-only under D15.
 
 Update D02 and D16 at the owner's request. Show a nonzero count of distinct chats with unseen arrivals on both Personal and Groups, even while Personal is selected. Group names and previews stay in All and Groups. Use the existing bounded activity records because the gateway lacks reliable WhatsApp unread totals. Preserve D03 and the per-chat read control. Revisit the persistent preference during the Settings review.
+
+## D26 · Send text to an opened group
+
+On 2026-12-17 extend D15 and D25 to allow text, emoji and quoted replies in an existing group. Preserve Personal on launch. Name the destination above the composer and reuse the draft, quote and uncertain delivery safeguards. Keep group receipts, media, mentions, reactions and administrative actions outside this step. The owner deferred phone checks to a single [group test session](../plan.md#group-phone-checks).
