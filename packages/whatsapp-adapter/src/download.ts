@@ -30,6 +30,12 @@ const envelope = z.object({
       audioMessage: details.optional(),
       videoMessage: details.optional(),
       documentMessage: details.optional(),
+      documentWithCaptionMessage: z
+        .object({
+          viewOnce: z.literal(false).optional(),
+          message: z.object({ documentMessage: details }),
+        })
+        .optional(),
     }),
   }),
 })
@@ -46,7 +52,12 @@ function identify(raw: unknown) {
   )
     return
   const { audioMessage, videoMessage, documentMessage } = _data.Message
-  const part = audioMessage ?? videoMessage ?? documentMessage
+  // GOWS also uses this wrapper for sent files with an empty caption.
+  const part =
+    audioMessage ??
+    videoMessage ??
+    documentMessage ??
+    _data.Message.documentWithCaptionMessage?.message.documentMessage
   if (!part) return
   const mime = normalizedMime(part.mimetype)
   const ext = extensionFor(mime)

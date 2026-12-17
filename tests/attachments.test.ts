@@ -176,6 +176,49 @@ it('reconciles a lost attachment response against the same chat without retrying
   expect(transport).toHaveBeenCalledTimes(2)
 })
 
+it.each(['', 'Notes'])(
+  'reopens a synced outgoing document with caption "%s" on demand',
+  async (caption) => {
+    const sent = {
+      ...row,
+      id: 'true_123@c.us_ABC',
+      fromMe: true,
+      body: caption,
+      _data: {
+        ...row._data,
+        Message: {
+          documentWithCaptionMessage: {
+            message: { documentMessage: { ...documentMessage, caption, viewOnce: false } },
+          },
+        },
+      },
+    }
+    const fetchFile = vi.fn<typeof fetch>(async (url) => {
+      if (String(url).includes('downloadMedia=false')) return Response.json([sent])
+      if (String(url).includes('downloadMedia=true'))
+        return Response.json({
+          ...sent,
+          media: { mimetype: mime, url: 'http://localhost:3000/api/files/default/ABC.pdf' },
+        })
+      return new Response(new Uint8Array(pdf), { headers: { 'Content-Type': mime } })
+    })
+    const inbox = createInbox('fixture', fetchFile)
+    let open: import('@sift/whatsapp-adapter').PhotoLoader | undefined
+    const history = () =>
+      inbox.history({ chatId }, false, (_, load) => {
+        open = load
+      })
+    expect((await history()).messages[0]).toMatchObject({
+      from: 'me',
+      file: { name, size: pdf.length, mime },
+    })
+    expect(fetchFile).toHaveBeenCalledTimes(1)
+    expect((await open?.(() => true))?.bytes).toEqual(pdf)
+    sent._data.Message.documentWithCaptionMessage.message.documentMessage.viewOnce = true
+    expect((await history()).messages[0]).not.toHaveProperty('file')
+  },
+)
+
 it('keeps documents on demand, checks hashes and ignores external URLs, view-once and other sessions', async () => {
   const { app, login, history, gateway, setBytes, setUrl, setRows } = fixture()
   const auth = await login()

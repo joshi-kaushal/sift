@@ -32,6 +32,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Fixed
 
+- Reopen supported sent files on demand when WhatsApp wraps their metadata in a document with or without a caption.
+
 - Match explicit read and played receipts when the gateway uses different verified phone and linked addresses for the same outgoing message. Keep earlier messages independent of later receipts.
 
 - Keep observed personal reactions across reloads, changes of chat address and local app restarts. Remember the latest reaction or removal for each participant for up to 30 days in an encrypted, account-specific cache.
