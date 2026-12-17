@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Explain when the 15-minute WhatsApp edit window has closed. Keep an unfinished correction available to copy and block expired edits before sending them to WhatsApp.
+
 - Reveal the chat menu below the date on row hover or keyboard focus. Right-click or hold a chat to organize it without opening the conversation.
 
 - Start typing or reacting immediately in an opened personal conversation. Quote messages from either participant, including photos, files and voice notes. The read receipt control stays off by default for each chat.

@@ -188,6 +188,10 @@ export const messageAction = z.discriminatedUnion('action', [
 ])
 export type MessageAction = z.infer<typeof messageAction>
 export const actionResult = z.strictObject({ ok: z.literal(true) })
+export function editDeadline(message: Message) {
+  return message.at + 15 * 60_000
+}
+
 export function messageOptions(message: Message) {
   const available =
     !!message.canReact &&

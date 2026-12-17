@@ -3,6 +3,7 @@ import { Forward, Pencil, Trash2, Search } from 'lucide-react'
 import {
   actionResult,
   changedMessage,
+  editDeadline,
   messageOptions,
   overviewSchema,
   quoteExcerpt,
@@ -126,6 +127,14 @@ export function MessageActions({
   const [state, status] = useState<'ready' | 'working' | 'unknown' | 'rejected' | 'sent'>('ready')
   const busy = useRef(false)
   const options = messageOptions(message)
+  const deadline = editDeadline(message)
+  const [expired, setExpired] = useState(() => Date.now() >= deadline)
+  useEffect(() => {
+    if (!options.edit || expired) return
+    const timer = window.setTimeout(() => setExpired(true), Math.max(0, deadline - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [deadline, expired, options.edit])
+  const expiryNotice = 'The 15-minute edit window has closed.'
   const titles = {
     menu: 'Message actions',
     edit: 'Edit message',
@@ -134,6 +143,10 @@ export function MessageActions({
   }
   async function submit() {
     if (!online || !navigator.onLine || busy.current || mode === 'menu') return
+    if (mode === 'edit' && Date.now() >= deadline) {
+      setExpired(true)
+      return
+    }
     const source = {
       chatId: message.chatId,
       messageId: message.id,
@@ -168,7 +181,7 @@ export function MessageActions({
   const disabled =
     !online ||
     (mode !== 'forward' && !writable) ||
-    (mode === 'edit' && (!text.trim() || text.trim() === message.text))
+    (mode === 'edit' && (expired || !text.trim() || text.trim() === message.text))
   return (
     <Modal
       title={titles[mode]}
@@ -200,7 +213,7 @@ export function MessageActions({
               Forward message
             </button>
           )}
-          {writable && options.edit && (
+          {writable && options.edit && !expired && (
             <button onClick={() => setMode('edit')}>
               <Pencil />
               Edit message
@@ -211,6 +224,11 @@ export function MessageActions({
               <Trash2 />
               Delete for everyone
             </button>
+          )}
+          {writable && options.edit && expired && (
+            <small role="status" className="px-3">
+              {expiryNotice}
+            </small>
           )}
         </div>
       ) : mode === 'forward' && !recipient ? (
@@ -228,7 +246,11 @@ export function MessageActions({
                 value={text}
                 onChange={(e) => edit(e.target.value)}
               />
-              <p>WhatsApp may decline edits to older messages.</p>
+              <p role="status">
+                {expired
+                  ? expiryNotice + ' You can still copy your draft.'
+                  : 'You can edit a message for 15 minutes after sending it.'}
+              </p>
             </>
           ) : mode === 'delete' ? (
             <p>

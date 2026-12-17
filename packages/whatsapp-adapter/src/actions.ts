@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   changedMessage,
+  editDeadline,
   groupId,
   messageOptions,
   type Message,
@@ -99,7 +100,8 @@ export async function performAction(
     return false
   // Native forwarding reads the stored original. Do not forward a stale pre-edit copy.
   if (action === 'forward' && (!reserved || source.message.text !== current.text)) return false
-  if (action === 'edit' && input.text === current.text) return false
+  if (action === 'edit' && (input.text === current.text || Date.now() >= editDeadline(current)))
+    return false
   const response =
     action === 'forward'
       ? await call('forwardMessage', {

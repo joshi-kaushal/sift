@@ -13,10 +13,16 @@ const mine = {
   fromMe: true,
   to: chatId,
   body: 'Old text',
-  timestamp: 100,
+  timestamp: Math.floor(Date.now() / 1000),
   hasMedia: false,
 }
-const other = { ...mine, id: 'false_101@lid_SECOND', fromMe: false, from: chatId, timestamp: 101 }
+const other = {
+  ...mine,
+  id: 'false_101@lid_SECOND',
+  fromMe: false,
+  from: chatId,
+  timestamp: mine.timestamp + 1,
+}
 const edit = () => ({
   chatId,
   messageId: mine.id,
@@ -120,6 +126,21 @@ it('restricts actions to exact authorized sources, original authors, current tex
   controls.wrongId = true
   await send(remove()).expect(409)
   expect(writes).toEqual([])
+})
+
+it('closes the edit window 15 minutes after sending even if the chat is already open', async () => {
+  const { send, writes, list, open } = await fixture()
+  await list()
+  await open()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime((mine.timestamp + 15 * 60) * 1000)
+    await send(edit()).expect(409)
+    expect(writes).toEqual([])
+    await send(remove()).expect(200)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('edits once without previews, projects changes over stale history and revokes only the selected message', async () => {

@@ -199,7 +199,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 - [x] Check the installed edit, revoke and forward builders with a fictional client. Require the correct chat, author, message ID and expected content. Recheck the destination and group posting rights. Share the operation replay guard.
 - [x] Confirm edits, deletion for everyone and forwarding separately. Keep composer drafts intact. Handle supported edit and revoke events and block stale actions.
-- [x] Pass 84 offline checks and 32 Chrome tests including message controls at 390 and 1366 pixels. Type, lint, formatting, app build and container build passed.
+- [x] The owner confirmed the editing issue only affected texts older than 15 minutes. Explain the cutoff, keep an expired draft available to copy and check the original timestamp again on the server.
+- [x] Pass 85 offline checks and 34 Chrome tests including expiry during editing and reopening the message menu at 390 and 1366 pixels. Type, lint, formatting, app build and container build passed.
 - [x] Rebuild the linked preview and confirm the served assets matched the tested build. Both services reported healthy, the spare account remained connected, the packaged adapter passed a simulated edit and signed-out access returned 401. No real message was edited, deleted or forwarded.
 - [ ] Use a disposable text with a consenting recipient on the spare account. Edit in each direction and compare both devices. Forward a text and an eligible attachment, verify one copy, then test deletion for everyone on the disposable text. Compare after refresh.
 

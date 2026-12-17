@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import type { MessageAction, ReplyRequest } from '@sift/shared'
 
-async function linked(page: Page, media = false) {
+async function linked(page: Page, media = false, sentAt = Date.now()) {
   await page.route('http://127.0.0.1:3199/', async (route) => {
     const response = await route.fetch()
     await route.fulfill({
@@ -16,7 +16,7 @@ async function linked(page: Page, media = false) {
     from: 'them',
     type: 'text',
     text: 'A walk tomorrow?',
-    at: 1000,
+    at: sentAt - 1000,
     canReact: true,
     canQuote: true,
   }
@@ -27,7 +27,7 @@ async function linked(page: Page, media = false) {
     from: 'me',
     text: media ? 'Voice note' : 'Maybe!',
     type: media ? 'attachment' : 'text',
-    at: 2000,
+    at: sentAt,
   }
   const chats = [
     { id: chatId, name: 'Alex', last: second },
@@ -45,7 +45,7 @@ async function linked(page: Page, media = false) {
           ...second,
           id: 'true_101@lid_NEW',
           text: input.text,
-          at: 3000,
+          at: sentAt + 1000,
           operationId: input.operationId,
         },
       })
@@ -70,6 +70,33 @@ async function linked(page: Page, media = false) {
 }
 
 for (const width of [390, 1366]) {
+  test('edit window expires without discarding the draft at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    const now = Date.now()
+    await page.clock.install({ time: now })
+    await linked(page, false, now - 14 * 60_000)
+    const mine = page.locator('.row.me')
+    await mine.hover()
+    await mine.getByRole('button', { name: 'More message actions' }).click()
+    const dialog = page.getByRole('dialog')
+    const button = (name: string) => dialog.getByRole('button', { name, exact: true })
+    await button('Edit message').click()
+    const draft = dialog.getByLabel('Edited text')
+    await draft.fill('Keep this correction')
+    await expect(button('Save edit')).toBeEnabled()
+    await page.clock.fastForward(60_000)
+    await expect(button('Save edit')).toBeDisabled()
+    await expect(draft).toHaveValue('Keep this correction')
+    await expect(dialog).toContainText('15-minute edit window has closed')
+    await button('Close').click()
+    await mine.hover()
+    await mine.getByRole('button', { name: 'More message actions' }).click()
+    await expect(button('Edit message')).toHaveCount(0)
+    await expect(dialog).toContainText('15-minute edit window has closed')
+    await expect(button('Delete for everyone')).toBeEnabled()
+    await expect(button('Forward message')).toBeEnabled()
+  })
+
   test(
     'message actions keep drafts and require explicit confirmation at ' + width,
     async ({ page }) => {

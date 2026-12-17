@@ -90,7 +90,7 @@ If Sift shows **Delivery unknown**, check the phone before resending. Sift will 
 
 Hover over the message row or tap it on a touchscreen, then select **…** next to Reply. The menu lists available actions for that message.
 
-- **Edit message** updates your own plain text. The separate editor leaves the composer draft alone. Messages with mentions and attachment captions cannot be edited here.
+- **Edit message** updates your own plain text within [15 minutes of sending](https://about.fb.com/news/2023/05/edit-whatsapp-messages/). If time runs out, you can copy your edit before closing the editor. Your composer draft stays separate. Messages with mentions and attachment captions cannot be edited here.
 - **Delete for everyone** asks WhatsApp to revoke your own message after confirmation. Check the conversation and preview first. Recipients may have already read or saved it.
 - **Forward message** sends an eligible text or verified attachment to one other existing conversation. Choose Personal or Groups, search the loaded chats, check the destination and select **Forward**. Sift uses WhatsApp forwarding without downloading the attachment to your browser. View-once media is excluded.
 
