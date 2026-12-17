@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { extensionFor, fileInfo, fileLimit, normalizedMime, personalId } from '@sift/shared'
+import { extensionFor, fileInfo, fileLimit, normalizedMime } from '@sift/shared'
+import { mediaToken } from './activity.js'
 import type { gateway } from './device.js'
 import { privateBytes, type PhotoLoader } from './photo.js'
 import { validBytes } from './upload.js'
@@ -41,18 +42,12 @@ const envelope = z.object({
     }),
   }),
 })
-function identify(raw: unknown) {
+function identify(raw: unknown, chatId: string) {
   const parsed = envelope.safeParse(raw)
   if (!parsed.success) return
   const { id, fromMe, media, _data } = parsed.data
-  const [direction, peer, token, ...extra] = id.split('_')
-  if (
-    direction !== String(fromMe) ||
-    !personalId.safeParse(peer).success ||
-    token !== _data.Info.ID ||
-    extra.length
-  )
-    return
+  const token = mediaToken(id, chatId, fromMe)
+  if (token !== _data.Info.ID) return
   const { audioMessage, videoMessage, documentMessage } = _data.Message
   // GOWS also uses this wrapper for sent files with an empty caption.
   const part =
@@ -81,8 +76,8 @@ function identify(raw: unknown) {
 }
 
 export function download(call: ReturnType<typeof gateway>, chatId: string, raw: unknown) {
-  const info = identify(raw)
-  if (!info || !personalId.safeParse(chatId).success) return
+  const info = identify(raw, chatId)
+  if (!info) return
   const { id, token, name, mime, size, hash, ext } = info
   const load: PhotoLoader = async (allowed) => {
     const path =
@@ -91,7 +86,7 @@ export function download(call: ReturnType<typeof gateway>, chatId: string, raw: 
       '/messages/' +
       encodeURIComponent(id) +
       '?downloadMedia=true'
-    const current = identify(await (await call(path)).json())
+    const current = identify(await (await call(path)).json(), chatId)
     if (
       !allowed() ||
       current?.id !== id ||

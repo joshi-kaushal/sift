@@ -13,7 +13,8 @@ import {
 } from '@sift/shared'
 import { gateway } from './device.js'
 import { photoLoader, type PhotoLoader } from './photo.js'
-import { deliveryOf, groupKey, incomingId } from './activity.js'
+import { deliveryOf, incomingId } from './activity.js'
+import { address, groupKey } from './groups.js'
 
 const summary = z.object({
   id: z.string(),
@@ -51,7 +52,12 @@ const entry = z.object({
             .nullish(),
           extendedTextMessage: z
             .object({
-              contextInfo: z.object({ remoteJID: z.string().nullish() }).nullish(),
+              contextInfo: z
+                .object({
+                  remoteJID: z.string().nullish(),
+                  mentionedJID: z.array(personalId).max(4096).optional().catch(undefined),
+                })
+                .nullish(),
             })
             .nullish(),
         })
@@ -80,7 +86,8 @@ function normalize(item: Entry, chatId: string): Message | null {
     (peer && (group ? peer !== chatId : !personalId.safeParse(peer).success))
   )
     return null
-  const participant = item.participant
+  const participant =
+    item.participant || (group ? groupKey(item.id, chatId)?.participant : undefined)
   const sender =
     group && !item.fromMe
       ? displayName(item) ||
@@ -89,7 +96,8 @@ function normalize(item: Entry, chatId: string): Message | null {
           : 'Group member')
       : undefined
   const reply = item.replyTo
-  const remote = item._data?.Message?.extendedTextMessage?.contextInfo?.remoteJID
+  const context = item._data?.Message?.extendedTextMessage?.contextInfo
+  const remote = context?.remoteJID
   const quoted =
     reply &&
     (!remote || (group ? remote === chatId : personalId.safeParse(remote).success)) &&
@@ -104,6 +112,11 @@ function normalize(item: Entry, chatId: string): Message | null {
     id: item.id,
     chatId,
     sender,
+    memberId:
+      group && participant && personalId.safeParse(participant).success
+        ? address(participant)
+        : undefined,
+    mentions: group ? context?.mentionedJID?.map(address) : undefined,
     // A group acknowledgement cannot establish what every participant has seen.
     delivery:
       group && delivery && delivery !== 'failed' && delivery !== 'pending'

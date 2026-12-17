@@ -1,11 +1,12 @@
 import { personalAlias } from './contacts.js'
+import { address, groupInfo, groupKey } from './groups.js'
 import type { Upload } from './upload.js'
 import { personalKey, reactionCache } from './reactions.js'
 import WebSocket from 'ws'
 import { z } from 'zod'
 import { attachmentLabel, personalId, groupId, type Message, type ReplyRequest } from '@sift/shared'
 import { gateway } from './device.js'
-import { activity, deliveryOf, groupKey, reactionTarget } from './activity.js'
+import { activity, deliveryOf, reactionTarget } from './activity.js'
 import type { ReactionRequest, Viewed } from '@sift/shared'
 
 const eventSchema = z.object({
@@ -34,30 +35,41 @@ const eventSchema = z.object({
       .optional(),
   }),
 })
+const groupEvent = z.object({
+  session: z.literal('default'),
+  event: z.enum(['group.v2.join', 'group.v2.leave', 'group.v2.update', 'group.v2.participants']),
+  payload: z.object({ group: z.object({ id: groupId }) }),
+})
 type Observer = ReturnType<typeof activity>['observe']
-export function personalChange(
+function changeSignal(
   raw: string,
   groups = false,
   observe?: (...args: Parameters<Observer>) => void,
 ) {
   try {
-    const result = eventSchema.safeParse(JSON.parse(raw))
-    if (!result.success) return false
+    const value: unknown = JSON.parse(raw)
+    const result = eventSchema.safeParse(value)
+    if (!result.success) return groups && groupEvent.safeParse(value).success ? 'group' : false
     const { payload, event } = result.data
     if (payload.isGroupStatus) return false
     observe?.(event, payload)
     const peer = payload.fromMe ? payload.to : payload.from
     if (peer)
       return personalId.safeParse(peer).success || (groups && groupId.safeParse(peer).success)
+        ? 'refresh'
+        : false
     // Revocations and some outbound echoes omit the peer. Signal a refresh only.
-    return event !== 'message.any' || !!payload.id
+    return event !== 'message.any' || !!payload.id ? 'refresh' : false
   } catch {
     return false
   }
 }
+export function personalChange(...args: Parameters<typeof changeSignal>) {
+  return !!changeSignal(...args)
+}
 function subscribe(
   key: string,
-  notify: (signal: 'ready' | 'refresh') => void,
+  notify: (signal: 'ready' | 'refresh' | 'group') => void,
   closed: () => void,
   observe: (...args: Parameters<Observer>) => void,
   groups = false,
@@ -65,7 +77,11 @@ function subscribe(
   // WAHA authenticates /ws after the upgrade and ignores the REST key header.
   // Keep this URL inside the private adapter. Never log the URL, socket or errors.
   const socket = new WebSocket(
-    'ws://sift-gateway:3000/ws?session=default&events=message.any&events=message.edited&events=message.revoked&events=message.ack&events=message.reaction&x-api-key=' +
+    'ws://sift-gateway:3000/ws?session=default&events=message.any&events=message.edited&events=message.revoked&events=message.ack&events=message.reaction' +
+      (groups
+        ? '&events=group.v2.join&events=group.v2.leave&events=group.v2.update&events=group.v2.participants'
+        : '') +
+      '&x-api-key=' +
       encodeURIComponent(key),
     {
       followRedirects: false,
@@ -87,7 +103,9 @@ function subscribe(
   socket.once('pong', () => notify('ready'))
   socket.on('open', () => socket.ping())
   socket.on('message', (data, binary) => {
-    if (!stopped && !binary && personalChange(data.toString(), groups, observe)) notify('refresh')
+    if (stopped || binary) return
+    const signal = changeSignal(data.toString(), groups, observe)
+    if (signal) notify(signal)
   })
   socket.on('error', () => socket.terminate())
   socket.on('close', () => {
@@ -115,7 +133,8 @@ export type Live = ReturnType<typeof createLive>
 export function createLive(key: string, transport: typeof fetch = fetch, cachePath?: string) {
   const call = gateway(key, transport)
   const reactions = reactionCache(key, cachePath)
-  const state = activity(reactions)
+  let account: string[] = []
+  const state = activity(reactions, () => account)
   const operations = new Map<string, Operation>()
   const reacting = new Set<string>()
   // Several receipts for one person can arrive together. Share only the pending lookup.
@@ -133,7 +152,11 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
     for (const [id, item] of operations) if (item.expires <= Date.now()) operations.delete(id)
   }
   return {
-    bindAccount: reactions.bind,
+    bindAccount(id: string | null, lid?: string) {
+      account = id ? [address(id), ...(lid ? [address(lid)] : [])] : []
+      reactions.bind(id)
+    },
+    group: (chatId: string) => groupInfo(call, chatId, account),
     subscribe: (notify: Parameters<typeof subscribe>[1], closed: () => void, groups = false) =>
       subscribe(
         key,
@@ -153,6 +176,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         groups,
       ),
     reset: () => {
+      account = []
       lookups.clear()
       operations.clear()
       reacting.clear()
@@ -163,6 +187,8 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
     async react(input: ReactionRequest, authorized: () => boolean) {
       prune()
       const { operationId, chatId, messageId, reaction } = input
+      const group = groupId.safeParse(chatId).success
+      if (group && !groupKey(messageId, chatId)) return false
       if (
         !authorized() ||
         operations.has(operationId) ||
@@ -176,6 +202,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
       try {
         const response = await call('reaction', { session: 'default', messageId, reaction })
         const result = z.object({ id: z.string().min(1).max(256) }).parse(await response.json())
+        if (group && !groupKey(result.id, chatId)?.mine) return false
         if (operations.get(operationId) !== op || !authorized()) return false
         reactions.update(
           messageId,
@@ -222,8 +249,13 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         const group = groupId.safeParse(m.chatId).success
         const key = group ? groupKey(m.id, m.chatId) : undefined
         if (group) {
-          if (key && key.mine === (m.from === 'me') && m.delivery !== 'failed') m.canQuote = true
-          else delete m.canQuote
+          if (key && key.mine === (m.from === 'me') && m.delivery !== 'failed') {
+            m.canQuote = true
+            m.canReact = true
+          } else {
+            delete m.canQuote
+            delete m.canReact
+          }
         } else if (reactionTarget(m)) {
           m.canReact = true
           m.canQuote = true
@@ -274,7 +306,14 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
             ackName: z.unknown().optional(),
           })
           .parse(await response.json())
-        if (!personalKey(result.id)?.mine || operations.get(operationId) !== op) return null
+        const group = groupId.safeParse(chatId).success
+        const target = group ? groupKey(result.id, chatId) : personalKey(result.id)
+        if (
+          !target?.mine ||
+          (group && target.token !== op.token) ||
+          operations.get(operationId) !== op
+        )
+          return null
         op.actual = result.id
         const message: Message = {
           id: result.id,
@@ -285,7 +324,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
           text: input.voice ? 'Voice note' : attachmentLabel(input.name, input.caption),
           voice: input.voice,
           at: result.timestamp ? result.timestamp * 1000 : Date.now(),
-          delivery: deliveryOf(result) ?? 'sent',
+          delivery: group ? 'sent' : (deliveryOf(result) ?? 'sent'),
           canReact: true,
           canQuote: true,
         }
@@ -297,6 +336,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         session: 'default',
         chatId,
         text,
+        mentions: input.mentions,
         id: op.token,
         reply_to: input.replyTo,
         linkPreview: false,
@@ -322,13 +362,13 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         from: 'me',
         type: 'text',
         text,
+        mentions: input.mentions,
         at: result.timestamp ? result.timestamp * 1000 : Date.now(),
         operationId,
         delivery: group && delivery !== 'pending' ? 'sent' : delivery,
       }
       state.decorate(message)
-      if (group) message.canQuote = true
-      else if (reactionTarget(message)) {
+      if (group || reactionTarget(message)) {
         message.canReact = true
         message.canQuote = true
       }

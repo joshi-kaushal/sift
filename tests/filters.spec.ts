@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 for (const width of [390, 1366]) {
   test(
-    'Personal starts clean, group quotes send once and profile images fall back at ' + width,
+    'Personal starts clean, group updates preserve mentions and quoted sends at ' + width,
     async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
       await page.route('http://127.0.0.1:3199/', async (route) => {
@@ -22,6 +22,9 @@ for (const width of [390, 1366]) {
       const last = {
         id: 'false_123@g.us_FIRST_555@lid',
         canQuote: true,
+        canReact: true,
+        memberId: '555@lid',
+        groupReactions: [{ actor: '555@lid', emoji: '👍' }],
         chatId: '123@g.us',
         type: 'text',
         text: 'Reading list',
@@ -39,11 +42,31 @@ for (const width of [390, 1366]) {
         newInSift: 1 as number | undefined,
       }
       const counts = { personal: 2, group: 1 }
+      const info = {
+        id: club.id,
+        name: club.name,
+        description: 'Monthly reading',
+        members: [
+          { id: '100@c.us', role: 'Owner', me: true },
+          { id: '555@lid', role: 'Member', name: 'Taylor', me: false },
+        ],
+        adminsOnly: false,
+        canPost: true,
+      }
       const messages: Record<string, unknown>[] = [last]
       const sends: unknown[] = []
       const scopes: string[] = []
+      let announce!: () => void
+      const changed = new Promise<void>((resolve) => {
+        announce = resolve
+      })
       await page.route('**/api/**', async (route) => {
         const url = new URL(route.request().url())
+        if (url.pathname.endsWith('/changes')) {
+          expect(url.searchParams.get('groups')).toBe('true')
+          await changed
+          return route.fulfill({ contentType: 'text/plain', body: 'group\n' })
+        }
         const scope = url.searchParams.get('scope')
         if (url.pathname.endsWith('/personal')) scopes.push(scope ?? '')
         if (url.pathname.endsWith('/picture')) return route.fulfill({ status: 404 })
@@ -54,6 +77,7 @@ for (const width of [390, 1366]) {
             chatId: club.id,
             type: 'text',
             text: input.text,
+            mentions: input.mentions,
             from: 'me',
             id: 'true_123@g.us_NEXT_100@c.us',
             at: last.at + 1000,
@@ -79,6 +103,7 @@ for (const width of [390, 1366]) {
         const data: Record<string, unknown> = {
           '/api/link/owner': { setup: false, signedIn: true },
           '/api/link/session': { state: 'connected' },
+          '/api/link/group': info,
           '/api/link/personal': {
             counts,
             chats: scope === 'Groups' ? [club] : scope === 'All' ? [club, person] : [person],
@@ -111,22 +136,42 @@ for (const width of [390, 1366]) {
       await expect(page.getByText('Enable replies')).toHaveCount(0)
       await expect(page.getByText(/Only one message synced/)).toBeVisible()
       await expect(page.locator('.composer-area')).toContainText('Group message to Book club')
-      for (const label of ['Attach file', 'Record voice note', 'React to message', 'Read receipts'])
-        await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Read receipts' })).toHaveCount(0)
+      for (const label of ['Attach file', 'Record voice note', 'React to message'])
+        await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(1)
+      await expect(page.getByLabel('Taylor reacted 👍')).toBeVisible()
+      const details = page.getByRole('button', { name: 'Group info', exact: true })
+      await details.click()
+      await expect(page.getByText('Monthly reading')).toBeVisible()
+      await expect(page.locator('.member-list')).toContainText('Owner')
+      await page.getByLabel('Search participants').fill('tay')
+      await expect(page.locator('.member-list li')).toHaveCount(1)
+      await page.keyboard.press('Escape')
       await expect.poll(() => counts.group).toBe(0)
       const composer = page.getByPlaceholder('Message the group…')
       const send = page.getByRole('button', { name: 'Send message', exact: true })
-      await expect(send).toBeDisabled()
+      await expect(send).toHaveCount(0)
       await page.locator('.row').first().hover()
       await page.getByRole('button', { name: 'Reply to message' }).click()
       await expect(page.locator('.quote-draft')).toContainText('Taylor')
-      await composer.fill('Chapter two 📚')
+      await page.getByRole('button', { name: 'Mention someone' }).click()
+      await composer.press('Enter')
+      await expect(page.locator('.mention-summary')).toContainText('@Taylor')
+      await composer.fill('Chapter two 📚 @tay')
+      await expect(page.locator('.mention-summary')).toHaveCount(0)
+      await page.locator('.member-picker button').first().click()
+      info.name = 'Weekend readers'
+      announce()
+      await expect(page.locator('.composer-area')).toContainText('Group message to Weekend readers')
+      await expect(page.locator('.quote-draft')).toContainText('Taylor')
+      await expect(composer).toHaveValue('Chapter two 📚 @555 ')
       expect(sends).toEqual([])
       await send.click()
       const own = page.locator('.row.me')
       await expect(own).toHaveCount(1)
       await expect(own.locator('blockquote')).toContainText('Taylor')
       await expect(own).toContainText('Chapter two 📚')
+      await expect(own).toContainText('@Taylor')
       await expect(composer).toHaveValue('')
       await own.hover()
       await own.getByRole('button', { name: 'Reply to message' }).click()
@@ -135,11 +180,20 @@ for (const width of [390, 1366]) {
       expect(sends).toEqual([
         {
           chatId: club.id,
-          text: 'Chapter two 📚',
+          text: 'Chapter two 📚 @555',
+          mentions: ['555@lid'],
           replyTo: last.id,
           operationId: expect.any(String),
         },
       ])
+      info.canPost = false
+      info.adminsOnly = true
+      await details.click()
+      await page.getByLabel('Refresh group info').click()
+      await expect(page.locator('.group-info')).toContainText('Only admins can post')
+      await page.keyboard.press('Escape')
+      await expect(composer).toHaveCount(0)
+      await expect(page.getByText('Only admins can post in this group')).toBeVisible()
       if (width < 760) await page.getByLabel('Back to chats').click()
       await expect(groups.locator('.tab-count')).toHaveCount(0)
       await expect(personal.locator('.tab-count')).toHaveText('2')

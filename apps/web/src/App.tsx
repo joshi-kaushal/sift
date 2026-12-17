@@ -62,6 +62,7 @@ export function ChatFilters({
   )
 }
 export type Pending = Send & {
+  mentions?: string[]
   state: 'sending' | 'unknown' | 'failed'
   quote?: QuoteDraft
   attachment?: boolean

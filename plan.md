@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 17 December 2026** — The linked preview supports [group text and quoted replies](README.md#send-a-group-message). The owner will test group behavior together later using the [group checklist](#group-phone-checks). During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 17 December 2026** — The linked preview supports [group messaging, mentions, media and group info](README.md#send-a-group-message). The owner will test group behavior together later using the [group checklist](#group-phone-checks). During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -179,6 +179,13 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Allow text and emoji only in groups listed and opened by the same login. Show the destination above the composer. Reconcile a lost response within the group without another send.
 - [x] Pass 66 offline tests and 27 Chrome tests including phone and desktop widths. Build, type, lint and formatting checks passed. The local linked preview and gateway are healthy. The packaged adapter passed a simulated send. Signed-out access was denied.
 
+### 3B · Group details, mentions, media and reactions
+
+- [x] Show group details, searchable participants and available roles. Refresh on supported group changes and periodically. Recheck posting rights and selected mentions before sending.
+- [x] Support quoted text with mentions, media, documents, voice notes and per-member reactions in existing groups. Keep group read updates local. Preserve the personal read preference.
+- [x] Pass 72 offline tests and 27 Chrome tests, including the group flow at 390 and 1366 pixels. Type, lint, formatting, app build and container build passed.
+- [x] Recreate only the local preview. Both services reported healthy and the spare account remained connected. Signed-out group access returned 401. The packaged adapter passed a simulated mention send.
+
 ### Group phone checks
 
 The owner will run these together later with the spare account and a consenting test group. No real group was contacted during implementation.
@@ -188,3 +195,7 @@ The owner will run these together later with the spare account and a consenting 
 - [ ] Send one multiline text with emoji. Confirm the correct destination and one copy after refresh. Reply to another member, then quote your own message. Compare authors and excerpts on the phone.
 - [ ] Switch chats with a draft and quote. Confirm they stay with the original group. Go offline before sending and verify the send control is disabled. Check WhatsApp before repeating any uncertain send.
 - [ ] Check how a restricted group handles posting permissions. Do not infer that all members read a message from a single tick.
+- [ ] Tap the header. Compare the picture, description, participants and admin labels. Search by name and available number. Have an admin change the description or posting rule and verify the update without reloading.
+- [ ] Type @ and choose a participant. Check the recipient sees a real mention. Reply with a mention, remove one while editing and confirm that an incoming mention displays the right name.
+- [ ] React to a sent and a received message. Have two members react to one bubble. Change or remove one reaction. Refresh and verify the others remain. Keep Sift open during these steps because disconnected reactions can be missed.
+- [ ] Exchange a captioned photo, short MP4, PDF and audio file. Open eligible originals and check playback. Reopening sent audio is a known issue. Record, review and exchange a voice note, including a quoted reply.

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { normalizedMime, personalId, type PhotoPreview } from '@sift/shared'
+import { normalizedMime, type PhotoPreview } from '@sift/shared'
+import { mediaToken } from './activity.js'
 import type { gateway } from './device.js'
 
 type Call = ReturnType<typeof gateway>
@@ -33,20 +34,13 @@ const photo = z.object({
   }),
 })
 
-function identify(raw: unknown) {
+function identify(raw: unknown, chatId: string) {
   const parsed = photo.safeParse(raw)
   if (!parsed.success) return
   const { id, fromMe, media, _data } = parsed.data
-  const [direction, peer, token, ...extra] = id.split('_')
+  const token = mediaToken(id, chatId, fromMe)
   const image = _data.Message.imageMessage
-  if (
-    direction !== String(fromMe) ||
-    !personalId.safeParse(peer).success ||
-    token !== _data.Info.ID ||
-    extra.length ||
-    media.mimetype !== image.mimetype
-  )
-    return
+  if (token !== _data.Info.ID || media.mimetype !== image.mimetype) return
   return { id, token, image, url: media.url }
 }
 
@@ -58,8 +52,7 @@ export function photoLoader(
   raw: unknown,
   preview?: (value: PhotoPreview) => void,
 ) {
-  if (!personalId.safeParse(chatId).success) return
-  const info = identify(raw)
+  const info = identify(raw, chatId)
   if (!info) return
   const { JPEGThumbnail, ...image } = info.image
   if (preview && JPEGThumbnail) {
@@ -110,7 +103,7 @@ function load(
   const path = 'default/chats/' + encodeURIComponent(chatId) + '/messages/' + encodeURIComponent(id)
   const { mimetype: type, fileLength, fileSHA256 } = image
   return async (allowed: () => boolean) => {
-    const current = identify(await (await call(path + '?downloadMedia=true')).json())
+    const current = identify(await (await call(path + '?downloadMedia=true')).json(), chatId)
     if (
       !allowed() ||
       current?.id !== id ||

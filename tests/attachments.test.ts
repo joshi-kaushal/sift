@@ -85,6 +85,44 @@ function fixture() {
   }
 }
 
+it('confines group downloads and upload acknowledgements to their original group', async () => {
+  const chatId = '123@g.us'
+  const item = { ...row, from: chatId, id: 'false_123@g.us_ABC_555@lid' }
+  let fetched = item.id
+  const inbox = createInbox('fixture', async (url) => {
+    if (String(url).endsWith('ABC.pdf'))
+      return new Response(new Uint8Array(pdf), { headers: { 'Content-Type': mime } })
+    if (String(url).includes('downloadMedia=true'))
+      return Response.json({
+        ...item,
+        id: fetched,
+        media: { mimetype: mime, url: 'http://localhost:3000/api/files/default/ABC.pdf' },
+      })
+    return Response.json([item])
+  })
+  let load: import('@sift/whatsapp-adapter').PhotoLoader | undefined
+  const page = await inbox.history({ chatId }, true, (_, loader) => {
+    load = loader
+  })
+  expect(page.messages[0]).toMatchObject({ type: 'attachment', file: { name } })
+  expect((await load!(() => true))?.bytes).toEqual(pdf)
+  fetched = 'false_999@g.us_ABC_555@lid'
+  expect(await load!(() => true)).toBeUndefined()
+  for (const destination of [chatId, '999@g.us']) {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ id: 'UPLOAD123' }))
+      .mockResolvedValueOnce(Response.json({ id: 'true_' + destination + '_UPLOAD123_555@lid' }))
+    const live = createLive('fixture', send)
+    const input = await prepareUpload({ ...meta(name), chatId }, new Blob([pdf], { type: mime }))
+    const result = await live.send(input!, () => true)
+    expect(JSON.parse(String(send.mock.calls[1][1]?.body)).chatId).toBe(chatId)
+    if (destination === chatId)
+      expect(result).toMatchObject({ chatId, canReact: true, canQuote: true })
+    else expect(result).toBeNull()
+  }
+})
+
 it('sends one bounded inline file from an opened personal chat with a validated operation ID', async () => {
   const { app, login, history, sends } = fixture()
   const input = meta(name)
@@ -99,7 +137,7 @@ it('sends one bounded inline file from an opened personal chat with a validated 
   await send(auth).expect(403)
   await history(auth)
   await send(await login()).expect(403)
-  await send(auth, { ...input, chatId: '123@g.us' }).expect(422)
+  await send(auth, { ...input, chatId: '123@g.us' }).expect(403)
   await send(auth, { ...input, replyTo: 'unknown' }).expect(403)
   await send(auth, { ...input, name: '../bad.pdf' }).expect(422)
   await send(auth, { ...input, url: 'https://example.org' }).expect(422)

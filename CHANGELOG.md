@@ -11,6 +11,9 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Open group info, search participants, check posting rights and mention individual members in text. Group changes refresh automatically.
+- Send and open eligible group media, documents and voice notes. React to a message and see observed reactions grouped by emoji. Keep WhatsApp read receipts off for groups.
+
 - Send group text and emoji, quote your own messages or another member, and check the group name above the composer. Keep drafts and delivery recovery scoped to the selected group.
 
 - Record a personal voice note, stop to listen, then discard or send it. Open eligible synced voice notes on demand. The microphone stops when the tab is hidden.

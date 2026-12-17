@@ -240,6 +240,7 @@ export function Personal({
           history={loadHistory}
           viewed={viewed}
           revision={revision}
+          groupRevision={updates.groupRevision + refreshCount}
           {...replies.forChat(selected.id)}
           reconcile={replies.reconcile}
           sent={(message) => {

@@ -9,6 +9,7 @@ import {
   personalQuery,
   replySchema,
   groupId,
+  groupQuery,
   inboxScope,
   pictureQuery,
   photoQuery,
@@ -307,7 +308,7 @@ export function createLinkApp(
         const page = await inbox.history(
           parsed.data,
           group,
-          !group && listed.get(res.locals.id)?.has(chatId)
+          listed.get(res.locals.id)?.has(chatId)
             ? (id, load) => {
                 if (!grants || !listed.get(res.locals.id)?.has(chatId)) return
                 const key = chatId + '/' + id
@@ -356,6 +357,29 @@ export function createLinkApp(
       res.type(result.type).send(result.bytes)
     })
     if (live) {
+      routes.post('/group', async (req, res) => {
+        const parsed = groupQuery.safeParse(req.body)
+        if (!parsed.success) {
+          res.sendStatus(400)
+          return
+        }
+        const { chatId } = parsed.data
+        if (!listed.get(res.locals.id)?.has(chatId) || !opened.get(res.locals.id)?.has(chatId)) {
+          res.sendStatus(403)
+          return
+        }
+        await respond(res, () => live.group(chatId))
+      })
+      // Refresh posting rights at dispatch. The picker is never authority to tag a member.
+      const eligible = async (chatId: string, mentions?: string[]) => {
+        if (!groupId.safeParse(chatId).success) return !mentions
+        const info = await live.group(chatId).catch(() => undefined)
+        return (
+          !!info?.canPost &&
+          (!mentions ||
+            mentions.every((id) => info.members.some((member) => member.id === id && !member.me)))
+        )
+      }
       routes.post('/reaction', async (req, res) => {
         const parsed = reactionQuery.safeParse(req.body)
         if (!parsed.success) {
@@ -376,6 +400,13 @@ export function createLinkApp(
         if ((await device.status()) !== 'connected' || !allowed()) {
           res.sendStatus(409)
           return
+        }
+        if (groupId.safeParse(chatId).success) {
+          const info = await live.group(chatId).catch(() => undefined)
+          if (!info?.members.some((member) => member.me) || !allowed()) {
+            res.sendStatus(409)
+            return
+          }
         }
         if (!(await live.react(parsed.data, allowed))) {
           res.sendStatus(409)
@@ -472,6 +503,10 @@ export function createLinkApp(
             res.sendStatus(409)
             return
           }
+          if (!(await eligible(input.chatId)) || !allowed()) {
+            res.sendStatus(409)
+            return
+          }
           const result = await live.send(input, allowed)
           if (!allowed() || !result) {
             res.sendStatus(502)
@@ -505,6 +540,14 @@ export function createLinkApp(
           return
         }
         if ((await device.status()) !== 'connected') {
+          res.sendStatus(409)
+          return
+        }
+        if (
+          !allowed() ||
+          !(await eligible(parsed.data.chatId, parsed.data.mentions)) ||
+          !allowed()
+        ) {
           res.sendStatus(409)
           return
         }

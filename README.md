@@ -2,7 +2,7 @@
 
 **Attention is all you have.**
 
-Sift is a planned self-hosted WhatsApp client for one person. Open it, catch up with someone, reply and leave. Even if a group received 300 messages overnight, a fresh launch opens Personal without a group badge.
+Sift is a planned self-hosted WhatsApp client for one person. Open it, catch up with someone, reply and leave. Even if a group received 300 messages overnight, a fresh launch opens Personal. The Groups tab shows how many chats have new arrivals in Sift.
 
 The official app stays on your phone. Sift will use an unofficial linked device through WAHA. It has no affiliation with WhatsApp or Meta. Linking carries risks of account restrictions and unexpected protocol changes. The gateway and Sift server can read decrypted conversations.
 
@@ -82,11 +82,15 @@ Choose **Groups** or **All** and open an existing group. Check the group name ab
 
 Group messages go to the entire group from the spare account. A single tick indicates a send acknowledgement. Sift makes no claim that every member received or read the message. WhatsApp controls who can post. If a send is uncertain, check the phone before trying again.
 
-Group media, reactions and WhatsApp read receipts are unavailable in this version. Typed @names are plain text. See the [group test checklist](plan.md#group-phone-checks).
+Select the group title or **Group info** to see the picture, description, posting rules and searchable participants. Sift uses available names, numbers or a short member label. Changes to group details and membership refresh the open group. Use **Refresh group info** to check again. If Sift cannot confirm your posting rights, you can still browse the synced history.
+
+To mention someone, type **@** followed by their name or number, or tap the @ button. Select a participant by tapping or pressing Enter. Check the name above the composer. Deleting the numeric tag removes the mention. Select up to 20 other participants per text. A typed name alone sends plain text.
+
+You can also send files and voice notes, open eligible media, and react to individual messages. Matching emoji from different members show a count. Group views only clear local badges. The personal **Mark texts as read** option stays unchanged. See the [group test checklist](plan.md#group-phone-checks).
 
 ### Attach a file
 
-In a linked personal conversation, click the paperclip, paste a file into the composer or drop it into the thread. Review the recipient, filename and size. Add an optional caption of up to 1,024 characters and choose **Send**. Your typed text draft stays separate. Cancelling discards the selection. Files can contain private metadata.
+In a linked personal or group conversation, click the paperclip, paste a file into the composer or drop it into the thread. Review the recipient, filename and size. Add an optional caption of up to 1,024 characters and choose **Send**. Your typed text draft stays separate. Cancelling discards the selection. Files can contain private metadata.
 
 | Format | Limit per file | Delivery |
 | --- | --- | --- |
@@ -102,7 +106,7 @@ Tap an eligible synced filename to fetch the file on demand. Compatible audio an
 
 ### Voice notes
 
-In a linked personal chat, leave the message box empty. Tap the microphone to record. Allow microphone access when prompted. Tap **Stop** to listen, then **Send** or **Discard**. A selected quote applies to the voice note. Switching tabs or closing the dialog stops the microphone and discards the unsent clip.
+In a linked personal or group chat, leave the message box empty. Tap the microphone to record. Allow microphone access when prompted. Tap **Stop** to listen, then **Send** or **Discard**. A selected quote applies to the voice note. Switching tabs or closing the dialog stops the microphone and discards the unsent clip.
 
 Recording needs a compatible browser on localhost or HTTPS. Clips stay in the tab until you send them. The recorder stops at five minutes and rejects clips over 8 MiB. If delivery is unknown, check WhatsApp before recording another note.
 
@@ -110,8 +114,8 @@ Tap a synced **Voice note** button to fetch the clip, then press play. Playback 
 
 ### Photos and reactions
 
-- In personal chats, photos with a synced thumbnail appear directly in the conversation. The small preview can look soft. Tap it to open the original JPEG or PNG up to 8 MiB. If there’s no usable preview, select **View photo**. Sift skips view-once messages, photos quoting other media and files without verifiable metadata. If WhatsApp can no longer supply the file, check your phone.
-- Keep the inbox open to receive new reactions on personal messages. Your reaction is labeled **You**. Sift remembers observed reactions and removals across refreshes and app restarts for up to 30 days in a [bounded encrypted cache](docs/SECURITY.md#data-handling). Unlinking clears it. The gateway omits reactions from history, so earlier losses and changes missed while disconnected cannot be recovered. A missed removal can leave a stale reaction visible.
+- In personal and group chats, photos with a synced thumbnail appear directly in the conversation. The small preview can look soft. Tap it to open the original JPEG or PNG up to 8 MiB. If there’s no usable preview, select **View photo**. Sift skips view-once messages, photos quoting other media and files without verifiable metadata. If WhatsApp can no longer supply the file, check your phone.
+- Keep the inbox open to receive new reactions on personal and group messages. Your reaction is labeled **You**. Sift remembers observed reactions and removals across refreshes and app restarts for up to 30 days in a [bounded encrypted cache](docs/SECURITY.md#data-handling). Unlinking clears it. The gateway omits reactions from history, so earlier losses and changes missed while disconnected cannot be recovered. A missed removal can leave a stale reaction visible.
 - Hover over the message row or tap it on a touchscreen to reveal the **smile-plus**. Check the preview and pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer inserts an emoji into your draft. If Sift cannot confirm a reaction, check WhatsApp before trying again.
 
 ### New messages, ticks and read receipts

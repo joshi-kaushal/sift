@@ -125,3 +125,9 @@ Update D02 and D16 at the owner's request. Show a nonzero count of distinct chat
 ## D26 · Send text to an opened group
 
 On 2026-12-17 extend D15 and D25 to allow text, emoji and quoted replies in an existing group. Preserve Personal on launch. Name the destination above the composer and reuse the draft, quote and uncertain delivery safeguards. Keep group receipts, media, mentions, reactions and administrative actions outside this step. The owner deferred phone checks to a single [group test session](../plan.md#group-phone-checks).
+
+## D27 · Complete messaging in existing groups
+
+On 2026-12-17 extend D26 with group details, searchable participants, individual text mentions, membership and settings updates, media, voice notes and per-member reactions. Keep Personal on launch. Leave the personal read setting unchanged and clear group arrivals only in Sift. Advanced group administration stays outside the MVP.
+
+Require a current membership check for reactions and a posting check for text and uploads. This adds a gateway lookup and can temporarily disable posting when details are unavailable. It also catches a changed role or departed mention target before dispatch. Allow up to 20 explicitly selected other members per text. Keep the directory in memory. Share the encrypted 30-day reaction cache across personal and group messages, including the actor ID for each observed group reaction or removal. Reuse on-demand downloads without a separate media archive.

@@ -3,6 +3,34 @@ import { captionLimit } from './uploads.js'
 export * from './uploads.js'
 
 const id = z.string().min(1).max(256)
+export const personalId = z.string().regex(/^[0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net)$/)
+export const groupId = z.string().regex(/^\d{1,32}(?:-\d{1,32})?@g\.us$/)
+const destination = z.union([personalId, groupId])
+const memberSchema = z.object({
+  id: personalId,
+  lid: personalId.optional(),
+  name: z.string().min(1).max(128).optional(),
+  role: z.enum(['Owner', 'Admin', 'Member']),
+  me: z.boolean(),
+})
+export type GroupMember = z.infer<typeof memberSchema>
+export const groupQuery = z.strictObject({ chatId: groupId })
+export const groupInfoSchema = z.object({
+  id: groupId,
+  name: z.string().max(256),
+  description: z.string().max(4096),
+  members: memberSchema.array().max(4096),
+  adminsOnly: z.boolean(),
+  canPost: z.boolean(),
+})
+export type GroupInfo = z.infer<typeof groupInfoSchema>
+export const mentionLimit = 20
+export function mentionToken(id: string) {
+  return '@' + id.split('@')[0]
+}
+export function containsMention(text: string, id: string) {
+  return text.split(/[^@0-9\p{L}_]+/u).includes(mentionToken(id))
+}
 export const linkSchema = z.object({
   state: z.enum(['unlinked', 'starting', 'scan', 'connected', 'failed', 'attention', 'stopped']),
 })
@@ -43,6 +71,12 @@ const base = z.object({
   at: z.number().int().nonnegative(),
   from: z.enum(['me', 'them']),
   sender: z.string().optional(),
+  memberId: personalId.optional(),
+  mentions: personalId.array().max(4096).optional(),
+  groupReactions: z
+    .array(z.object({ actor: personalId, emoji: z.string().min(1).max(32) }))
+    .max(4096)
+    .optional(),
   delivery: deliverySchema.optional(),
   reaction: z.string().min(1).max(32).optional(),
   myReaction: z.string().min(1).max(32).optional(),
@@ -87,8 +121,6 @@ export const chatSchema = z.object({
 })
 export type Chat = z.infer<typeof chatSchema>
 export const chatsSchema = chatSchema.array()
-export const personalId = z.string().regex(/^[0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net)$/)
-export const groupId = z.string().regex(/^\d{1,32}(?:-\d{1,32})?@g\.us$/)
 export const contactSchema = z.strictObject({
   id: personalId,
   name: z.string().trim().min(1).max(256),
@@ -106,7 +138,7 @@ export const contactChoice = z.strictObject({ id: personalId })
 export const inboxScope = z.enum(['Personal', 'All', 'Groups'])
 export type InboxScope = z.infer<typeof inboxScope>
 export const pictureQuery = z.strictObject({ chatId: z.union([personalId, groupId]) })
-export const photoQuery = z.strictObject({ chatId: personalId, messageId: id })
+export const photoQuery = z.strictObject({ chatId: destination, messageId: id })
 export const reactions = [
   '👍',
   '❤️',
@@ -127,13 +159,23 @@ export const reactionQuery = photoQuery.extend({
 })
 export type ReactionRequest = z.infer<typeof reactionQuery>
 export const reactionResult = z.object({ ok: z.literal(true) })
-export const replySchema = sendSchema.extend({
-  chatId: z.union([personalId, groupId]),
+const linkedSend = sendSchema.extend({
+  chatId: destination,
   replyTo: id.optional(),
 })
+export const replySchema = linkedSend
+  .extend({
+    mentions: personalId.array().min(1).max(mentionLimit).optional(),
+  })
+  .refine(
+    ({ chatId, text, mentions }) =>
+      !mentions ||
+      (groupId.safeParse(chatId).success &&
+        new Set(mentions).size === mentions.length &&
+        mentions.every((member) => containsMention(text, member))),
+  )
 export type ReplyRequest = z.infer<typeof replySchema>
-export const attachmentRequest = replySchema.omit({ text: true }).extend({
-  chatId: personalId,
+export const attachmentRequest = linkedSend.omit({ text: true }).extend({
   caption: z.string().trim().max(captionLimit),
   name: z.string().min(1).max(180),
   voice: z.literal(true).optional(),

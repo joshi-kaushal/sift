@@ -1,4 +1,5 @@
 import { personalKey, reactionCache } from './reactions.js'
+import { address, groupKey } from './groups.js'
 import { groupId, personalId, type Delivery, type Message, type Chat } from '@sift/shared'
 
 const acknowledgements = [
@@ -23,20 +24,9 @@ export function incomingId(id: string) {
   return /^false_([0-9]{1,32}@(c\.us|lid|s\.whatsapp\.net))_[A-Za-z0-9-]+$/.exec(id)?.[1]
 }
 
-// The pinned GOWS serializer appends the individual sender for groups.
-export function groupKey(id: string, chatId: string) {
-  const [direction, chat, token, participant, ...extra] = id.split('_')
-  if (
-    (direction !== 'true' && direction !== 'false') ||
-    chat !== chatId ||
-    !groupId.safeParse(chat).success ||
-    !token ||
-    !/^[a-zA-Z0-9-]{1,128}$/.test(token) ||
-    !personalId.safeParse(participant).success ||
-    extra.length
-  )
-    return
-  return { mine: direction === 'true', token, participant }
+export function mediaToken(id: string, chatId: string, fromMe: boolean) {
+  const key = personalId.safeParse(chatId).success ? personalKey(id) : groupKey(id, chatId)
+  return key?.mine === fromMe ? key.token : undefined
 }
 
 interface Signal extends Receipt {
@@ -74,7 +64,7 @@ export function reactionTarget(message: Message) {
 }
 
 // Read and delivery activity remains in memory only.
-export function activity(reactions = reactionCache()) {
+export function activity(reactions = reactionCache(), linkedIds: () => string[] = () => []) {
   const records = new Map<string, RecordState>()
   function trim() {
     const cutoff = Date.now() - 8 * 3600000
@@ -106,6 +96,25 @@ export function activity(reactions = reactionCache()) {
     if (!id || payload.isGroupStatus) return
     if (event === 'message.reaction') {
       const { reaction, timestamp } = payload
+      const group = fromMe ? (payload.to ?? from) : from
+      if (group && groupId.safeParse(group).success) {
+        const actor = groupKey(id, group)
+        if (
+          !reaction ||
+          !timestamp ||
+          !actor ||
+          actor.mine !== fromMe ||
+          !groupKey(reaction.messageId, group)
+        )
+          return
+        reactions.update(reaction.messageId, fromMe, {
+          text: reaction.text,
+          timestamp,
+          eventId: id,
+          actor: fromMe ? undefined : address(actor.participant),
+        })
+        return
+      }
       const actor = personalKey(id)
       const target = reaction && personalKey(reaction.messageId)
       if (
@@ -166,6 +175,23 @@ export function activity(reactions = reactionCache()) {
   function decorate(message: Message) {
     trim()
     if (groupId.safeParse(message.chatId).success) {
+      const key = groupKey(message.id, message.chatId)
+      if (!key || key.mine !== (message.from === 'me')) return
+      // A reacting device can describe our outgoing message as incoming.
+      // Keep the group, token and verified author fixed across representations.
+      const targets = new Set([message.id])
+      const ids = linkedIds()
+      if (key.mine && ids.includes(address(key.participant))) {
+        for (const id of ids) {
+          const suffix = '_' + message.chatId + '_' + key.token + '_' + id
+          targets.add('true' + suffix)
+          targets.add('false' + suffix)
+        }
+      }
+      const { own, others } = reactions.group(targets)
+      message.myReaction = own
+      if (others.length) message.groupReactions = others
+      else delete message.groupReactions
       const item = records.get(message.id)
       if (item?.peer === message.chatId && item.fresh && message.from === 'them')
         message.newInSift = true

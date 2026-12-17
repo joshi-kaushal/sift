@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 // so a dropped event cannot leave the current thread permanently stale.
 export function useChanges(groups = false) {
   const [revision, revise] = useState(0)
+  const [groupRevision, updateGroup] = useState(0)
   const [streaming, stream] = useState(false)
   const [online, connect] = useState(navigator.onLine)
   useEffect(() => {
@@ -12,10 +13,13 @@ export function useChanges(groups = false) {
     let retry: number
     let timeout: number
     let controller: AbortController | undefined
+    let groupChanged = false
     function changed() {
       if (queued !== undefined || document.hidden || !navigator.onLine) return
       queued = window.setTimeout(() => {
         queued = undefined
+        if (groupChanged) updateGroup((n) => n + 1)
+        groupChanged = false
         revise((n) => n + 1)
       }, 300)
     }
@@ -44,10 +48,15 @@ export function useChanges(groups = false) {
           buffer = lines.pop() ?? ''
           for (const line of lines) {
             if (line === 'ready') {
+              groupChanged = true
               stream(true)
               changed()
             }
             if (line === 'refresh') changed()
+            if (line === 'group') {
+              groupChanged = true
+              changed()
+            }
           }
         }
       } catch {
@@ -75,7 +84,10 @@ export function useChanges(groups = false) {
     window.addEventListener('online', network)
     window.addEventListener('offline', network)
     if (navigator.onLine) void listen()
-    const fallback = setInterval(changed, 30000)
+    const fallback = setInterval(() => {
+      groupChanged = true
+      changed()
+    }, 30000)
     return () => {
       stopped = true
       controller?.abort()
@@ -87,5 +99,5 @@ export function useChanges(groups = false) {
       window.removeEventListener('offline', network)
     }
   }, [groups])
-  return { revision, streaming, online }
+  return { revision, groupRevision, streaming, online }
 }

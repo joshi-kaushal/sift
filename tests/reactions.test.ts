@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { activity } from '../packages/whatsapp-adapter/src/activity.js'
+import { reactionCache } from '../packages/whatsapp-adapter/src/reactions.js'
 import type { Message } from '@sift/shared'
 
 const chatId = '101@lid'
@@ -42,6 +43,64 @@ function observe(
   state.decorate(target)
   return target
 }
+it('keeps group reactions independent across members, removal and encrypted restart', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sift-groups-'))
+  try {
+    const path = join(dir, 'reactions')
+    const chatId = '123@g.us'
+    const target = { ...message(true), chatId, id: 'true_123@g.us_ABC_222@c.us' }
+    const cache = reactionCache('fixture', path)
+    cache.bind(phone)
+    const state = activity(cache, () => [phone, '444@lid'])
+    function react(actor: string, text: string, timestamp: number, messageId = target.id) {
+      const payload = {
+        id: 'false_' + chatId + '_EV' + timestamp + '_' + actor,
+        from: chatId,
+        fromMe: false,
+        timestamp,
+        reaction: { text, messageId },
+      }
+      personalChange(
+        JSON.stringify({ session: 'default', event: 'message.reaction', payload }),
+        true,
+        state.observe,
+      )
+    }
+    react('111@lid', '👍', 1)
+    react('222@lid', '👍', 2)
+    react('333@lid', '👍', 3, 'true_999@g.us_ABC_222@c.us')
+    state.decorate(target)
+    expect(target.groupReactions).toHaveLength(2)
+    react('111@lid', '', 4)
+    react('111@lid', '👍', 1)
+    react('222@lid', '🔥', 5, 'false_123@g.us_ABC_444@lid')
+    react('333@lid', '👍', 6, 'false_123@g.us_ABC_999@lid')
+    expect(readFileSync(path, 'utf8')).not.toContain(chatId)
+    const live = createLive(
+      'fixture',
+      async () => Response.json({ id: 'true_123@g.us_REACTION_222@c.us' }),
+      path,
+    )
+    live.bindAccount(phone)
+    const input = {
+      chatId,
+      messageId: target.id,
+      operationId: randomUUID(),
+      reaction: '👍' as const,
+    }
+    expect(await live.react(input, () => true)).toBe(true)
+    expect(await live.react(input, () => true)).toBe(false)
+    const restored = createLive('fixture', fetch, path)
+    restored.bindAccount(phone, '444@lid')
+    const fresh: Message = { ...message(true), chatId, id: target.id }
+    restored.correlate([fresh])
+    expect(fresh.groupReactions).toEqual([{ actor: '222@lid', emoji: '🔥' }])
+    expect(fresh.myReaction).toBe('👍')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 it('converts a reaction to my sent text from the other phone’s perspective', () => {
   expect(observe(message(true), false, chatId, 'false_999@lid_ABC').reaction).toBe('👍')
 })
@@ -212,7 +271,7 @@ it('binds a single reaction PUT to an exact personal history row in this login a
     .set(await login())
     .send(input)
     .expect(403)
-  await react({ ...input, chatId: '123@g.us' }).expect(400)
+  await react({ ...input, chatId: '123@g.us' }).expect(403)
   await react({ ...input, reaction: 'a message' }).expect(400)
   await react({ ...input, messageId: 'true_222@c.us_UNKNOWN' }).expect(403)
   expect(transport).not.toHaveBeenCalled()

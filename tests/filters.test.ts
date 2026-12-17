@@ -48,6 +48,69 @@ it('separates groups, drops Status previews, and derives display names from elig
   expect(personalChange(event)).toBe(false)
   expect(personalChange(event, true)).toBe(true)
 })
+it('accepts group metadata events only for the current session and an explicit group stream', () => {
+  for (const event of [
+    'group.v2.join',
+    'group.v2.leave',
+    'group.v2.update',
+    'group.v2.participants',
+  ]) {
+    const data = (peer = id, session = 'default') =>
+      JSON.stringify({ session, event, payload: { group: { id: peer } } })
+    expect(personalChange(data())).toBe(false)
+    expect(personalChange(data(), true)).toBe(true)
+    expect(personalChange(data('123@lid'), true)).toBe(false)
+    expect(personalChange(data(id, 'other'), true)).toBe(false)
+  }
+})
+it('resolves incoming mention addresses and uses an alternate account ID for group access', async () => {
+  const live = createLive('fixture', async () =>
+    Response.json({
+      JID: id,
+      IsAnnounce: true,
+      Participants: [{ JID: '444@lid', PhoneNumber: '555@s.whatsapp.net', IsSuperAdmin: true }],
+    }),
+  )
+  expect((await live.group(id)).canPost).toBe(false)
+  live.bindAccount('123@c.us', '444@lid')
+  expect(await live.group(id)).toMatchObject({
+    canPost: true,
+    members: [{ role: 'Owner', id: '555@c.us', lid: '444@lid', me: true }],
+  })
+  await expect(live.group('111@g.us')).rejects.toThrow()
+  const source = createInbox('fixture', async () =>
+    Response.json([
+      {
+        ...group,
+        body: 'Hello @555',
+        _data: {
+          Message: {
+            extendedTextMessage: { contextInfo: { mentionedJID: ['555@s.whatsapp.net'] } },
+          },
+        },
+      },
+    ]),
+  )
+  expect((await source.history({ chatId: id }, true)).messages[0]).toMatchObject({
+    mentions: ['555@c.us'],
+    memberId: '123@lid',
+  })
+})
+
+it('requires a verified mapping before accepting a linked-ID-only membership', async () => {
+  const live = createLive('fixture', async (url) =>
+    Response.json(
+      String(url).includes('/lids/pn/')
+        ? { pn: '123@c.us', lid: '444@lid' }
+        : { JID: id, IsAnnounce: false, Participants: [{ JID: '444@lid' }] },
+    ),
+  )
+  live.bindAccount('999@c.us')
+  expect((await live.group(id)).canPost).toBe(false)
+  live.bindAccount('123@c.us')
+  expect((await live.group(id)).canPost).toBe(true)
+})
+
 it('requires a listed and opened group and restricts quoted sends to its own messages', async () => {
   const device = {
     status: vi.fn(async () => 'connected' as const),
@@ -61,9 +124,21 @@ it('requires a listed and opened group and restricts quoted sends to its own mes
     .fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json({ id: 'EXAMPLE123' }))
     .mockResolvedValueOnce(Response.json({ id: sentId }))
-  const app = request(
-    createLinkApp(device, owner, Date.now, inbox(), createLive('fake', transport)),
+  const details = {
+    JID: id,
+    Name: 'Book club',
+    Topic: 'Books',
+    IsAnnounce: false,
+    Participants: [
+      { JID: '555@s.whatsapp.net', IsAdmin: false },
+      { JID: '123@lid', DisplayName: 'Taylor' },
+    ],
+  }
+  const live = createLive('fake', async (url, init) =>
+    String(url).includes('/groups/') ? Response.json(details) : transport(url, init),
   )
+  live.bindAccount('555@c.us')
+  const app = request(createLinkApp(device, owner, Date.now, inbox(), live))
   const headers = { Host: 'localhost:3120', Origin: 'http://localhost:3120', 'X-Sift': 'pairing' }
   await app.post('/api/link/picture').set(headers).send({ chatId: id }).expect(401)
   const login = await app
@@ -75,7 +150,8 @@ it('requires a listed and opened group and restricts quoted sends to its own mes
   const open = () => app.post('/api/link/history').set(auth).send({ chatId: id })
   const input = {
     chatId: id,
-    text: 'See you Saturday',
+    text: 'See you Saturday @123',
+    mentions: ['123@lid'],
     operationId: randomUUID(),
     replyTo: group.id,
   }
@@ -85,7 +161,18 @@ it('requires a listed and opened group and restricts quoted sends to its own mes
   await open().expect(403)
   await app.get('/api/link/personal?scope=Groups').set(auth).expect(200)
   await send(input).expect(403)
+  const info = () => app.post('/api/link/group').set(auth).send({ chatId: id })
+  await info().expect(403)
   const page = await open().expect(200)
+  expect((await info().expect(200)).body).toMatchObject({
+    id,
+    description: 'Books',
+    canPost: true,
+    members: [
+      { id: '555@c.us', me: true },
+      { id: '123@lid', name: 'Taylor', me: false },
+    ],
+  })
   const second = await app
     .post('/api/link/login')
     .set(headers)
@@ -101,7 +188,7 @@ it('requires a listed and opened group and restricts quoted sends to its own mes
   expect(page.body.messages).toHaveLength(1)
   expect(page.body.messages[0].sender).toBe('Taylor')
   expect(page.body.messages[0].canQuote).toBe(true)
-  expect(page.body.messages[0].canReact).toBeUndefined()
+  expect(page.body.messages[0].canReact).toBe(true)
   const view = { chatId: id, latest: group.id, ids: [group.id], receipts: false }
   await app.post('/api/link/viewed').set(auth).send(view).expect(200)
   await app
@@ -111,6 +198,10 @@ it('requires a listed and opened group and restricts quoted sends to its own mes
     .expect(400)
   await send({ ...input, chatId: 'status@broadcast' }).expect(400)
   await send({ ...input, mentions: ['all'] }).expect(400)
+  await send({ ...input, text: '@911', mentions: ['911@lid'] }).expect(409)
+  details.IsAnnounce = true
+  await send(input).expect(409)
+  details.Participants[0].IsAdmin = true
   await send({ ...input, replyTo: status.id }).expect(403)
   await send({ ...input, replyTo: 'false_999@lid_ORIGINAL' }).expect(403)
   await send({ ...input, chatId: '777@g.us' }).expect(403)
@@ -132,7 +223,7 @@ it('requires a listed and opened group and restricts quoted sends to its own mes
     delivery: 'sent',
     operationId: input.operationId,
   })
-  expect(result.body.canReact).toBeUndefined()
+  expect(result.body.canReact).toBe(true)
   await send(input).expect(502)
   expect(transport).toHaveBeenCalledTimes(2)
   expect(String(transport.mock.calls[1][0])).toMatch(/\/sendText$/)
@@ -141,6 +232,7 @@ it('requires a listed and opened group and restricts quoted sends to its own mes
     id: 'EXAMPLE123',
     chatId: id,
     text: input.text,
+    mentions: input.mentions,
     reply_to: group.id,
     linkPreview: false,
     linkPreviewHighQuality: false,

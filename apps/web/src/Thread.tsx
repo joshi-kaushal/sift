@@ -4,6 +4,7 @@ import {
   ArrowUp,
   CheckCheck,
   FileImage,
+  Users,
   Mic,
   Paperclip,
   Search,
@@ -36,6 +37,7 @@ import { Button, Modal } from './ui'
 import { Avatar } from './Avatar'
 import { SharedFile } from './SharedFile'
 import { VoiceNote } from './VoiceNote'
+import { GroupPanel, GroupReactions, MentionText, useGroup, useMentionPicker } from './Group'
 import { useAttachment, uploadFile } from './Attachment'
 import { sendReply } from './useReplies'
 
@@ -62,11 +64,13 @@ type Props = {
   back: () => void
   history?: typeof api.history
   revision?: number
+  groupRevision?: number
   reconcile?: (id: string, messages: Message[]) => void
   draft: string
   quote?: QuoteDraft
   setQuote?: (quote?: QuoteDraft) => void
-  setDraft: (text: string) => void
+  setDraft: (text: string, member?: string) => void
+  mentions?: string[]
   pending?: Pending
   setPending: (item?: Pending, expected?: string) => void
   sent: (msg: Message) => void
@@ -122,7 +126,12 @@ export function Thread(props: Props) {
   const [receipts, allowReceipts] = useState(false)
   const [explain, showExplanation] = useState(false)
   const [voiceOpen, setVoiceOpen] = useState(false)
-  const attachment = useAttachment(live && !group, !online || !page || !!pending || voiceOpen)
+  const details = useGroup(id, group && online && !!page, props.groupRevision, page?.messages)
+  const picker = useMentionPicker(details.people, draft, props.mentions, props.setDraft, composer)
+  const writable = !group || (!!details.info?.canPost && !details.failed)
+  const canReact = !group || (!details.failed && details.people.members.some((person) => person.me))
+  const title = details.info?.name || chat.name
+  const attachment = useAttachment(live && writable, !online || !page || !!pending || voiceOpen)
   const viewWarning = useViewed(
     log,
     chat,
@@ -133,6 +142,8 @@ export function Thread(props: Props) {
       !failure &&
       !staleHistory &&
       !attachment.open &&
+      !details.open &&
+      !picker.open &&
       !voiceOpen &&
       !showArt &&
       !photoId &&
@@ -309,9 +320,17 @@ export function Thread(props: Props) {
   }
   async function send(text: string, again = false) {
     const { setDraft, setPending, sent } = props
-    if (submitting.current || !text.trim() || !online || !page || (!again && pending)) return
+    if (!writable || submitting.current || !text.trim() || !online || !page || (!again && pending))
+      return
     submitting.current = true
-    const request = { chatId: id, text: text.trim(), operationId: crypto.randomUUID() }
+    const mentions = again ? pending?.mentions : props.mentions
+    const request = {
+      chatId: id,
+      text: text.trim(),
+      operationId: crypto.randomUUID(),
+      ...(group && mentions?.length ? { mentions } : {}),
+    }
+    picker.close()
     const quote = again ? pending?.quote : props.quote
     if (!again) {
       setDraft('')
@@ -339,7 +358,7 @@ export function Thread(props: Props) {
     }
   }
   async function sendAttachment(file: File, caption: string, voice?: true) {
-    if (!live || group || !page || !online || pending || submitting.current) return
+    if (!live || !writable || !page || !online || pending || submitting.current) return
     const { setPending, sent } = props
     const operationId = crypto.randomUUID()
     const quote = props.quote
@@ -363,7 +382,7 @@ export function Thread(props: Props) {
         file,
         (progress) => setPending({ ...item, progress }, operationId),
       )
-      if (quote) result.quote = { text: quote.text, from: quote.from }
+      if (quote) result.quote = { text: quote.text, from: quote.from, sender: quote.sender }
       confirmOwn((current) => mergeMessages(current, [result]))
       sent(result)
       setPending(undefined, operationId)
@@ -407,7 +426,23 @@ export function Thread(props: Props) {
           <ArrowLeft />
         </Button>
         <Avatar chat={chat} />
-        <h1 className="truncate">{chat.name}</h1>
+        {group ? (
+          <>
+            <h1 className="min-w-0 flex-1">
+              <button className="block w-full text-left" onClick={() => details.show(true)}>
+                <bdi className="block truncate">{title}</bdi>
+                <span className="block truncate text-xs font-normal text-[var(--quiet)]">
+                  {details.info ? details.info.members.length + ' participants' : 'Group info'}
+                </span>
+              </button>
+            </h1>
+            <Button aria-label="Group info" title="Group info" onClick={() => details.show(true)}>
+              <Users size={20} />
+            </Button>
+          </>
+        ) : (
+          <h1 className="truncate">{chat.name}</h1>
+        )}
         {live && !group && (
           <Button
             className="ml-auto"
@@ -420,7 +455,7 @@ export function Thread(props: Props) {
           </Button>
         )}
         <Button
-          className={live && !group ? '' : 'ml-auto'}
+          className={live ? '' : 'ml-auto'}
           title="Search loaded messages"
           aria-label="Search loaded messages"
           onClick={toggleSearch}
@@ -513,7 +548,8 @@ export function Thread(props: Props) {
                 ? images[message.art]
                 : undefined
             const separate = !previous || dayLabel(previous.at) !== date
-            const actions = live && ((!group && message.canReact) || message.canQuote)
+            const actions =
+              live && ((canReact && message.canReact) || (writable && message.canQuote))
             return (
               <div
                 className={
@@ -532,7 +568,11 @@ export function Thread(props: Props) {
                   data-bubble
                   className={'bubble ' + (photo ? 'art' : '') + (actions ? ' can-react' : '')}
                 >
-                  {message.sender && <strong>{message.sender}</strong>}
+                  {message.sender && (
+                    <strong>
+                      {details.people.byId.get(message.memberId ?? '')?.name || message.sender}
+                    </strong>
+                  )}
                   {message.quote && <QuoteBlock quote={message.quote} name={chat.name} />}
                   {message.type === 'attachment' ? (
                     photo ? (
@@ -545,7 +585,7 @@ export function Thread(props: Props) {
                           onError={() => setFailedImage(message.id)}
                         />
                       </button>
-                    ) : live && !group && message.file ? (
+                    ) : live && message.file ? (
                       <>
                         <button
                           className="shared-file"
@@ -564,7 +604,7 @@ export function Thread(props: Props) {
                             <span>{message.text.slice(message.text.indexOf(' · ') + 3)}</span>
                           )}
                       </>
-                    ) : live && !group && message.canViewPhoto ? (
+                    ) : live && message.canViewPhoto ? (
                       <>
                         <PhotoButton
                           preview={message.preview}
@@ -583,7 +623,7 @@ export function Thread(props: Props) {
                       </span>
                     )
                   ) : (
-                    message.text
+                    <MentionText message={message} people={details.people} />
                   )}
                   <time>
                     {time(message.at)}
@@ -594,7 +634,7 @@ export function Thread(props: Props) {
                   </time>
                   {actions && (
                     <span className="row-actions">
-                      {!group && message.canReact && (
+                      {canReact && message.canReact && (
                         <button
                           className="react-button"
                           aria-label="React to message"
@@ -605,7 +645,7 @@ export function Thread(props: Props) {
                           <SmilePlus size={18} />
                         </button>
                       )}
-                      {message.canQuote && (
+                      {writable && message.canQuote && (
                         <button
                           className="react-button"
                           title="Reply to message"
@@ -628,24 +668,26 @@ export function Thread(props: Props) {
                     </span>
                   )}
                 </div>
-                {live && !group && (message.reaction || message.myReaction) && (
-                  <div className="reaction">
-                    {message.reaction && (
-                      <span role="img" aria-label={chat.name + ' reacted ' + message.reaction}>
-                        {message.reaction}
-                      </span>
-                    )}
-                    {message.myReaction && (
-                      <span
-                        className="own-reaction"
-                        role="img"
-                        aria-label={'You reacted ' + message.myReaction}
-                      >
-                        {message.myReaction} <small>You</small>
-                      </span>
-                    )}
-                  </div>
-                )}
+                {live &&
+                  (message.reaction || message.myReaction || !!message.groupReactions?.length) && (
+                    <div className="reaction">
+                      {group && <GroupReactions message={message} people={details.people} />}
+                      {message.reaction && (
+                        <span role="img" aria-label={chat.name + ' reacted ' + message.reaction}>
+                          {message.reaction}
+                        </span>
+                      )}
+                      {message.myReaction && (
+                        <span
+                          className="own-reaction"
+                          role="img"
+                          aria-label={'You reacted ' + message.myReaction}
+                        >
+                          {message.myReaction} <small>You</small>
+                        </span>
+                      )}
+                    </div>
+                  )}
               </div>
             )
           })}
@@ -705,98 +747,139 @@ export function Thread(props: Props) {
           </Button>
         </div>
       )}
-      <div className="composer-area">
-        {group ? (
-          <div className="truncate text-xs text-center pb-2 text-[var(--quiet)]">
-            Group message to <bdi className="font-semibold">{chat.name}</bdi> · Spare account
-          </div>
-        ) : (
-          live && (
-            <div className="text-xs text-center pb-2 text-[var(--quiet)]">
-              Sending from your spare WhatsApp account
-            </div>
-          )
-        )}
-        {emoji && (
-          <div className="emojis">
-            {['😀', '😂', '🥹', '😍', '❤️', '👍', '🙌', '✨', '🔥', '🌞', '👋', '🎉'].map(
-              (value) => (
-                <button
-                  key={value}
-                  onClick={() => {
-                    if (draft.length + value.length <= 4096) props.setDraft(draft + value)
-                    pickEmoji(false)
-                    composer.current?.focus()
-                  }}
-                >
-                  {value}
-                </button>
-              ),
-            )}
-          </div>
-        )}
-        <div className="composer">
-          {attachment.picker}
-          <Button aria-label="Emoji" aria-expanded={emoji} onClick={() => pickEmoji(!emoji)}>
-            <Smile size={23} />
-          </Button>
-          <textarea
-            rows={1}
-            maxLength={4096}
-            aria-label="Message"
-            placeholder={
-              group ? 'Message the group…' : live ? 'Reply on WhatsApp…' : 'Write a message…'
-            }
-            ref={composer}
-            value={draft}
-            onChange={(e) => props.setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (
-                e.key === 'Enter' &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                !matchMedia('(pointer: coarse)').matches
-              ) {
-                e.preventDefault()
-                void send(draft)
-              }
-              if (e.key === 'Escape') {
-                if (emoji) pickEmoji(false)
-                else props.setQuote?.()
-              }
-            }}
-          />
-          {live && !group && !draft.trim() ? (
-            <Button
-              className="send"
-              variant="default"
-              title="Record voice note"
-              aria-label="Record voice note"
-              disabled={!online || !!pending || !page}
-              onClick={() => {
-                pickEmoji(false)
-                setVoiceOpen(true)
-              }}
-            >
-              <Mic size={22} />
-            </Button>
+      {group && details.open && <GroupPanel chat={chat} state={details} />}
+      {!writable ? (
+        <div className="foot justify-center" role="status">
+          {details.failed ? (
+            <button className="underline" onClick={details.reload}>
+              Couldn’t check posting permissions. Retry
+            </button>
+          ) : !online ? (
+            'Offline'
+          ) : !details.info ? (
+            'Checking group permissions…'
+          ) : details.info.adminsOnly ? (
+            'Only admins can post in this group'
           ) : (
-            <Button
-              className="send"
-              aria-label="Send message"
-              variant="default"
-              disabled={!online || !draft.trim() || !!pending || !page}
-              onClick={() => void send(draft)}
-            >
-              <ArrowUp size={23} strokeWidth={2.3} />
-            </Button>
+            'Group membership could not be confirmed'
           )}
         </div>
-      </div>
-      {attachment.review(chat.name, !!props.quote, sendAttachment)}
-      {voiceOpen && live && !group && (
+      ) : (
+        <div className="composer-area">
+          {group ? (
+            <div className="truncate text-xs text-center pb-2 text-[var(--quiet)]">
+              Group message to <bdi className="font-semibold">{title}</bdi> · Spare account
+            </div>
+          ) : (
+            live && (
+              <div className="text-xs text-center pb-2 text-[var(--quiet)]">
+                Sending from your spare WhatsApp account
+              </div>
+            )
+          )}
+          {emoji && (
+            <div className="emojis">
+              {['😀', '😂', '🥹', '😍', '❤️', '👍', '🙌', '✨', '🔥', '🌞', '👋', '🎉'].map(
+                (value) => (
+                  <button
+                    key={value}
+                    onClick={() => {
+                      if (draft.length + value.length <= 4096) props.setDraft(draft + value)
+                      pickEmoji(false)
+                      composer.current?.focus()
+                    }}
+                  >
+                    {value}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+          {group && (
+            <>
+              {picker.panel}
+              {picker.summary}
+            </>
+          )}
+          <div className="composer">
+            {attachment.picker}
+            {group && picker.trigger}
+            <Button
+              aria-label="Emoji"
+              aria-expanded={emoji}
+              onClick={() => {
+                picker.close()
+                pickEmoji(!emoji)
+              }}
+            >
+              <Smile size={23} />
+            </Button>
+            <textarea
+              rows={1}
+              maxLength={4096}
+              aria-label="Message"
+              placeholder={
+                group ? 'Message the group…' : live ? 'Reply on WhatsApp…' : 'Write a message…'
+              }
+              ref={composer}
+              value={draft}
+              onChange={(e) => {
+                props.setDraft(e.target.value)
+                if (group) {
+                  picker.edit(e.target.selectionStart)
+                  pickEmoji(false)
+                }
+              }}
+              onClick={() => picker.close()}
+              onKeyDown={(e) => {
+                if (group && picker.keyDown(e)) return
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  !matchMedia('(pointer: coarse)').matches
+                ) {
+                  e.preventDefault()
+                  void send(draft)
+                }
+                if (e.key === 'Escape') {
+                  if (emoji) pickEmoji(false)
+                  else props.setQuote?.()
+                }
+              }}
+            />
+            {live && !draft.trim() ? (
+              <Button
+                className="send"
+                variant="default"
+                title="Record voice note"
+                aria-label="Record voice note"
+                disabled={!online || !!pending || !page}
+                onClick={() => {
+                  pickEmoji(false)
+                  setVoiceOpen(true)
+                }}
+              >
+                <Mic size={22} />
+              </Button>
+            ) : (
+              <Button
+                className="send"
+                aria-label="Send message"
+                variant="default"
+                disabled={!online || !draft.trim() || !!pending || !page}
+                onClick={() => void send(draft)}
+              >
+                <ArrowUp size={23} strokeWidth={2.3} />
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+      {attachment.review(title, !!props.quote, sendAttachment)}
+      {voiceOpen && live && writable && (
         <VoiceNote
-          name={chat.name}
+          name={title}
           quoted={!!props.quote}
           disabled={!online || !page || !!pending}
           close={() => setVoiceOpen(false)}
@@ -828,7 +911,7 @@ export function Thread(props: Props) {
           </button>
         </Modal>
       )}
-      {target && !group && live && (
+      {target && live && (
         <ReactionPicker
           message={target}
           online={online}

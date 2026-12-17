@@ -48,7 +48,7 @@ export function gateway(key: string, transport: typeof fetch) {
 export function createDevice(
   key: string,
   transport: typeof fetch = fetch,
-  bindAccount?: (id: string | null) => void,
+  bindAccount?: (id: string | null, lid?: string) => void,
 ): Device {
   const call = gateway(key, transport)
   async function status(): Promise<LinkState> {
@@ -56,8 +56,11 @@ export function createDevice(
     const [session] = sessions.parse(await result.json())
     const state = session ? states[session.status] : 'unlinked'
     if (bindAccount && state === 'connected') {
-      const me = z.object({ id: personalId }).parse(session.me)
-      bindAccount(me.id)
+      const me = z
+        .object({ id: personalId, lid: personalId.optional().catch(undefined) })
+        .parse(session.me)
+      if (me.lid) bindAccount(me.id, me.lid)
+      else bindAccount(me.id)
     }
     if (state === 'unlinked' || state === 'scan') bindAccount?.(null)
     return state

@@ -149,7 +149,16 @@ it('omits invalid previews without disabling the original photo', async () => {
   }
 })
 
-it('never attaches embedded previews to view-once or group photos', async () => {
+it('exposes embedded previews for verified group photos', async () => {
+  const from = '123@g.us'
+  const item = { ...photo, from, id: 'false_123@g.us_ABC_555@lid' }
+  const inbox = createInbox('fixture', async () => Response.json([item]))
+  const { messages } = await inbox.history({ chatId: from }, true, () => {})
+  expect(messages[0]).toMatchObject({ canViewPhoto: true, memberId: '555@lid' })
+  expect(messages[0]).toHaveProperty('preview')
+})
+
+it('never attaches embedded previews to view-once photos or mismatched groups', async () => {
   const hidden = { ...photo, _data: { ...photo._data, IsViewOnce: true } }
   const group = { ...photo, from: '101@g.us' }
   for (const row of [hidden, group]) {
