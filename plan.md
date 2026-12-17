@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 17 December 2026** — The linked preview supports [Sift pins, muting and archives](README.md#organize-chats). The owner will test group behavior together later using the [group checklist](#group-phone-checks). During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 17 December 2026** — The linked preview supports [editing, deletion and forwarding](README.md#edit-delete-or-forward-a-message). The owner will test group behavior together later using the [group checklist](#group-phone-checks). During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -195,6 +195,14 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Move the menu below the date and reveal it on row hover or keyboard focus. Verify right-click, a half-second hold, scroll cancellation and ordinary taps with fictional chats in Chrome, including touch emulation.
 - [ ] On the spare account, pin an older chat, mute a busy one and archive a group. Check another browser after refresh. Verify new arrivals stay quiet, unarchive and unmute, then compare Sift with unchanged WhatsApp settings.
 
+### 3D · Edit, delete and forward
+
+- [x] Check the installed edit, revoke and forward builders with a fictional client. Require the correct chat, author, message ID and expected content. Recheck the destination and group posting rights. Share the operation replay guard.
+- [x] Confirm edits, deletion for everyone and forwarding separately. Keep composer drafts intact. Handle supported edit and revoke events and block stale actions.
+- [x] Pass 84 offline checks and 32 Chrome tests including message controls at 390 and 1366 pixels. Type, lint, formatting, app build and container build passed.
+- [x] Rebuild the linked preview and confirm the served assets matched the tested build. Both services reported healthy, the spare account remained connected, the packaged adapter passed a simulated edit and signed-out access returned 401. No real message was edited, deleted or forwarded.
+- [ ] Use a disposable text with a consenting recipient on the spare account. Edit in each direction and compare both devices. Forward a text and an eligible attachment, verify one copy, then test deletion for everyone on the disposable text. Compare after refresh.
+
 ### Group phone checks
 
 The owner will run these together later with the spare account and a consenting test group. No real group was contacted during implementation.
@@ -202,6 +210,7 @@ The owner will run these together later with the spare account and a consenting 
 - [ ] Start in Personal. Receive multiple messages in one group and verify its tab counts one chat. Check that Personal shows no group previews.
 - [ ] Open the group via Groups and All. Check the name, sender labels, older history, live updates and local badge clearing. Verify no group read receipt is requested.
 - [ ] Send one multiline text with emoji. Confirm the correct destination and one copy after refresh. Reply to another member, then quote your own message. Compare authors and excerpts on the phone.
+- [ ] Edit a sent group text and check its phone-side update. Verify the forwarding confirmation names the intended test group. Check revocation of a disposable sent message and confirm other members' messages have no delete control.
 - [ ] Switch chats with a draft and quote. Confirm they stay with the original group. Go offline before sending and verify the send control is disabled. Check WhatsApp before repeating any uncertain send.
 - [ ] Check how a restricted group handles posting permissions. Do not infer that all members read a message from a single tick.
 - [ ] Tap the header. Compare the picture, description, participants and admin labels. Search by name and available number. Have an admin change the description or posting rule and verify the update without reloading.

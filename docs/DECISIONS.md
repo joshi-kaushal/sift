@@ -137,3 +137,9 @@ Require a current membership check for reactions and a posting check for text an
 On 2026-12-17 use local chat preferences because the installed engine cannot synchronize WhatsApp chat pins, mute and archive status. Label the distinction in the menu. Keep up to ten pins across both types of chat so supplemental lookups stay bounded. Archive removes the pin, preserves mute and keeps a chat out of the inbox until restored. Muted and archived arrivals remain available on their rows and stay out of D25 tab totals. These actions never open history or clear read state.
 
 Keep the preferences encrypted in a separate account-bound file in the existing owner volume. This allows multiple owner browsers to share changes without keeping a second chat list with names or content. Clear on unlink. Leave all package versions unchanged at the owner's request.
+
+## D29 · Edit, revoke and forward individual messages
+
+On 2026-12-17 offer editing for sent plain text without mentions and explicit deletion for everyone on eligible sent messages. The installed delete handler requests revocation. It provides no local-only delete operation. Use native forwarding to one other listed destination with a separate confirmation. Require a fresh exact source check because the gateway resolves the source by token. Exclude view-once media and fail closed when the gateway cannot verify the item.
+
+Keep recent edits and deletion markers in bounded server memory to handle stale history. Do not store edit text in the persistent reaction or preference snapshots. A restart or missed event may leave Sift dependent on older gateway history. Keep edit link previews off and never retry an ambiguous action automatically.

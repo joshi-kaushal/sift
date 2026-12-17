@@ -1,4 +1,6 @@
 import { personalAlias } from './contacts.js'
+import { messageChanges, performAction } from './actions.js'
+import type { MessageAction } from '@sift/shared'
 import { organization } from './organization.js'
 import { address, groupInfo, groupKey } from './groups.js'
 import type { Upload } from './upload.js'
@@ -20,6 +22,10 @@ const eventSchema = z.object({
     'message.reaction',
   ]),
   payload: z.object({
+    body: z.unknown().optional(),
+    editedMessageId: z.unknown().optional(),
+    revokedMessageId: z.unknown().optional(),
+    after: z.unknown().optional(),
     isGroupStatus: z.boolean().nullish(),
     fromMe: z.boolean().nullish(),
     from: z.string().nullish(),
@@ -140,6 +146,8 @@ export function createLive(
   const call = gateway(key, transport)
   const reactions = reactionCache(key, cachePath)
   const preferences = organization(key, preferencesPath)
+  const changes = messageChanges()
+  const changing = new Set<string>()
   let account: string[] = []
   const state = activity(reactions, () => account)
   const operations = new Map<string, Operation>()
@@ -160,6 +168,7 @@ export function createLive(
   }
   return {
     bindAccount(id: string | null, lid?: string) {
+      if (!id || account[0] !== address(id)) changes.clear()
       account = id ? [address(id), ...(lid ? [address(lid)] : [])] : []
       reactions.bind(id)
       preferences.bind(id)
@@ -171,6 +180,10 @@ export function createLive(
         notify,
         closed,
         (event, payload) => {
+          if (event === 'message.edited' || event === 'message.revoked') {
+            const revoked = changes.observe(event, payload)
+            if (revoked) state.revoke(revoked)
+          }
           const change = state.observe(event, payload)
           if (!change) return
           void lookup(change.peer)
@@ -188,10 +201,42 @@ export function createLive(
       lookups.clear()
       operations.clear()
       reacting.clear()
+      changing.clear()
+      changes.clear()
       state.reset()
       preferences.reset()
     },
-    overview: state.overview,
+    overview(chat: Parameters<typeof state.overview>[0]) {
+      state.overview(chat)
+      if (chat.last) chat.last = changes.apply(chat.last)
+    },
+    deleted: changes.deleted,
+    async act(input: MessageAction, authorized: () => boolean) {
+      prune()
+      const { operationId, messageId } = input
+      if (
+        !authorized() ||
+        operations.has(operationId) ||
+        operations.size >= 4096 ||
+        changing.has(messageId)
+      )
+        return false
+      const op: Operation = {
+        chatId: input.action === 'forward' ? input.destination : input.chatId,
+        expires: Date.now() + 8 * 3600000,
+      }
+      const valid = () => operations.get(operationId) === op && authorized()
+      operations.set(operationId, op)
+      changing.add(messageId)
+      try {
+        if (input.action === 'forward')
+          op.token = token.parse(await (await call('default/new-message-id')).json()).id
+        if (!valid()) return false
+        return await performAction(call, input, changes, valid, op.token)
+      } finally {
+        changing.delete(messageId)
+      }
+    },
     preferences,
     unreadChats: () => state.unreadChats(preferences.quiet),
     async react(input: ReactionRequest, authorized: () => boolean) {
@@ -238,7 +283,11 @@ export function createLive(
       )
         return null
       const selected = fresh.filter(
-        (m) => m.chatId === input.chatId && m.from === 'them' && input.ids.includes(m.id),
+        (m) =>
+          m.chatId === input.chatId &&
+          m.from === 'them' &&
+          !changes.deleted(m.id) &&
+          input.ids.includes(m.id),
       )
       if (selected.length !== input.ids.length) return null
       const ids = state.viewed(selected, input.receipts)
@@ -254,7 +303,10 @@ export function createLive(
     },
     correlate(messages: Message[]) {
       prune()
-      for (const m of messages) {
+      for (const [index, original] of messages.entries()) {
+        const m = changes.apply(original)
+        messages[index] = m
+        if (m.deleted) continue
         state.decorate(m)
         const group = groupId.safeParse(m.chatId).success
         const key = group ? groupKey(m.id, m.chatId) : undefined

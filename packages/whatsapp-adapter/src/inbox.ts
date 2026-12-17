@@ -155,6 +155,43 @@ function normalize(item: Entry, chatId: string): Message | null {
   }
 }
 
+const safeSource = z.object({
+  _data: z
+    .object({
+      IsViewOnce: z.literal(false).optional(),
+      IsViewOnceV2: z.literal(false).optional(),
+      IsViewOnceV2Extension: z.literal(false).optional(),
+      Message: z
+        .object({
+          protocolMessage: z.never().nullish(),
+          viewOnceMessage: z.never().nullish(),
+          viewOnceMessageV2: z.never().nullish(),
+          viewOnceMessageV2Extension: z.never().nullish(),
+        })
+        .nullish(),
+    })
+    .nullish(),
+})
+// GOWS resolves a single message by token. Require the exact serialized ID again.
+export async function actionSource(
+  call: ReturnType<typeof gateway>,
+  chatId: string,
+  messageId: string,
+) {
+  const path =
+    'default/chats/' + encodeURIComponent(chatId) + '/messages/' + encodeURIComponent(messageId)
+  const raw: unknown = await (await call(path + '?downloadMedia=false')).json()
+  const row = entry.parse(raw)
+  if (row.id !== messageId || row.isGroupStatus || !safeSource.safeParse(raw).success) return
+  const message = normalize(row, chatId)
+  if (!message) return
+  if (message.type === 'attachment') {
+    if (photoLoader(call, chatId, raw)) message.canViewPhoto = true
+    else message.file = download(call, chatId, raw)?.file
+  }
+  return { path, message }
+}
+
 export type Inbox = ReturnType<typeof createInbox>
 export function createInbox(key: string, transport: typeof fetch = fetch) {
   const call = gateway(key, transport)

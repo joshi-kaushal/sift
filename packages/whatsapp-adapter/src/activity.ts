@@ -261,6 +261,7 @@ export function activity(reactions = reactionCache(), linkedIds: () => string[] 
   }
   return {
     observe,
+    revoke: (id: string) => records.delete(id),
     decorate,
     overview,
     viewed,

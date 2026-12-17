@@ -321,6 +321,15 @@ export function Personal({
           groupRevision={updates.groupRevision + refreshCount}
           {...replies.forChat(selected.id)}
           reconcile={replies.reconcile}
+          changed={(message) =>
+            list((current) =>
+              current.map((chat) =>
+                chat.id === message.chatId && chat.last?.id === message.id
+                  ? { ...chat, last: message }
+                  : chat,
+              ),
+            )
+          }
           sent={(message) => {
             list((existing) => {
               const rows = new Map(existing.map((chat) => [chat.id, chat]))

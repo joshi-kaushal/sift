@@ -12,6 +12,8 @@ import {
   groupQuery,
   inboxScope,
   organizeRequest,
+  messageAction,
+  messageOptions,
   pictureQuery,
   photoQuery,
   reactionQuery,
@@ -99,7 +101,8 @@ export function createLinkApp(
   const contacts = new Map<string, Set<string>>()
   const pictures = new Map<string, Map<string, string>>()
   const photos = new Map<string, Map<string, PhotoLoader>>()
-  const messageTargets = new Map<string, Map<string, { react: boolean; quote: boolean }>>()
+  type Grant = { react: boolean; quote: boolean; actions: ReturnType<typeof messageOptions> }
+  const messageTargets = new Map<string, Map<string, Grant>>()
   const opened = new Map<string, Set<string>>()
   function registerTarget(session: string, chatId: string, message: Message) {
     const targets = messageTargets.get(session)
@@ -107,7 +110,11 @@ export function createLinkApp(
     const key = chatId + '/' + message.id
     targets.delete(key)
     if (message.canReact || message.canQuote)
-      targets.set(key, { react: !!message.canReact, quote: !!message.canQuote })
+      targets.set(key, {
+        react: !!message.canReact,
+        quote: !!message.canQuote,
+        actions: messageOptions(message),
+      })
     if (targets.size > 2048) targets.delete(targets.keys().next().value!)
   }
   const streams = new Map<string, Set<express.Response>>()
@@ -350,7 +357,8 @@ export function createLinkApp(
         !res.destroyed &&
         (signedIn.get(session) ?? 0) > clock() &&
         opened.get(session)?.has(chatId) === true &&
-        photos.get(session)?.has(key) === true
+        photos.get(session)?.has(key) === true &&
+        !live?.deleted(messageId)
       if (!load || !allowed()) {
         res.sendStatus(403)
         return
@@ -417,6 +425,59 @@ export function createLinkApp(
             mentions.every((id) => info.members.some((member) => member.id === id && !member.me)))
         )
       }
+      routes.post('/action', async (req, res) => {
+        const parsed = messageAction.safeParse(req.body)
+        if (!parsed.success) {
+          res.sendStatus(400)
+          return
+        }
+        const input = parsed.data
+        const { chatId, messageId } = input
+        const session = res.locals.id
+        const destination = input.action === 'forward' ? input.destination : chatId
+        const allowed = () =>
+          !res.destroyed &&
+          (signedIn.get(session) ?? 0) > clock() &&
+          opened.get(session)?.has(chatId) === true &&
+          messageTargets.get(session)?.get(chatId + '/' + messageId)?.actions[input.action] ===
+            true &&
+          listed.get(session)?.has(destination) === true
+        if (
+          !allowed() ||
+          live.deleted(messageId) ||
+          (input.action === 'forward' && chatId === destination)
+        ) {
+          res.sendStatus(403)
+          return
+        }
+        if ((await device.status()) !== 'connected' || !allowed()) {
+          res.sendStatus(409)
+          return
+        }
+        if (input.action === 'forward') {
+          // Check the destination without granting any new history, media or read permissions.
+          await inbox.history({ chatId: destination }, groupId.safeParse(destination).success)
+        }
+        if (
+          !allowed() ||
+          !(await eligible(destination)) ||
+          !allowed() ||
+          !(await live.act(input, allowed))
+        ) {
+          res.sendStatus(409)
+          return
+        }
+        if (!allowed()) {
+          res.sendStatus(401)
+          return
+        }
+        res.json({ ok: true })
+        for (const active of streams.values())
+          for (const stream of active) {
+            if (!stream.destroyed && !stream.writableEnded && !stream.write('refresh\n'))
+              stream.end()
+          }
+      })
       routes.post('/reaction', async (req, res) => {
         const parsed = reactionQuery.safeParse(req.body)
         if (!parsed.success) {
@@ -429,7 +490,8 @@ export function createLinkApp(
           !res.destroyed &&
           (signedIn.get(session) ?? 0) > clock() &&
           opened.get(session)?.has(chatId) === true &&
-          messageTargets.get(session)?.get(chatId + '/' + messageId)?.react === true
+          messageTargets.get(session)?.get(chatId + '/' + messageId)?.react === true &&
+          !live.deleted(messageId)
         if (!allowed()) {
           res.sendStatus(403)
           return
@@ -563,7 +625,8 @@ export function createLinkApp(
           listed.get(res.locals.id)?.has(chatId) === true &&
           opened.get(res.locals.id)?.has(chatId) === true &&
           (replyTo === undefined ||
-            messageTargets.get(res.locals.id)?.get(chatId + '/' + replyTo)?.quote === true)
+            (!live?.deleted(replyTo) &&
+              messageTargets.get(res.locals.id)?.get(chatId + '/' + replyTo)?.quote === true))
       }
       routes.post('/text', async (req, res) => {
         const parsed = replySchema.safeParse(req.body)

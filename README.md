@@ -86,6 +86,16 @@ To quote a sent or received message, including a file, photo or voice note, hove
 
 If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one.
 
+### Edit, delete or forward a message
+
+Hover over the message row or tap it on a touchscreen, then select **…** next to Reply. The menu lists available actions for that message.
+
+- **Edit message** updates your own plain text. The separate editor leaves the composer draft alone. Messages with mentions and attachment captions cannot be edited here.
+- **Delete for everyone** asks WhatsApp to revoke your own message after confirmation. Check the conversation and preview first. Recipients may have already read or saved it.
+- **Forward message** sends an eligible text or verified attachment to one other existing conversation. Choose Personal or Groups, search the loaded chats, check the destination and select **Forward**. Sift uses WhatsApp forwarding without downloading the attachment to your browser. View-once media is excluded.
+
+The gateway can reject older or unavailable messages. If Sift cannot confirm a change, check your phone before trying again. Sift remembers observed edits and deletions in server memory for up to eight hours. After a restart, expiry or a missed update, the gateway's synced history determines what appears. Live phone verification is still pending.
+
 ### Send a group message
 
 Choose **Groups** or **All** and open an existing group. Check the group name above the composer. Send text or emoji with the arrow, or press Enter on desktop. Shift+Enter adds a line. Hover over a message row or tap it on a touchscreen to quote it, including your own messages. Each group keeps its own draft.

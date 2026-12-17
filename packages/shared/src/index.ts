@@ -95,6 +95,8 @@ const base = z.object({
   reaction: z.string().min(1).max(32).optional(),
   myReaction: z.string().min(1).max(32).optional(),
   canReact: z.literal(true).optional(),
+  edited: z.literal(true).optional(),
+  deleted: z.literal(true).optional(),
   canQuote: z.literal(true).optional(),
   quote: quoteSchema.optional(),
   newInSift: z.boolean().optional(),
@@ -175,6 +177,49 @@ export const reactionQuery = photoQuery.extend({
 })
 export type ReactionRequest = z.infer<typeof reactionQuery>
 export const reactionResult = z.object({ ok: z.literal(true) })
+const actionTarget = photoQuery.extend({
+  operationId: z.uuid(),
+  expected: z.string().min(1).max(4096),
+})
+export const messageAction = z.discriminatedUnion('action', [
+  actionTarget.extend({ action: z.literal('edit'), text: textSchema }),
+  actionTarget.extend({ action: z.literal('delete') }),
+  actionTarget.extend({ action: z.literal('forward'), destination }),
+])
+export type MessageAction = z.infer<typeof messageAction>
+export const actionResult = z.strictObject({ ok: z.literal(true) })
+export function messageOptions(message: Message) {
+  const available =
+    !!message.canReact &&
+    !message.deleted &&
+    message.delivery !== 'failed' &&
+    message.delivery !== 'pending' &&
+    message.text.length > 0 &&
+    message.text.length <= 4096
+  const own = available && message.from === 'me'
+  const text = message.type === 'text' && message.text !== 'Unsupported message'
+  return {
+    edit: own && text && !message.mentions?.length,
+    delete: own,
+    forward:
+      available &&
+      (text || (message.type === 'attachment' && !!(message.canViewPhoto || message.file))),
+  }
+}
+export function changedMessage(message: Message, text?: string): Message {
+  if (text !== undefined && message.type === 'text' && !message.deleted)
+    return { ...message, text, edited: true }
+  return {
+    id: message.id,
+    chatId: message.chatId,
+    at: message.at,
+    from: message.from,
+    sender: message.sender,
+    type: 'text',
+    text: 'Message deleted',
+    deleted: true,
+  }
+}
 const linkedSend = sendSchema.extend({
   chatId: destination,
   replyTo: id.optional(),

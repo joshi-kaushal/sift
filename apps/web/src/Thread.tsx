@@ -10,6 +10,7 @@ import {
   Search,
   Smile,
   SmilePlus,
+  Ellipsis,
   Reply,
   X,
   Eye,
@@ -19,9 +20,11 @@ import { DeliveryMark } from './DeliveryMark'
 import { PhotoViewer } from './PhotoViewer'
 import { PhotoButton } from './PhotoButton'
 import { ReactionPicker } from './ReactionPicker'
+import { MessageActions } from './MessageActions'
 import { useViewed } from './useViewed'
 import {
   mergeMessages,
+  messageOptions,
   attachmentLabel,
   quoteExcerpt,
   type Chat,
@@ -74,6 +77,7 @@ type Props = {
   pending?: Pending
   setPending: (item?: Pending, expected?: string) => void
   sent: (msg: Message) => void
+  changed?: (msg: Message) => void
   onRead?: (chat: Chat) => void
   viewed?: (id: string, remaining: number, counts?: ChatCounts) => void
 }
@@ -109,6 +113,7 @@ export function Thread(props: Props) {
   const [sharedFile, openFile] = useState<Extract<Message, { type: 'attachment' }>>()
   const [photoId, openPhoto] = useState<string>()
   const [reactingTo, chooseTarget] = useState<string>()
+  const [actionTarget, showActions] = useState<Message>()
   const [touchRow, touch] = useState<string>()
   const target =
     page?.messages.find((m) => m.id === reactingTo && m.canReact) ??
@@ -149,6 +154,7 @@ export function Thread(props: Props) {
       !photoId &&
       !sharedFile &&
       !target &&
+      !actionTarget &&
       !resend &&
       !pending &&
       !explain &&
@@ -548,8 +554,11 @@ export function Thread(props: Props) {
                 ? images[message.art]
                 : undefined
             const separate = !previous || dayLabel(previous.at) !== date
+            const options = messageOptions(message)
+            const moreActions = live && (options.forward || (writable && options.delete))
             const actions =
-              live && ((canReact && message.canReact) || (writable && message.canQuote))
+              moreActions ||
+              (live && ((canReact && message.canReact) || (writable && message.canQuote)))
             return (
               <div
                 className={
@@ -622,10 +631,13 @@ export function Thread(props: Props) {
                         {message.from === 'me' && message.operationId ? '' : ' · Unavailable'}
                       </span>
                     )
+                  ) : message.deleted ? (
+                    <em className="text-[var(--quiet)]">{message.text}</em>
                   ) : (
                     <MentionText message={message} people={details.people} />
                   )}
                   <time>
+                    {message.edited && <span>Edited</span>}
                     {time(message.at)}
                     {live && message.from === 'me' && <DeliveryMark value={message.delivery} />}
                     {!live && message.from === 'me' && (
@@ -663,6 +675,21 @@ export function Thread(props: Props) {
                           }}
                         >
                           <Reply size={18} />
+                        </button>
+                      )}
+                      {moreActions && (
+                        <button
+                          className="react-button"
+                          aria-label="More message actions"
+                          title="More message actions"
+                          aria-haspopup="dialog"
+                          disabled={!online}
+                          onClick={() => {
+                            touch(undefined)
+                            showActions(message)
+                          }}
+                        >
+                          <Ellipsis size={18} />
                         </button>
                       )}
                     </span>
@@ -910,6 +937,25 @@ export function Thread(props: Props) {
             Enable for this chat
           </button>
         </Modal>
+      )}
+      {actionTarget && live && (
+        <MessageActions
+          message={actionTarget}
+          name={title}
+          online={online}
+          writable={writable}
+          close={() => showActions(undefined)}
+          changed={(updated) => {
+            const apply = (m: Message) => (m.id === updated.id ? updated : m)
+            confirmOwn((current) => current.map(apply))
+            setPage((current) => current && { ...current, messages: current.messages.map(apply) })
+            if (props.quote?.id === updated.id)
+              props.setQuote?.(
+                updated.deleted ? undefined : { ...props.quote, text: quoteExcerpt(updated.text) },
+              )
+            props.changed?.(updated)
+          }}
+        />
       )}
       {target && live && (
         <ReactionPicker

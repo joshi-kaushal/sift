@@ -26,9 +26,14 @@ function statesKeys() {
 
 export function gateway(key: string, transport: typeof fetch) {
   if (!key) throw Error('Missing gateway credentials')
-  return async function call(path: string, body?: object, accept = 'application/json') {
+  return async function call(
+    path: string,
+    body?: object,
+    accept = 'application/json',
+    method?: 'PUT' | 'DELETE',
+  ) {
     const response = await transport('http://sift-gateway:3000/api/' + path, {
-      method: path === 'reaction' ? 'PUT' : body ? 'POST' : 'GET',
+      method: method ?? (path === 'reaction' ? 'PUT' : body ? 'POST' : 'GET'),
       headers: {
         'X-Api-Key': key,
         Accept: accept,

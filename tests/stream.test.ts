@@ -177,6 +177,53 @@ it('restores both actors after stream closure and restart without reviving a rem
   expect(read(final)).toEqual([undefined, '👍'])
 })
 
+it('reconciles phone edits and revocations without reviving an old bubble or sending a receipt', async () => {
+  const transport = vi.fn<typeof fetch>()
+  const live = createLive('fixture', transport)
+  const stop = live.subscribe(vi.fn(), vi.fn())
+  const peer = '101@lid'
+  const event = { id: 'false_101@lid_EVENT', from: peer, fromMe: false, timestamp: 200 }
+  const original: Message = {
+    id: 'false_101@lid_FIRST',
+    chatId: peer,
+    text: 'Before',
+    from: 'them',
+    type: 'text',
+    at: 1000,
+    receiptEligible: true,
+  }
+  const emit = (event: string, payload: object) =>
+    sockets
+      .at(-1)!
+      .events.emit(
+        'message',
+        Buffer.from(JSON.stringify({ session: 'default', event, payload })),
+        false,
+      )
+  try {
+    emit('message.any', { ...event, id: original.id })
+    emit('message.edited', { ...event, editedMessageId: 'FIRST', body: 'After' })
+    const page = [{ ...original }]
+    live.correlate(page)
+    expect(page[0]).toMatchObject({ edited: true, text: 'After' })
+    expect(live.unreadChats().personal).toBe(1)
+    emit('message.revoked', { after: event, revokedMessageId: 'FIRST' })
+    live.correlate(page)
+    expect(page[0].deleted).toBe(true)
+    expect(live.unreadChats().personal).toBe(0)
+    expect(
+      await live.viewed({ chatId: peer, latest: original.id, ids: [original.id], receipts: true }, [
+        original,
+      ]),
+    ).toBeNull()
+    expect(transport).not.toHaveBeenCalled()
+    live.reset()
+    expect(live.deleted(original.id)).toBe(false)
+  } finally {
+    stop()
+  }
+})
+
 it('matches a first read event across verified addresses without inferring reads from the next text', async () => {
   const phone = '123@c.us'
   const lid = '101@lid'

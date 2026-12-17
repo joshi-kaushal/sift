@@ -580,6 +580,27 @@ h1 {
 .bubble:has(.row-actions button + button) {
   max-width: min(calc(100% - 90px), 79%, 560px);
 }
+.bubble:has(.row-actions button:nth-child(3)) {
+  max-width: min(calc(100% - 114px), 79%, 560px);
+}
+.row-actions:has(button:nth-child(3)) .react-button {
+  width: 37px;
+}
+.forward-list {
+  max-height: 40dvh;
+  overflow: auto;
+  margin-top: 12px;
+}
+.edit-message {
+  display: block;
+  margin-top: 16px;
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+  background: var(--shade);
+  border-radius: 12px;
+  resize: vertical;
+}
 .row-actions {
   position: absolute;
   top: 50%;

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import type { ReplyRequest } from '@sift/shared'
+import type { MessageAction, ReplyRequest } from '@sift/shared'
 
 async function linked(page: Page, media = false) {
   await page.route('http://127.0.0.1:3199/', async (route) => {
@@ -67,6 +67,75 @@ async function linked(page: Page, media = false) {
   await page.getByText('Alex', { exact: true }).click()
   await expect(page.locator('.row')).toHaveCount(2)
   return sends
+}
+
+for (const width of [390, 1366]) {
+  test(
+    'message actions keep drafts and require explicit confirmation at ' + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      const sends = await linked(page)
+      const requests: MessageAction[] = []
+      await page.route('**/api/link/action', async (route) => {
+        requests.push(route.request().postDataJSON())
+        if (requests.length === 4) return route.abort()
+        return route.fulfill({ json: { ok: true } })
+      })
+      const mine = page.locator('.row.me')
+      const incoming = page.locator('.row.them')
+      const menu = async (row: typeof mine) => {
+        await row.hover()
+        await row.getByRole('button', { name: 'More message actions' }).click()
+      }
+      const modal = page.getByRole('dialog')
+      const button = (name: string) => modal.getByRole('button', { name, exact: true })
+      const draft = page.getByRole('textbox', { name: 'Message', exact: true })
+      await draft.fill('Keep this draft')
+      await menu(mine)
+      await button('Edit message').click()
+      await expect(button('Save edit')).toBeDisabled()
+      await page.getByLabel('Edited text').fill('Yes please')
+      expect(requests).toEqual([])
+      await button('Save edit').click()
+      await expect(mine).toContainText('Yes please')
+      await expect(mine).toContainText('Edited')
+      await expect(draft).toHaveValue('Keep this draft')
+      await menu(incoming)
+      await expect(button('Edit message')).toHaveCount(0)
+      await expect(button('Delete for everyone')).toHaveCount(0)
+      await button('Forward message').click()
+      await modal.getByText('Lee', { exact: true }).click()
+      await expect(modal).toContainText('Lee')
+      expect(requests).toHaveLength(1)
+      await button('Forward').click()
+      await expect(modal).toContainText('Forwarded to Lee')
+      await button('Close').click()
+      await menu(mine)
+      await button('Delete for everyone').click()
+      await expect(modal).toContainText('This cannot be undone')
+      await button('Close').click()
+      expect(requests).toHaveLength(2)
+      await menu(mine)
+      await button('Delete for everyone').click()
+      await button('Delete for everyone').click()
+      await expect(mine).toContainText('Message deleted')
+      await expect(mine.locator('.row-actions')).toHaveCount(0)
+      await menu(incoming)
+      await button('Forward message').click()
+      await modal.getByText('Lee', { exact: true }).click()
+      await button('Forward').click()
+      await expect(modal).toContainText('Check WhatsApp')
+      await expect(button('Forward')).toHaveCount(0)
+      expect(requests).toMatchObject([
+        { action: 'edit', messageId: 'true_101@lid_NEXT', text: 'Yes please' },
+        { action: 'forward', messageId: 'false_101@lid_FIRST', destination: '222@lid' },
+        { action: 'delete', messageId: 'true_101@lid_NEXT', expected: 'Yes please' },
+        { action: 'forward', destination: '222@lid' },
+      ])
+      expect(sends).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    },
+  )
 }
 
 test('the whole row reveals actions and quoted drafts survive a chat switch and a deliberate resend', async ({
