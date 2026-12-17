@@ -1,4 +1,5 @@
 import { personalAlias } from './contacts.js'
+import { organization } from './organization.js'
 import { address, groupInfo, groupKey } from './groups.js'
 import type { Upload } from './upload.js'
 import { personalKey, reactionCache } from './reactions.js'
@@ -130,9 +131,15 @@ const accepted = z.object({
 const groupAccepted = accepted.partial({ fromMe: true, timestamp: true })
 type Operation = { chatId: string; expires: number; token?: string; actual?: string }
 export type Live = ReturnType<typeof createLive>
-export function createLive(key: string, transport: typeof fetch = fetch, cachePath?: string) {
+export function createLive(
+  key: string,
+  transport: typeof fetch = fetch,
+  cachePath?: string,
+  preferencesPath?: string,
+) {
   const call = gateway(key, transport)
   const reactions = reactionCache(key, cachePath)
+  const preferences = organization(key, preferencesPath)
   let account: string[] = []
   const state = activity(reactions, () => account)
   const operations = new Map<string, Operation>()
@@ -155,6 +162,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
     bindAccount(id: string | null, lid?: string) {
       account = id ? [address(id), ...(lid ? [address(lid)] : [])] : []
       reactions.bind(id)
+      preferences.bind(id)
     },
     group: (chatId: string) => groupInfo(call, chatId, account),
     subscribe: (notify: Parameters<typeof subscribe>[1], closed: () => void, groups = false) =>
@@ -181,9 +189,11 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
       operations.clear()
       reacting.clear()
       state.reset()
+      preferences.reset()
     },
     overview: state.overview,
-    unreadChats: state.unreadChats,
+    preferences,
+    unreadChats: () => state.unreadChats(preferences.quiet),
     async react(input: ReactionRequest, authorized: () => boolean) {
       prune()
       const { operationId, chatId, messageId, reaction } = input
@@ -240,7 +250,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
           messageIds: ids,
         })
       }
-      return { remaining: state.count(input.chatId), counts: state.unreadChats() }
+      return { remaining: state.count(input.chatId), counts: state.unreadChats(preferences.quiet) }
     },
     correlate(messages: Message[]) {
       prune()

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Search, X } from 'lucide-react'
-import { contactChoice, contactsPage, type Chat, type Contact } from '@sift/shared'
+import { chosenContact, contactsPage, type Chat, type Contact } from '@sift/shared'
 import { linkRequest } from './linkRequest'
 import { Avatar } from './Avatar'
 import { Button, Modal } from './ui'
@@ -82,9 +82,9 @@ export function NewChat({
     fail(false)
     try {
       const res = await linkRequest('contact', { id: person.id }, request.signal)
-      const { id } = contactChoice.parse(await res.json())
+      const { id, preferences } = chosenContact.parse(await res.json())
       if (!request.signal.aborted)
-        open({ id, kind: 'personal', name: person.name, avatar: null, last: null })
+        open({ id, preferences, kind: 'personal', name: person.name, avatar: null, last: null })
     } catch {
       if (request.signal.aborted) return
       selection.current = null

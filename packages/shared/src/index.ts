@@ -6,6 +6,20 @@ const id = z.string().min(1).max(256)
 export const personalId = z.string().regex(/^[0-9]{1,32}@(lid|c\.us|s\.whatsapp\.net)$/)
 export const groupId = z.string().regex(/^\d{1,32}(?:-\d{1,32})?@g\.us$/)
 const destination = z.union([personalId, groupId])
+export const pinLimit = 10
+export const chatPreferences = z.strictObject({
+  pinned: z.boolean(),
+  archived: z.boolean(),
+  muted: z.boolean(),
+})
+export type ChatPreferences = z.infer<typeof chatPreferences>
+export const organizeRequest = z.strictObject({
+  chatId: destination,
+  setting: chatPreferences.keyof(),
+  enabled: z.boolean(),
+})
+export type OrganizeRequest = z.infer<typeof organizeRequest>
+export const savedChat = chatPreferences.extend({ chatId: destination })
 const memberSchema = z.object({
   id: personalId,
   lid: personalId.optional(),
@@ -115,6 +129,7 @@ export const chatSchema = z.object({
   kind: z.enum(['personal', 'group']),
   avatar: z.number().int().nonnegative().nullable(),
   hasPicture: z.boolean().optional(),
+  preferences: chatPreferences.optional(),
   unread: z.number().int().nonnegative().optional(),
   newInSift: z.number().int().positive().optional(),
   last: messageSchema.nullable(),
@@ -135,6 +150,7 @@ export const contactsPage = z.strictObject({
   next: z.number().int().positive().nullable(),
 })
 export const contactChoice = z.strictObject({ id: personalId })
+export const chosenContact = contactChoice.extend({ preferences: chatPreferences.optional() })
 export const inboxScope = z.enum(['Personal', 'All', 'Groups'])
 export type InboxScope = z.infer<typeof inboxScope>
 export const pictureQuery = z.strictObject({ chatId: z.union([personalId, groupId]) })
@@ -195,11 +211,14 @@ const countsSchema = z.object({
   group: z.number().int().nonnegative(),
 })
 export type ChatCounts = z.infer<typeof countsSchema>
+export const organizeResult = z.object({ preferences: chatPreferences, counts: countsSchema })
 export const viewResultSchema = z.object({
   remaining: z.number().int().nonnegative(),
   counts: countsSchema.optional(),
 })
 export const overviewSchema = z.object({
+  missingSavedChats: z.literal(true).optional(),
+  organizationRevision: z.number().int().nonnegative().optional(),
   counts: countsSchema.optional(),
   chats: chatsSchema,
   next: z.number().int().nonnegative().nullable(),

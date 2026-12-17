@@ -66,6 +66,16 @@ Open a conversation and scroll up for older messages. When the linked device onl
 
 While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching away from the tab closes the inbox view. Use the back arrow beside Sift to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
 
+### Organize chats
+
+In the linked inbox, use **…** beside a person or group. The menu works without opening the conversation. Changes apply across your Sift browsers. Your WhatsApp settings stay unchanged.
+
+- **Pin chat** keeps up to ten chats at the top across all filters. Pinned chats are ordered by recent activity.
+- **Mute chat** removes the chat from the Personal or Groups tab total. A quiet marker on the row still shows new arrivals. Unmuting restores the count if those messages remain unseen.
+- **Archive chat** removes its pin and moves the conversation out of the inbox until you unarchive it. New messages stay there. Use the archive icon beside search and choose Personal, Groups or All. Use **…** again to restore the chat. Muting survives archiving.
+
+Sift stores encrypted preferences on the private server. Signing out or restarting keeps them. Unlinking clears them. An older pin or archived conversation can be unavailable if the gateway no longer resolves its exact chat ID.
+
 ### Send a personal text
 
 Open an existing chat or choose **New chat** beside the refresh button. Search saved contacts by name or available phone number. Spaces, parentheses, dots and dashes in a phone number are fine. The picker uses named personal contacts synced to the linked device. For large directories, choose **Load more contacts** to extend the search.
@@ -120,7 +130,7 @@ Tap a synced **Voice note** button to fetch the clip, then press play. Playback 
 
 ### New messages, ticks and read receipts
 
-- **Personal** and **Groups** each show how many chats have unseen arrivals in Sift. A chat with five new messages adds one to its tab. Zero badges stay hidden. Search leaves the totals unchanged. Opening a focused thread at the latest message clears visible arrivals locally. Groups never send read receipts. The server shares up to 4,096 activity records across browsers for up to eight hours and resets them on restart or unlink. WhatsApp's unread totals can differ, especially after a disconnect.
+- **Personal** and **Groups** each show how many unmuted inbox chats have unseen arrivals in Sift. A chat with five new messages adds one to its tab. Zero badges stay hidden. Search leaves the totals unchanged. Opening a focused thread at the latest message clears visible arrivals locally. Groups never send read receipts. The server shares up to 4,096 activity records across browsers for up to eight hours and resets them on restart or unlink. WhatsApp's unread totals can differ, especially after a disconnect.
 - **Outgoing ticks** reflect the gateway's acknowledgement for each message. One tick means sent, two gray ticks mean delivered and two blue ticks mean read. Gray ticks can remain even when a later message turns blue. They mean Sift has no read confirmation for that particular text. **Mark texts as read in Sift** controls incoming messages only. A clock means pending. Unknown delivery states have no tick. Groups have no delivery indicators.
 - **Marking texts as read** is a Sift opt-in. In a personal chat, select the crossed-out eye and confirm **Enable for this chat**. Sift can immediately ask WhatsApp to mark visible incoming texts as read. This can affect your phone’s unread state. Your WhatsApp privacy settings stay the same. Select the eye again or leave the thread to stop Sift’s requests. Search, background tabs and scrolling away from the latest message suppress new requests.
 

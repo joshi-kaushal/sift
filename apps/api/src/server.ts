@@ -14,7 +14,7 @@ import { createLinkApp, fileOwner } from './link.js'
 const pairing = process.env.SIFT_LINK === 'true'
 function linkedApp() {
   const key = process.env.SIFT_GATEWAY_KEY ?? ''
-  const live = createLive(key, fetch, '/sift/state/reactions')
+  const live = createLive(key, fetch, '/sift/state/reactions', '/sift/state/organization')
   return createLinkApp(
     createDevice(key, fetch, live.bindAccount),
     fileOwner('/sift/state/owner', process.env.SIFT_SETUP_DIGEST ?? ''),

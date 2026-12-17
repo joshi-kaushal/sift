@@ -11,6 +11,7 @@ import {
   groupId,
   groupQuery,
   inboxScope,
+  organizeRequest,
   pictureQuery,
   photoQuery,
   reactionQuery,
@@ -245,25 +246,35 @@ export function createLinkApp(
           const id = await directory.resolve(choice.data.id, chats)
           // As with overview rows, opening history still gates the first send.
           chats.add(id)
-          return { id }
+          return { id, preferences: live?.preferences.get(id) }
         })
       })
     }
     routes.get('/personal', async (req, res) => {
       const offset = req.query.offset ?? '0'
       const scope = inboxScope.safeParse(req.query.scope ?? 'Personal')
+      if (req.query.archived !== undefined && req.query.archived !== 'true') {
+        res.sendStatus(400)
+        return
+      }
       if (!scope.success || typeof offset !== 'string' || !/^\d{1,7}$/.test(offset)) {
         res.sendStatus(400)
         return
       }
       await respond(res, async () => {
-        const page = await inbox.overview(Number(offset), scope.data, (id, raw) => {
-          const urls = pictures.get(res.locals.id)
-          const url = pictureUrl(raw)
-          if (url) urls?.set(id, url)
-          else urls?.delete(id)
-          return !!url
-        })
+        const page = await inbox.overview(
+          Number(offset),
+          scope.data,
+          (id, raw) => {
+            const urls = pictures.get(res.locals.id)
+            const url = pictureUrl(raw)
+            if (url) urls?.set(id, url)
+            else urls?.delete(id)
+            return !!url
+          },
+          live?.preferences,
+          req.query.archived === 'true',
+        )
         for (const chat of page.chats) {
           listed.get(res.locals.id)?.add(chat.id)
           live?.overview(chat)
@@ -357,6 +368,32 @@ export function createLinkApp(
       res.type(result.type).send(result.bytes)
     })
     if (live) {
+      routes.post('/organize', async (req, res) => {
+        const parsed = organizeRequest.safeParse(req.body)
+        if (!parsed.success) {
+          res.sendStatus(400)
+          return
+        }
+        const session = res.locals.id
+        const allowed = () =>
+          !res.destroyed &&
+          (signedIn.get(session) ?? 0) > clock() &&
+          listed.get(session)?.has(parsed.data.chatId)
+        if (!allowed()) {
+          res.sendStatus(403)
+          return
+        }
+        if ((await device.status()) !== 'connected' || !allowed()) {
+          res.sendStatus(409)
+          return
+        }
+        const preferences = live.preferences.change(parsed.data)
+        if (!preferences) {
+          res.sendStatus(422)
+          return
+        }
+        res.json({ preferences, counts: live.unreadChats() })
+      })
       routes.post('/group', async (req, res) => {
         const parsed = groupQuery.safeParse(req.body)
         if (!parsed.success) {

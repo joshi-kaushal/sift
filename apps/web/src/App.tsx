@@ -9,6 +9,8 @@ import {
   Sun,
   Moon,
   Monitor,
+  Pin,
+  BellOff,
 } from 'lucide-react'
 import type { Chat, ChatCounts, Message, Send, QuoteDraft } from '@sift/shared'
 import { Button, Modal } from './ui'
@@ -32,7 +34,13 @@ export function ChatFilters({
 }) {
   const total = (kind: Chat['kind']) =>
     counts?.[kind] ??
-    chats.filter((chat) => chat.kind === kind && (chat.unread || chat.newInSift)).length
+    chats.filter(
+      (chat) =>
+        chat.kind === kind &&
+        !chat.preferences?.muted &&
+        !chat.preferences?.archived &&
+        (chat.unread || chat.newInSift),
+    ).length
   return (
     <div className="filters" role="group" aria-label="Chat filters">
       {filters.map((value) => {
@@ -94,6 +102,10 @@ export function ChatRow({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <strong className="truncate">{chat.name}</strong>
+          {chat.preferences?.pinned && <Pin size={14} className="chat-flag" aria-label="Pinned" />}
+          {chat.preferences?.muted && (
+            <BellOff size={14} className="chat-flag" aria-label="Muted" />
+          )}
           {last && (
             <time className={unread ? 'unread' : ''}>
               {dayLabel(last.at) === 'Today' ? time(last.at) : dayLabel(last.at)}
@@ -118,7 +130,10 @@ export function ChatRow({
           </span>
           {readOnly && !!chat.newInSift && (
             <span
-              className="count sift-count"
+              className={
+                'count sift-count' +
+                (chat.preferences?.muted || chat.preferences?.archived ? ' quiet-count' : '')
+              }
               title="New messages observed in Sift"
               aria-label={chat.newInSift + ' new in Sift'}
             >

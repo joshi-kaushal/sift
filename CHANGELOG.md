@@ -11,6 +11,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Pin, mute, archive and restore personal and group chats in the linked inbox. Preferences persist across Sift browsers and restarts. Muted and archived conversations stay out of tab totals. WhatsApp settings remain unchanged.
+
 - Open group info, search participants, check posting rights and mention individual members in text. Group changes refresh automatically.
 - Send and open eligible group media, documents and voice notes. React to a message and see observed reactions grouped by emoji. Keep WhatsApp read receipts off for groups.
 

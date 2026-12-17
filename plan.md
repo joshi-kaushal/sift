@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 17 December 2026** — The linked preview supports [group messaging, mentions, media and group info](README.md#send-a-group-message). The owner will test group behavior together later using the [group checklist](#group-phone-checks). During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 17 December 2026** — The linked preview supports [Sift pins, muting and archives](README.md#organize-chats). The owner will test group behavior together later using the [group checklist](#group-phone-checks). During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -185,6 +185,14 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Support quoted text with mentions, media, documents, voice notes and per-member reactions in existing groups. Keep group read updates local. Preserve the personal read preference.
 - [x] Pass 72 offline tests and 27 Chrome tests, including the group flow at 390 and 1366 pixels. Type, lint, formatting, app build and container build passed.
 - [x] Recreate only the local preview. Both services reported healthy and the spare account remained connected. Signed-out group access returned 401. The packaged adapter passed a simulated mention send.
+
+### 3C · Organize chats in Sift
+
+- [x] Verify installed gateway limitations. Save account-bound preferences for listed personal and group conversations. Keep WhatsApp settings unchanged.
+- [x] Pin across pages, archive and restore by scope, and exclude muted and archived arrivals from tab counts. Leave unseen arrivals intact. Check encrypted restart, sign-out, unlink, session isolation and unavailable pins.
+- [x] Pass 78 offline tests and 29 Chrome tests including organization at 390 and 1366 pixels. Build, type checks, lint and formatting passed.
+- [x] Rebuild and restart only Sift. Both local services are healthy. Confirm the spare account stayed connected, the packaged adapter isolated a fictional archive and signed-out preference changes returned 401. No real chat was changed.
+- [ ] On the spare account, pin an older chat, mute a busy one and archive a group. Check another browser after refresh. Verify new arrivals stay quiet, unarchive and unmute, then compare Sift with unchanged WhatsApp settings.
 
 ### Group phone checks
 

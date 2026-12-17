@@ -1,5 +1,6 @@
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { hkdfSync } from 'node:crypto'
+import { existsSync, rmSync } from 'node:fs'
+import { readSnapshot, writeSnapshot } from './snapshot.js'
 import { z } from 'zod'
 import { personalId } from '@sift/shared'
 import { groupKey } from './groups.js'
@@ -49,12 +50,7 @@ export function reactionCache(secret = '', path?: string) {
   function save() {
     if (!path || !key) return
     try {
-      const nonce = randomBytes(12)
-      const cipher = createCipheriv('aes-256-gcm', key, nonce)
-      const body = cipher.update(JSON.stringify([...entries.values()]))
-      const data = Buffer.concat([nonce, body, cipher.final(), cipher.getAuthTag()])
-      writeFileSync(path + '.tmp', data, { mode: 0o600, flush: true })
-      renameSync(path + '.tmp', path)
+      writeSnapshot(path, key, [...entries.values()])
     } catch {
       // A cache failure must never turn a confirmed WhatsApp write into a retry.
       console.warn('Reaction cache write failed')
@@ -91,12 +87,7 @@ export function reactionCache(secret = '', path?: string) {
       key = Buffer.from(hkdfSync('sha256', secret, account, 'sift/reactions/v1', 32))
       if (!existsSync(path)) return
       try {
-        if (statSync(path).size > 4 * 1024 * 1024) throw Error()
-        const bytes = readFileSync(path)
-        const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12))
-        decipher.setAuthTag(bytes.subarray(-16))
-        const plain = Buffer.concat([decipher.update(bytes.subarray(12, -16)), decipher.final()])
-        const restored = entry.array().max(limit).parse(JSON.parse(plain.toString()))
+        const restored = entry.array().max(limit).parse(readSnapshot(path, key))
         for (const item of restored) entries.set(index(item.target, item.own, item.actor), item)
       } catch {
         // Corrupt, rotated secret or different account. Never return a partial result.

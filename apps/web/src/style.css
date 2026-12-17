@@ -208,6 +208,63 @@ textarea::placeholder {
 .chat-row[aria-current] {
   background: var(--selection);
 }
+.organized-row {
+  position: relative;
+}
+.organized-row .chat-row {
+  padding-right: 43px;
+}
+.organized-row .organize-button {
+  position: absolute;
+  right: 1px;
+  top: calc(50% - 20px);
+  color: var(--quiet);
+}
+.chat-flag {
+  flex: none;
+  color: var(--quiet);
+}
+.sift-count.quiet-count {
+  background: var(--shade);
+  color: var(--quiet);
+  font-weight: 500;
+}
+.archive-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--quiet);
+  padding: 6px 12px 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.organize-actions button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+  padding: 14px 12px;
+  text-align: left;
+  border-radius: 14px;
+  font-weight: 600;
+}
+.organize-actions svg {
+  width: 20px;
+  flex: none;
+  color: var(--accent);
+}
+.organize-actions button:hover {
+  background: var(--shade);
+}
+.organize-actions:disabled {
+  opacity: 0.6;
+}
+.organize-actions small {
+  display: block;
+  font-weight: 400;
+  color: var(--quiet);
+  margin-top: 2px;
+}
 .avatar {
   width: 48px;
   height: 48px;

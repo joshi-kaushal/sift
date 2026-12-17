@@ -225,12 +225,12 @@ export function activity(reactions = reactionCache(), linkedIds: () => string[] 
       if (item.fresh && (item.chat ?? item.peer) === chatId) total++
     return total
   }
-  function unreadChats() {
+  function unreadChats(quiet?: (id: string) => boolean) {
     trim()
     const chats = new Set<string>()
     for (const item of records.values()) {
       const chat = item.chat ?? item.peer
-      if (item.fresh && chat) chats.add(chat)
+      if (item.fresh && chat && !quiet?.(chat)) chats.add(chat)
     }
     let group = 0
     for (const chat of chats) if (chat.endsWith('@g.us')) group++

@@ -4,11 +4,17 @@ The default build uses an in-memory adapter. The separate linked preview uses au
 
 ## Implemented chat snapshots
 
-The owner opens the inbox explicitly. The app fetches `GET /api/link/personal?offset=0` and posts the selected ID and optional cursor to `/api/link/history` to keep identifiers out of URLs. Both require an active owner session and connected device. The adapter uses only GET requests to WAHA for these reads. It requests merged identifiers, disables history media downloads and returns an allowlist of fields. No second archive is created.
+The owner opens the inbox explicitly. The app fetches `GET /api/link/personal?offset=0` and posts the selected ID and optional cursor to `/api/link/history` to keep identifiers out of URLs. Both require an active owner session and connected device. The adapter uses GET for paged reads and a read-only filtered POST for specific saved chats. It requests merged identifiers, disables history media downloads and returns an allowlist of fields. No second archive is created.
 
 The overview accepts `scope=Personal` by default. Only `All` and `Groups` include group summaries. All scopes request group refresh signals for the tab badges. The response includes aggregate counts of distinct personal and group chats with fresh arrivals across the bounded activity map, independent of paging and search. The server checks group IDs against previously listed chats for that browser before returning history. The text route accepts listed and opened personal or group chats. Attachment sends require the same access. Missing message previews have no activity timestamp. Profile thumbnails use [session-specific URLs](SECURITY.md#data-handling) kept on the server.
 
 Each page covers up to 30 raw records. The history cursor combines an inclusive timestamp with the number of raw records already consumed at that second. Merge by message ID and preserve the scroll position. This assumes stable gateway ordering within the second. Concurrent changes can still shift offsets. Manual refresh resets paging. Do not treat this snapshot as an event stream.
+
+## Chat organization
+
+The signed-in browser posts an exact listed chat ID, one setting and the desired boolean to `/api/link/organize`. This requires no history request. Recheck the device and browser before saving. Only count distinct unmuted, unarchived chats toward tab totals. Changing preferences never clears arrivals. Other browsers pick up changes on their next overview refresh. A changed revision invalidates older merged pages.
+
+Supplement page zero with up to ten missing pins in the active scope using the gateway's read-only `POST /api/default/chats/overview` with a filtered ID list. Reject extra rows. Preserve the raw paging cursor even when hiding archived records. A failed pin lookup leaves recent chats usable. With `archived=true`, page through batches of 30 saved IDs for the selected scope and fetch only those summaries. Never copy messages or names to the preference store.
 
 ## Starting a personal chat
 

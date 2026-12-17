@@ -15,6 +15,7 @@ import { gateway } from './device.js'
 import { photoLoader, type PhotoLoader } from './photo.js'
 import { deliveryOf, incomingId } from './activity.js'
 import { address, groupKey } from './groups.js'
+import type { Organization } from './organization.js'
 
 const summary = z.object({
   id: z.string(),
@@ -161,26 +162,58 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
     const response = await call('default/chats/' + path)
     return response.json() as Promise<unknown>
   }
+  // Read-only filtered overview. Keep identifier lists in the private request body.
+  async function byId(ids: string[]) {
+    if (!ids.length) return []
+    const response = await call('default/chats/overview', {
+      pagination: { limit: ids.length, offset: 0, merge: true },
+      filter: { ids },
+    })
+    const requested = new Set(ids)
+    return summary
+      .array()
+      .parse(await response.json())
+      .filter((row) => requested.has(row.id))
+  }
   return {
     async overview(
       offset: number,
       scope: InboxScope = 'Personal',
       picture?: (id: string, url?: string | null) => boolean,
+      preferences?: Organization,
+      archived = false,
     ) {
       const limit = 30
-      const rows = z
-        .array(summary)
-        .parse(await get('overview?limit=' + limit + '&merge=true&offset=' + offset))
+      const revision = preferences?.revision
+      const archive = archived ? (preferences?.ids(scope, 'archived') ?? []) : undefined
+      const rows = archive
+        ? await byId(archive.slice(offset, offset + limit))
+        : summary
+            .array()
+            .parse(await get('overview?limit=' + limit + '&merge=true&offset=' + offset))
+      const more = archive ? offset + limit < archive.length : rows.length === limit
+      let missingSavedChats = archive && rows.length < archive.slice(offset, offset + limit).length
+      if (!archived && !offset && preferences) {
+        const missing = preferences
+          .ids(scope, 'pinned')
+          .filter((id) => !rows.some((row) => row.id === id))
+        const extra = await byId(missing).catch(() => [])
+        missingSavedChats = extra.length < missing.length
+        rows.push(...extra)
+      }
       const chats = rows.flatMap(({ id, name, lastMessage, picture: url }) => {
         const group = groupId.safeParse(id).success
         if (group ? scope === 'Personal' : scope === 'Groups' || !personalId.safeParse(id).success)
           return []
+        const flags = preferences?.get(id)
+        if (!!flags?.archived !== archived) return []
         const parsed = entry.safeParse(lastMessage)
         const last = parsed.success ? normalize(parsed.data, id) : null
         const fallback = !group && last && parsed.success ? displayName(parsed.data) : undefined
         return [
           {
             id,
+            preferences: flags,
             kind: group ? 'group' : 'personal',
             name: name?.trim() || fallback || fallbackName(id),
             avatar: null,
@@ -189,7 +222,12 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
           },
         ]
       })
-      return overviewSchema.parse({ chats, next: rows.length === limit ? offset + limit : null })
+      return overviewSchema.parse({
+        chats,
+        missingSavedChats: missingSavedChats || undefined,
+        organizationRevision: revision,
+        next: more ? offset + limit : null,
+      })
     },
     async history(
       input: z.infer<typeof personalQuery>,

@@ -1,5 +1,15 @@
-import { useEffect, useState, useCallback } from 'react'
-import { ArrowLeft, RefreshCw, Search, X, LockKeyhole, SquarePen } from 'lucide-react'
+import { useEffect, useState, useCallback, useRef } from 'react'
+import {
+  Archive,
+  Ellipsis,
+  ArrowLeft,
+  RefreshCw,
+  Search,
+  X,
+  LockKeyhole,
+  SquarePen,
+} from 'lucide-react'
+import { Organize } from './Organize'
 import {
   overviewSchema,
   pageSchema,
@@ -29,6 +39,10 @@ export function Personal({
   connected: boolean
 }) {
   const [scope, switchScope] = useState<InboxScope>('Personal')
+  const [archived, showArchive] = useState(false)
+  const [organizing, organize] = useState<Chat>()
+  const view = '&scope=' + scope + (archived ? '&archived=true' : '')
+  const organizationRevision = useRef<number | undefined>(undefined)
   const updates = useChanges(true)
   const online = connected && updates.online
   const [chats, list] = useState<Chat[]>([])
@@ -51,17 +65,25 @@ export function Personal({
   const [refreshCount, refresh] = useState(0)
   const revision = updates.revision + refreshCount
   const [delayed, delay] = useState(false)
+  const [missingSaved, setMissingSaved] = useState(false)
   useEffect(() => {
     if (!revision || !online || status === 'busy') return
     let stale = false
-    linkRequest('personal?offset=0&scope=' + scope)
+    linkRequest('personal?offset=0' + view)
       .then(async (response) => {
         const data = overviewSchema.parse(await response.json())
         if (stale) return
         setCounts(data.counts)
         delay(false)
+        setMissingSaved(!!data.missingSavedChats)
+        const changed = organizationRevision.current !== data.organizationRevision
+        organizationRevision.current = data.organizationRevision
+        if (changed) {
+          cursor(data.next)
+          more(0)
+        }
         list((existing) => {
-          const rows = new Map(existing.map((chat) => [chat.id, chat]))
+          const rows = new Map((changed ? [] : existing).map((chat) => [chat.id, chat]))
           for (const chat of data.chats) rows.set(chat.id, chat)
           return [...rows.values()].sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0))
         })
@@ -72,15 +94,21 @@ export function Personal({
     return () => {
       stale = true
     }
-  }, [revision, online, status, scope])
+  }, [revision, online, status, view])
   useEffect(() => {
     let stale = false
     setStatus('busy')
-    linkRequest('personal?offset=' + offset + '&scope=' + scope)
+    linkRequest('personal?offset=' + offset + view)
       .then(async (response) => {
         const data = overviewSchema.parse(await response.json())
         if (stale) return
+        if (offset && organizationRevision.current !== data.organizationRevision) {
+          more(0)
+          return
+        }
+        organizationRevision.current = data.organizationRevision
         setCounts(data.counts)
+        setMissingSaved(!!data.missingSavedChats)
         list((existing) => {
           const rows = new Map((offset ? existing : []).map((chat) => [chat.id, chat]))
           for (const chat of data.chats) rows.set(chat.id, chat)
@@ -95,7 +123,7 @@ export function Personal({
     return () => {
       stale = true
     }
-  }, [offset, attempt, scope])
+  }, [offset, attempt, view])
   useEffect(() => {
     const back = () => select(undefined)
     window.addEventListener('popstate', back)
@@ -112,6 +140,18 @@ export function Personal({
     refresh((n) => n + 1)
   }
   const shown = filterChats(chats, scope, query)
+    .filter((chat) => !!chat.preferences?.archived === archived)
+    .sort((a, b) => Number(!!b.preferences?.pinned) - Number(!!a.preferences?.pinned))
+  function toggleArchive() {
+    showArchive(!archived)
+    list([])
+    search('')
+    more(0)
+    cursor(null)
+    select(undefined)
+    delay(false)
+    setStatus('busy')
+  }
   function choose(value: InboxScope) {
     if (value === scope) return
     switchScope(value)
@@ -150,33 +190,68 @@ export function Personal({
           </Button>
         </div>
         <div className="tools">
-          <label className="search">
-            <Search size={18} />
-            <input
-              type="text"
-              placeholder="Search loaded chats"
-              aria-label="Search loaded chats"
-              autoComplete="off"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            {query && (
-              <Button aria-label="Clear search" onClick={() => search('')}>
-                <X size={16} />
+          <div className="flex items-center gap-2">
+            {archived && (
+              <Button aria-label="Back to inbox" title="Back to inbox" onClick={toggleArchive}>
+                <ArrowLeft size={20} />
               </Button>
             )}
-          </label>
+            <label className="search min-w-0 flex-1">
+              <Search size={18} />
+              <input
+                type="text"
+                placeholder={archived ? 'Search archived chats' : 'Search loaded chats'}
+                aria-label={archived ? 'Search archived chats' : 'Search loaded chats'}
+                autoComplete="off"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              {query && (
+                <Button aria-label="Clear search" onClick={() => search('')}>
+                  <X size={16} />
+                </Button>
+              )}
+            </label>
+            {!archived && (
+              <Button aria-label="Archived chats" title="Archived chats" onClick={toggleArchive}>
+                <Archive size={20} />
+              </Button>
+            )}
+          </div>
           <ChatFilters active={scope} choose={choose} chats={chats} counts={counts} />
         </div>
         <div className="list">
+          {archived && (
+            <h2 className="archive-heading">
+              <Archive size={16} />
+              Archived in Sift
+            </h2>
+          )}
+          {missingSaved && status === 'ready' && (
+            <p className="notice" role="status">
+              {archived ? 'Some archived chats are unavailable.' : 'Some pins are unavailable.'}{' '}
+              <button className="underline" onClick={reload}>
+                Refresh
+              </button>
+            </p>
+          )}
           {shown.map((chat) => (
-            <ChatRow
-              key={chat.id}
-              chat={chat}
-              active={selected?.id === chat.id}
-              open={() => open(chat)}
-              readOnly
-            />
+            <div className="organized-row" key={chat.id}>
+              <ChatRow
+                chat={chat}
+                active={selected?.id === chat.id}
+                open={() => open(chat)}
+                readOnly
+              />
+              <Button
+                className="organize-button"
+                aria-label={'Organize ' + chat.name}
+                title="Organize chat"
+                onClick={() => organize(chat)}
+              >
+                <Ellipsis size={19} />
+              </Button>
+            </div>
           ))}
           {status === 'busy' ? (
             <p className="notice" role="status">
@@ -188,15 +263,17 @@ export function Personal({
             </p>
           ) : (
             <>
-              {!shown.length && (
+              {!shown.length && !missingSaved && (
                 <p className="notice">
                   {query
                     ? 'No matching chats loaded'
-                    : scope === 'Groups'
-                      ? 'No groups in the loaded history'
-                      : scope === 'All'
-                        ? 'No chats in the loaded history'
-                        : 'No personal chats in the loaded history'}
+                    : archived
+                      ? 'No archived chats in this view'
+                      : scope === 'Groups'
+                        ? 'No groups in the loaded history'
+                        : scope === 'All'
+                          ? 'No chats in the loaded history'
+                          : 'No personal chats in the loaded history'}
                 </p>
               )}
               {next !== null && (
@@ -221,6 +298,24 @@ export function Personal({
           </span>
         </div>
       </aside>
+      {organizing && (
+        <Organize
+          chat={organizing}
+          online={online}
+          close={() => organize(undefined)}
+          saved={(preferences, totals) => {
+            setCounts(totals)
+            const id = organizing.id
+            list((current) =>
+              current.map((chat) => (chat.id === id ? { ...chat, preferences } : chat)),
+            )
+            if (preferences.archived !== archived && selected?.id === id) select(undefined)
+            organize(undefined)
+            more(0)
+            retry((n) => n + 1)
+          }}
+        />
+      )}
       {picking && (
         <NewChat
           online={online}
@@ -228,6 +323,7 @@ export function Personal({
           open={(person) => {
             pick(false)
             search('')
+            if (archived !== !!person.preferences?.archived) toggleArchive()
             if (scope === 'Groups') choose('Personal')
             open(chats.find((chat) => chat.id === person.id) ?? person)
           }}
