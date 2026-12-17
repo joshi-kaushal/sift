@@ -4,6 +4,7 @@ import {
   ArrowUp,
   CheckCheck,
   FileImage,
+  Mic,
   Paperclip,
   Search,
   Smile,
@@ -33,6 +34,7 @@ import type { Pending } from './App'
 import { Button, Modal } from './ui'
 import { Avatar } from './Avatar'
 import { SharedFile } from './SharedFile'
+import { VoiceNote } from './VoiceNote'
 import { useAttachment, uploadFile } from './Attachment'
 import { sendReply } from './useReplies'
 
@@ -116,7 +118,8 @@ export function Thread(props: Props) {
   const latest = chat.last
   const [receipts, allowReceipts] = useState(false)
   const [explain, showExplanation] = useState(false)
-  const attachment = useAttachment(live && !!compose, !online || !page || !!pending)
+  const [voiceOpen, setVoiceOpen] = useState(false)
+  const attachment = useAttachment(live && !!compose, !online || !page || !!pending || voiceOpen)
   const viewWarning = useViewed(
     log,
     chat,
@@ -128,6 +131,7 @@ export function Thread(props: Props) {
       !failure &&
       !staleHistory &&
       !attachment.open &&
+      !voiceOpen &&
       !showArt &&
       !photoId &&
       !sharedFile &&
@@ -333,7 +337,7 @@ export function Thread(props: Props) {
       submitting.current = false
     }
   }
-  async function sendAttachment(file: File, caption: string) {
+  async function sendAttachment(file: File, caption: string, voice?: true) {
     if (!live || !compose || !page || !online || pending || submitting.current) return
     const { setPending, sent } = compose
     const operationId = crypto.randomUUID()
@@ -343,7 +347,8 @@ export function Thread(props: Props) {
       operationId,
       quote,
       attachment: true,
-      text: attachmentLabel(file.name, caption),
+      voice,
+      text: voice ? 'Voice note' : attachmentLabel(file.name, caption),
       state: 'sending',
     }
     submitting.current = true
@@ -353,7 +358,7 @@ export function Thread(props: Props) {
     props.setQuote?.()
     try {
       const result = await uploadFile(
-        { chatId: id, operationId, caption, name: file.name, replyTo: quote?.id },
+        { chatId: id, operationId, caption, name: file.name, replyTo: quote?.id, voice },
         file,
         (progress) => setPending({ ...item, progress }, operationId),
       )
@@ -550,8 +555,10 @@ export function Thread(props: Props) {
                           disabled={!online}
                           onClick={() => openFile(message)}
                         >
-                          <Paperclip size={18} />
-                          <span className="min-w-0 truncate">{message.file.name}</span>
+                          {message.voice ? <Mic size={18} /> : <Paperclip size={18} />}
+                          <span className="min-w-0 truncate">
+                            {message.voice ? 'Voice note' : message.file.name}
+                          </span>
                           <small>{Math.ceil(message.file.size / 1024)} KiB</small>
                         </button>
                         {message.text.includes(' · ') &&
@@ -656,14 +663,20 @@ export function Thread(props: Props) {
                       : 'Sending…'
                     : pending.state === 'unknown'
                       ? 'Delivery unknown'
-                      : pending.attachment
-                        ? 'File rejected. Check format and size.'
-                        : 'Send failed'}
+                      : pending.voice
+                        ? 'Voice note rejected. Record a new note to try again.'
+                        : pending.attachment
+                          ? 'File rejected. Check format and size.'
+                          : 'Send failed'}
                   {compose && pending.state !== 'sending' && (
                     <>
                       {pending.attachment ? (
                         pending.state === 'unknown' && (
-                          <span>Check WhatsApp before attaching again.</span>
+                          <span>
+                            {pending.voice
+                              ? 'Check WhatsApp before recording again.'
+                              : 'Check WhatsApp before attaching again.'}
+                          </span>
                         )
                       ) : (
                         <button disabled={!online} onClick={() => confirm(true)}>
@@ -748,15 +761,31 @@ export function Thread(props: Props) {
                 }
               }}
             />
-            <Button
-              className="send"
-              aria-label="Send message"
-              variant="default"
-              disabled={!online || !draft.trim() || !!pending || !page}
-              onClick={() => void send(draft)}
-            >
-              <ArrowUp size={23} strokeWidth={2.3} />
-            </Button>
+            {live && !draft.trim() ? (
+              <Button
+                className="send"
+                variant="default"
+                title="Record voice note"
+                aria-label="Record voice note"
+                disabled={!online || !!pending || !page}
+                onClick={() => {
+                  pickEmoji(false)
+                  setVoiceOpen(true)
+                }}
+              >
+                <Mic size={22} />
+              </Button>
+            ) : (
+              <Button
+                className="send"
+                aria-label="Send message"
+                variant="default"
+                disabled={!online || !draft.trim() || !!pending || !page}
+                onClick={() => void send(draft)}
+              >
+                <ArrowUp size={23} strokeWidth={2.3} />
+              </Button>
+            )}
           </div>
         </div>
       ) : group ? (
@@ -777,6 +806,18 @@ export function Thread(props: Props) {
         </div>
       )}
       {attachment.review(chat.name, !!props.quote, sendAttachment)}
+      {voiceOpen && live && compose && (
+        <VoiceNote
+          name={chat.name}
+          quoted={!!props.quote}
+          disabled={!online || !page || !!pending}
+          close={() => setVoiceOpen(false)}
+          send={(file) => {
+            setVoiceOpen(false)
+            void sendAttachment(file, '', true)
+          }}
+        />
+      )}
       {explain && (
         <Modal title="Mark texts as read in Sift?" onClose={() => showExplanation(false)}>
           <p>

@@ -10,7 +10,7 @@ The first usable release is **personal text**. The mock build is a development c
 | 1 · Foundation | npm workspaces, mock API and responsive client | Local inbox, tests and mock Docker health verified. Real mobile keyboard check remains open. |
 | 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Spare account linked. Personal previews match phone. Live incoming reply confirmed. Verify recovery, group browsing and deeper history against the phone. |
 | 3 · Messaging | Personal text milestone, then group text and richer actions | Owner confirmed two-way personal text. Delivery indicators, Sift arrival counts and opt-in read receipts implemented. Verify receipt propagation on the spare phone. Groups remain read-only. |
-| 4 · Multimedia | Attachments and voice notes | Personal uploads, inline photo previews, on-demand playback and downloads implemented in the linked preview. Verify phone round trips and cleanup. Voice recording remains pending. |
+| 4 · Multimedia | Attachments and voice notes | Personal uploads, inline photo previews, voice recording and on-demand playback implemented in the linked preview. Verify native voice notes in both directions on a phone and check temporary file cleanup. |
 | 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | Keyboard, accessibility, themes, slow networks, reconnect and mobile keyboard tested. |
 | 6 · Production | Private Railway deployment | Review [operations](SECURITY.md), rehearse restore and rollback, obtain explicit approval before deploying. |
 
@@ -28,8 +28,9 @@ The first usable release is **personal text**. The mock build is a development c
 - **Known limitations and improvements page.** Explain that Sift can miss reactions added, changed or removed while disconnected. Reconnecting can leave a reaction missing or an old emoji visible because the gateway omits reactions from history. Track better handling of future gaps. Recovering previously lost reactions is out of scope.
 - **Groups and chat organization.** All, Personal and Groups filters and available sender names are in the preview. Add group text, group details, participants, mentions and group updates. Verify pin and archive behavior separately from message pins. Advanced group administration stays outside the MVP.
 - **Message actions.** The owner confirmed reactions and quoting in Sift. Observed personal reactions now survive app restarts for up to 30 days. Compare changes and removals with the spare phone across a restart and check gaps while disconnected. Add edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
-- **Media.** Test personal attachments on the spare phone, including captions, filename preservation, codec support and expired files. Verify native mobile file pickers. Add microphone recording and voice-note sending separately.
-- **Sent attachments after expiry · post-MVP, low priority.** Supported sent files can now reopen on demand from synced history while the gateway has them. Decide separately whether access after expiry warrants retaining a private copy.
+- **Media.** Test personal attachments on the spare phone, including captions, filename preservation, codec support and expired files. Verify native mobile file pickers, microphone permissions, interruptions and voice playback after refresh.
+- **Reopening sent audio · deferred.** The owner could reopen a sent PDF but could not open an audio file. Reproduce with a named audio attachment and check retrieval, type validation and browser playback separately. The cause is unknown. Track this separately from microphone voice notes.
+- **Sent attachments after expiry · post-MVP, low priority.** Decide separately whether access after expiry warrants retaining a private copy.
 - **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
 
 ## Design throughout

@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Record a personal voice note, stop to listen, then discard or send it. Open eligible synced voice notes on demand. The microphone stops when the tab is hidden.
+
 - Attach a photo, video, audio file or document in a linked personal chat. Choose, paste or drop one file, preview it, add a caption and send explicitly. Open supported synced files on demand for playback or download.
 
 - Start a personal chat from saved contacts in the linked inbox. Search by name or available phone number, reopen a known chat or compose a first text without synced history.

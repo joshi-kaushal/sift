@@ -46,6 +46,9 @@ const entry = z.object({
       Info: z.object({ PushName: z.string().nullish() }).nullish(),
       Message: z
         .object({
+          audioMessage: z
+            .object({ PTT: z.boolean().optional(), ptt: z.boolean().optional() })
+            .nullish(),
           extendedTextMessage: z
             .object({
               contextInfo: z.object({ remoteJID: z.string().nullish() }).nullish(),
@@ -95,6 +98,9 @@ function normalize(item: Entry, chatId: string): Message | null {
   }
   const body = item.body?.trim()
   if (item.hasMedia) {
+    const audio = item._data?.Message?.audioMessage
+    if (audio?.PTT || audio?.ptt)
+      return { ...base, type: 'attachment', text: 'Voice note', voice: true }
     const kind = item.media?.mimetype?.split('/')[0]
     const label =
       kind === 'image'

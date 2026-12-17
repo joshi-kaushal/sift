@@ -111,3 +111,7 @@ On 2026-12-16 extend personal text to contacts outside the loaded overview. Load
 ## D23 · Review one personal attachment before sending
 
 On 2026-12-17 expand the planned photo flow to video, audio and documents at the owner's request. Reuse the linked personal composer and D04 delivery rules. Start with one file, up to 8 MiB for photos to match the existing viewer and 16 MiB otherwise to bound memory during multipart parsing and base64 conversion. Check binary formats with the adapter's `file-type` dependency, including Office packages that share a ZIP container. Keep the original audio as a file with a name. Send MP4 as video without conversion and other supported videos as files. Browser codec support can vary. Keep microphone recording and multiple selection separate.
+
+## D24 · Review personal voice notes before sending
+
+On 2026-12-17 use the browser recorder and the existing private gateway's voice conversion. Keep named audio attachments under D23. Start the microphone only on request, stop after five minutes or when the tab is hidden, and require a separate Send action. Limit the recording upload to 8 MiB. Reuse D04 and the existing on-demand loader. Do not issue played receipts or keep a recording archive.

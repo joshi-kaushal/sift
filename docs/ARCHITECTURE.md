@@ -48,7 +48,9 @@ The linked adapter binds the reaction cache to the validated account from the ex
 
 ## Personal attachments
 
-`POST /api/link/attachment` receives a multipart file and JSON metadata. Validate the recipient, optional quote and session exactly as for text. Use the shared operation registry and reserve an ID before dispatch. Forward only validated bytes as inline base64 to the fixed image, video or file endpoint. The API waits up to 90 seconds for that gateway call. A media response may carry only the serialized outgoing ID. Use that ID and the reserved token to reconcile the bubble in the same chat. Never issue a second send to recover a missing response.
+`POST /api/link/attachment` receives a multipart file and JSON metadata. Validate the recipient, optional quote and session exactly as for text. Use the shared operation registry and reserve an ID before dispatch. Forward only validated bytes as inline base64 to the fixed image, video, file or voice endpoint. The API waits up to 90 seconds for that gateway call. A media response may carry only the serialized outgoing ID. Use that ID and the reserved token to reconcile the bubble in the same chat. Never issue a second send to recover a missing response.
+
+Only recordings use `voice: true` with an empty caption and a fixed filename. Check the WebM, Ogg or MP4 container and audio markers before calling `sendVoice` with `convert: true`. WAHA converts to Ogg/Opus. Identify synced voice notes by the audio message's push-to-talk flag and accept the gateway's `.oga` suffix for verified Ogg voice messages.
 
 `POST /api/link/file` uses the same bounded per-login history grants as the photo route. The browser receives a filename, MIME type and size before opening a supported item. On explicit open, recheck gateway metadata and integrity, then release the browser blob URL when the viewer closes. Downloads remain sensitive on the owner's device.
 

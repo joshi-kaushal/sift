@@ -1,4 +1,10 @@
 export const fileLimit = 16 * 1024 * 1024
+export const voiceLimit = 8 * 1024 * 1024
+export const voiceFormats = [
+  { name: 'voice.webm', mime: 'audio/webm', recorder: 'audio/webm;codecs=opus' },
+  { name: 'voice.ogg', mime: 'audio/ogg', recorder: 'audio/ogg;codecs=opus' },
+  { name: 'voice.m4a', mime: 'audio/mp4', recorder: 'audio/mp4' },
+] as const
 export const captionLimit = 1024
 const office = 'application/vnd.openxmlformats-officedocument.'
 const types = {

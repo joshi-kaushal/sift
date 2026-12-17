@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 17 December 2026** — The [linked preview](README.md#attach-a-file) now supports personal photos, videos, audio files and documents. Verify real attachment round trips separately. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 17 December 2026** — The linked preview now supports [personal voice notes](README.md#voice-notes). Verify recording and playback with the spare phone. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -155,4 +155,13 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Pass 59 unit, component and API tests plus 23 Chrome tests at desktop and phone widths. Verify malformed files, unsupported formats, access boundaries, hash mismatch, view-once exclusion, cancellation, draft preservation, audio preview and a lost send response. Build, type, lint and format checks passed.
 - [x] Rebuild the local linked container. Confirm both services healthy, spare account connected, unauthorized upload and download denied, and one simulated file send in the packaged adapter.
 - [x] Owner confirmed the attachment flow. Recognize wrapped sent documents with or without captions and reuse the on-demand loader. Access after expiry remains a low-priority [post-MVP item](docs/ROADMAP.md#later-scope).
+- [ ] Deferred by owner. Reopening a sent PDF worked. Opening an audio file failed. Reproduce the [audio attachment issue](docs/ROADMAP.md#later-scope) separately from native voice notes.
 - [ ] Confirm one real photo, MP4, audio file and document with a consenting test contact. Check captions, filenames, phone playback, history echo after refresh, duplicate counts and temporary file expiry. Try the native phone file picker separately.
+
+### 2N · Personal voice notes
+
+- [x] Check the installed converter and GOWS audio builder with synthetic tones and a stub client. See [Phase 0](docs/PHASE-0.md#unpaired-checks).
+- [x] Record on request, stop, preview, discard or explicitly send. Reuse personal quote, authorization, upload and uncertain delivery rules. Open eligible synced voice notes on demand.
+- [x] Pass 63 offline tests and 25 Chrome tests at 390 and 1366 px. Cover permission denial, preview playback, offline send gating, discarding on tab hide, microphone release, single dispatch and incoming media validation. Build, type, lint and formatting checks passed.
+- [x] Rebuild the local preview. Confirm both services healthy, spare account connected, recorder and tab-switch warning present and signed-out upload denied. No live voice note was sent.
+- [ ] Check native WhatsApp rendering, duration, waveform, quote and playback on the spare phone. Receive a reply voice note, play it in Sift and check again after refresh. Verify mobile permissions and interruptions separately.

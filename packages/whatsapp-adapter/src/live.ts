@@ -248,7 +248,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
           chatId,
           id: op.token,
           file: input.file,
-          caption: input.caption,
+          ...(input.method === 'sendVoice' ? { convert: true } : { caption: input.caption }),
           reply_to: input.replyTo,
           ...(input.method === 'sendVideo' ? { convert: false, asNote: false } : {}),
         })
@@ -270,7 +270,8 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
           operationId,
           from: 'me',
           type: 'attachment',
-          text: attachmentLabel(input.name, input.caption),
+          text: input.voice ? 'Voice note' : attachmentLabel(input.name, input.caption),
+          voice: input.voice,
           at: result.timestamp ? result.timestamp * 1000 : Date.now(),
           delivery: deliveryOf(result) ?? 'sent',
           canReact: true,

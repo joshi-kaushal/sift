@@ -152,6 +152,94 @@ it('routes verified formats, limits size and keeps audio as a named file', async
   expect(await prepareUpload(meta(name), new Blob([pdf], { type: 'image/jpeg' }))).toBeUndefined()
 })
 
+function opusHeader() {
+  const data = Buffer.alloc(47)
+  data.write('OggS')
+  data[26] = 1
+  data[27] = 19
+  data.write('OpusHead', 28)
+  return data
+}
+
+it('requires verified audio and explicit voice metadata for a converted voice send', async () => {
+  const { app, login, history, sends } = fixture()
+  const auth = await login()
+  await history(auth)
+  const input = { ...meta('voice.ogg'), caption: '', voice: true }
+  const bytes = opusHeader()
+  const send = (body: object, data: Buffer = bytes) =>
+    app
+      .post('/api/link/attachment')
+      .set(auth)
+      .field('meta', JSON.stringify(body))
+      .attach('file', data, { filename: 'upload', contentType: 'audio/ogg' })
+  await send({ ...input, caption: 'unexpected' }).expect(422)
+  await send({ ...input, name: 'voice.webm' }).expect(422)
+  await send(input, pdf).expect(422)
+  expect(sends).not.toHaveBeenCalled()
+  const result = await send(input).expect(200)
+  expect(result.body).toMatchObject({
+    text: 'Voice note',
+    voice: true,
+    operationId: input.operationId,
+  })
+  expect(String(sends.mock.calls[1][0])).toMatch(/\/sendVoice$/)
+  expect(JSON.parse(String(sends.mock.calls[1][1]?.body))).toEqual({
+    session: 'default',
+    chatId,
+    id: 'UPLOAD123',
+    convert: true,
+    file: { filename: 'voice.ogg', mimetype: 'audio/ogg', data: bytes.toString('base64') },
+  })
+  await send(input).expect(502)
+  expect(sends).toHaveBeenCalledTimes(2)
+})
+
+it('opens an eligible incoming voice note only on demand, without sending a played receipt', async () => {
+  const bytes = opusHeader()
+  const mimetype = 'audio/ogg; codecs=opus'
+  const audioMessage = {
+    PTT: true,
+    mimetype,
+    fileLength: bytes.length,
+    fileSHA256: createHash('sha256').update(bytes).digest('base64'),
+    viewOnce: false,
+  }
+  const incoming = {
+    ...row,
+    body: '',
+    media: { mimetype },
+    _data: { ...row._data, Message: { audioMessage } },
+  }
+  const fetchVoice = vi.fn<typeof fetch>(async (url) => {
+    if (String(url).includes('downloadMedia=false')) return Response.json([incoming])
+    if (String(url).includes('downloadMedia=true'))
+      return Response.json({
+        ...incoming,
+        media: { mimetype, url: 'http://localhost:3000/api/files/default/ABC.oga' },
+      })
+    expect(String(url)).toBe('http://sift-gateway:3000/api/files/default/ABC.oga')
+    return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': mimetype } })
+  })
+  const inbox = createInbox('fixture', fetchVoice)
+  let open: import('@sift/whatsapp-adapter').PhotoLoader | undefined
+  const history = () =>
+    inbox.history({ chatId }, false, (_, load) => {
+      open = load
+    })
+  expect((await history()).messages[0]).toMatchObject({
+    voice: true,
+    text: 'Voice note',
+    file: { name: 'Voice note.ogg', mime: 'audio/ogg' },
+  })
+  expect(fetchVoice).toHaveBeenCalledTimes(1)
+  expect((await open?.(() => true))?.bytes).toEqual(bytes)
+  expect(fetchVoice).toHaveBeenCalledTimes(3)
+  expect(fetchVoice.mock.calls.every(([, opts]) => opts?.method === 'GET')).toBe(true)
+  audioMessage.viewOnce = true
+  expect((await history()).messages[0]).not.toHaveProperty('file')
+})
+
 it('reconciles a lost attachment response against the same chat without retrying the upload', async () => {
   const transport = vi
     .fn<typeof fetch>()

@@ -23,6 +23,7 @@ export type Pending = Send & {
   state: 'sending' | 'unknown' | 'failed'
   quote?: QuoteDraft
   attachment?: boolean
+  voice?: true
   progress?: number
 }
 export function filterChats(chats: Chat[], filter: Filter, query: string) {

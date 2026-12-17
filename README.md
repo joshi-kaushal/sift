@@ -90,7 +90,15 @@ In a linked personal conversation, choose **Enable replies**. Click the papercli
 
 Send one file at a time. Upload progress covers the transfer to Sift. The sending indicator then waits for the gateway. If delivery is unknown, check WhatsApp before dismissing the warning and selecting the file again. Sift keeps no upload queue.
 
-Tap an eligible synced filename to fetch the file on demand. Compatible audio and video can play in the browser. Choose **Download** to save a copy. A file may be unavailable if expired, oversized, view-once or missing the metadata needed to verify it. Voice-note recording is separate work.
+Tap an eligible synced filename to fetch the file on demand. Compatible audio and video can play in the browser. Choose **Download** to save a copy. A file may be unavailable if expired, oversized, view-once or missing the metadata needed to verify it. Reopening a sent audio file [failed in one owner check](docs/ROADMAP.md#later-scope).
+
+### Voice notes
+
+In a linked personal chat, **Enable replies** and leave the message box empty. Tap the microphone to record. Allow microphone access when prompted. Tap **Stop** to listen, then **Send** or **Discard**. A selected text quote applies to the voice note. Switching tabs or closing the dialog stops the microphone and discards the unsent clip.
+
+Recording needs a compatible browser on localhost or HTTPS. Clips stay in the tab until you send them. The recorder stops at five minutes and rejects clips over 8 MiB. If delivery is unknown, check WhatsApp before recording another note.
+
+Tap a synced **Voice note** button to fetch the clip, then press play. Playback sends no played receipt. An unavailable clip may appear as a label only.
 
 ### Photos and reactions
 

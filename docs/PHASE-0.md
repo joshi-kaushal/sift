@@ -82,6 +82,8 @@ These mappings come from the installed OpenAPI schema. Only the server version, 
 
 ## Unpaired checks
 
+**2026-12-17 · Voice notes.** The installed voice request schema accepts a binary file, optional reply target and required conversion flag. Generated WebM/Opus, Ogg/Opus and MP4/AAC tones passed the pinned GOWS audio builder with a stub client. All produced Ogg/Opus, duration, reserved ID and quote target. Waveform data varied by sample. The installed media manager resolves the voice MIME to `.oga`. Chrome recordings made with an oscillator passed the Sift adapter for WebM and MP4. No real microphone, phone delivery or playback on a linked device was tested.
+
 1. Confirm Docker server availability. Resolve the pinned manifest for the host architecture. Start only the isolated, authenticated gateway with a disposable empty volume, no public port and no WhatsApp session.
 2. From the private network inspect the running version and [Swagger document at `/-json`](https://waha.devlike.pro/docs/how-to/swagger/). Record image digest, engine and schema differences. Check authentication on private data routes. Keep Swagger private.
 3. Map the [candidate Sift routes](ARCHITECTURE.md#sift-contracts) to actual methods, paths, body shapes, errors, identifiers and event schemas. Check [session lifecycle](https://waha.devlike.pro/docs/how-to/sessions/), QR, contacts, groups, history, reads, actions and media. Exercise schema validators with synthetic inputs.

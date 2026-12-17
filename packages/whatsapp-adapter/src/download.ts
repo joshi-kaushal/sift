@@ -27,7 +27,9 @@ const envelope = z.object({
     IsViewOnceV2: z.literal(false).optional(),
     IsViewOnceV2Extension: z.literal(false).optional(),
     Message: z.object({
-      audioMessage: details.optional(),
+      audioMessage: details
+        .extend({ PTT: z.boolean().optional(), ptt: z.boolean().optional() })
+        .optional(),
       videoMessage: details.optional(),
       documentMessage: details.optional(),
       documentWithCaptionMessage: z
@@ -62,7 +64,8 @@ function identify(raw: unknown) {
   const mime = normalizedMime(part.mimetype)
   const ext = extensionFor(mime)
   if (!ext || mime.startsWith('image/') || mime !== normalizedMime(media.mimetype)) return
-  const name = part.fileName || media.filename || 'Attachment.' + ext
+  const voice = mime === 'audio/ogg' && !!(audioMessage?.PTT || audioMessage?.ptt)
+  const name = voice ? 'Voice note.ogg' : part.fileName || media.filename || 'Attachment.' + ext
   if (fileInfo(name)?.mime !== mime) return
   return {
     id,
@@ -70,6 +73,7 @@ function identify(raw: unknown) {
     name,
     mime,
     ext,
+    voice,
     size: part.fileLength,
     hash: part.fileSHA256,
     url: media.url,
@@ -91,15 +95,17 @@ export function download(call: ReturnType<typeof gateway>, chatId: string, raw: 
     if (
       !allowed() ||
       current?.id !== id ||
+      current.voice !== info.voice ||
       current.mime !== mime ||
       current.size !== size ||
       current.hash !== hash
     )
       return
     const base = 'files/default/' + token + '.'
-    const suffix = [ext, name.split('.').at(-1)!.toLowerCase()].find(
-      (s) => current.url === 'http://localhost:3000/api/' + base + s,
-    )
+    // WAHA's mime-types lookup uses .oga for audio/ogg; codecs=opus.
+    const suffix = (
+      info.voice ? ['oga', 'ogg'] : [ext, name.split('.').at(-1)!.toLowerCase()]
+    ).find((s) => current.url === 'http://localhost:3000/api/' + base + s)
     if (!suffix) return
     const bytes = await privateBytes(call, base + suffix, mime, size, hash, allowed)
     if (bytes && allowed() && (await validBytes(mime, bytes))) return { type: mime, bytes, name }

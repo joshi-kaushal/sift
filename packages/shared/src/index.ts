@@ -59,6 +59,7 @@ export const messageSchema = z.discriminatedUnion('type', [
   }),
   base.extend({
     type: z.literal('attachment'),
+    voice: z.literal(true).optional(),
     text: z.string(),
     art: z.enum(['alpine', 'beach']).optional(),
     file: z
@@ -130,6 +131,7 @@ export type ReplyRequest = z.infer<typeof replySchema>
 export const attachmentRequest = replySchema.omit({ text: true }).extend({
   caption: z.string().trim().max(captionLimit),
   name: z.string().min(1).max(180),
+  voice: z.literal(true).optional(),
 })
 export type AttachmentRequest = z.infer<typeof attachmentRequest>
 export const viewedSchema = z.strictObject({
