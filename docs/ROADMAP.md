@@ -29,6 +29,7 @@ The first usable release is **personal text**. The mock build is a development c
 - **Groups and chat organization.** All, Personal and Groups filters and available sender names are in the preview. Add group text, group details, participants, mentions and group updates. Verify pin and archive behavior separately from message pins. Advanced group administration stays outside the MVP.
 - **Message actions.** The owner confirmed reactions and quoting in Sift. Observed personal reactions now survive app restarts for up to 30 days. Compare changes and removals with the spare phone across a restart and check gaps while disconnected. Add edits, deletion, forwarding and optional link previews where supported. Reconcile mutations from the phone. Review preview privacy before fetching URLs.
 - **Media.** Test personal attachments on the spare phone, including captions, filename preservation, codec support and expired files. Verify native mobile file pickers. Add microphone recording and voice-note sending separately.
+- **Reopen sent attachments · post-MVP, low priority.** Make it easy to reopen a sent document, audio clip, video or photo after leaving the chat or restarting Sift. First check what the gateway can retrieve on demand from synced history. Show when a file is unavailable. Decide separately whether access after expiry warrants retaining a private copy.
 - **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
 
 ## Design throughout
