@@ -1,15 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import {
-  Archive,
-  Ellipsis,
-  ArrowLeft,
-  RefreshCw,
-  Search,
-  X,
-  LockKeyhole,
-  SquarePen,
-} from 'lucide-react'
-import { Organize } from './Organize'
+import { Archive, ArrowLeft, RefreshCw, Search, X, LockKeyhole, SquarePen } from 'lucide-react'
+import { Organize, OrganizedRow } from './Organize'
 import {
   overviewSchema,
   pageSchema,
@@ -18,7 +9,7 @@ import {
   type InboxScope,
 } from '@sift/shared'
 import { Button } from './ui'
-import { ChatFilters, ChatRow, filterChats } from './App'
+import { ChatFilters, filterChats } from './App'
 import { Thread } from './Thread'
 import { NewChat } from './NewChat'
 import { linkRequest } from './linkRequest'
@@ -236,22 +227,13 @@ export function Personal({
             </p>
           )}
           {shown.map((chat) => (
-            <div className="organized-row" key={chat.id}>
-              <ChatRow
-                chat={chat}
-                active={selected?.id === chat.id}
-                open={() => open(chat)}
-                readOnly
-              />
-              <Button
-                className="organize-button"
-                aria-label={'Organize ' + chat.name}
-                title="Organize chat"
-                onClick={() => organize(chat)}
-              >
-                <Ellipsis size={19} />
-              </Button>
-            </div>
+            <OrganizedRow
+              key={chat.id}
+              chat={chat}
+              active={selected?.id === chat.id}
+              open={() => open(chat)}
+              organize={() => organize(chat)}
+            />
           ))}
           {status === 'busy' ? (
             <p className="notice" role="status">

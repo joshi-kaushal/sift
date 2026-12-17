@@ -192,6 +192,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Pin across pages, archive and restore by scope, and exclude muted and archived arrivals from tab counts. Leave unseen arrivals intact. Check encrypted restart, sign-out, unlink, session isolation and unavailable pins.
 - [x] Pass 78 offline tests and 29 Chrome tests including organization at 390 and 1366 pixels. Build, type checks, lint and formatting passed.
 - [x] Rebuild and restart only Sift. Both local services are healthy. Confirm the spare account stayed connected, the packaged adapter isolated a fictional archive and signed-out preference changes returned 401. No real chat was changed.
+- [x] Move the menu below the date and reveal it on row hover or keyboard focus. Verify right-click, a half-second hold, scroll cancellation and ordinary taps with fictional chats in Chrome, including touch emulation.
 - [ ] On the spare account, pin an older chat, mute a busy one and archive a group. Check another browser after refresh. Verify new arrivals stay quiet, unarchive and unmute, then compare Sift with unchanged WhatsApp settings.
 
 ### Group phone checks

@@ -68,7 +68,7 @@ While the inbox is open, incoming changes trigger a refresh of recent chats and 
 
 ### Organize chats
 
-In the linked inbox, use **…** beside a person or group. The menu works without opening the conversation. Changes apply across your Sift browsers. Your WhatsApp settings stay unchanged.
+In the linked inbox, hover anywhere on a chat and select **…** below the date. You can also right-click or hold the row for half a second. With a keyboard, Tab from the chat to its menu button and press Enter. These actions open the menu without opening the conversation. Changes apply across your Sift browsers. Your WhatsApp settings stay unchanged.
 
 - **Pin chat** keeps up to ten chats at the top across all filters. Pinned chats are ordered by recent activity.
 - **Mute chat** removes the chat from the Personal or Groups tab total. A quiet marker on the row still shows new arrivals. Unmuting restores the count if those messages remain unseen.

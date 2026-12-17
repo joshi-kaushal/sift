@@ -210,15 +210,41 @@ textarea::placeholder {
 }
 .organized-row {
   position: relative;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-.organized-row .chat-row {
-  padding-right: 43px;
+.organized-row time {
+  min-width: 32px;
+  text-align: center;
 }
 .organized-row .organize-button {
   position: absolute;
-  right: 1px;
-  top: calc(50% - 20px);
+  right: 12px;
+  bottom: 8px;
+  width: 36px;
+  height: 32px;
   color: var(--quiet);
+  opacity: 0;
+  pointer-events: none;
+}
+.organized-row .organize-button:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.organized-row:has(.organize-button:focus-visible) .preview {
+  padding-right: 38px;
+}
+@media (any-hover: hover) {
+  .organized-row:hover .organize-button {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .organized-row:hover .preview {
+    padding-right: 38px;
+  }
+  .organized-row:hover .chat-row:not([aria-current]) {
+    background: var(--shade);
+  }
 }
 .chat-flag {
   flex: none;

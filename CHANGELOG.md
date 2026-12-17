@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Reveal the chat menu below the date on row hover or keyboard focus. Right-click or hold a chat to organize it without opening the conversation.
+
 - Start typing or reacting immediately in an opened personal conversation. Quote messages from either participant, including photos, files and voice notes. The read receipt control stays off by default for each chat.
 - Show the number of chats with unseen arrivals beside Personal and Groups when positive. Personal remains the default. A group view can clear local arrivals without sending a read receipt.
 

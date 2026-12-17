@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Archive, ArchiveRestore, Bell, BellOff, Pin, PinOff } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Archive, ArchiveRestore, Bell, BellOff, Ellipsis, Pin, PinOff } from 'lucide-react'
 import {
   organizeResult,
   pinLimit,
@@ -8,8 +8,86 @@ import {
   type ChatPreferences,
 } from '@sift/shared'
 import { linkRequest } from './linkRequest'
-import { Modal } from './ui'
+import { Button, Modal } from './ui'
+import { ChatRow } from './App'
 import { Avatar } from './Avatar'
+
+export function OrganizedRow({
+  chat,
+  active,
+  open,
+  organize,
+}: {
+  chat: Chat
+  active: boolean
+  open: () => void
+  organize: () => void
+}) {
+  const press = useRef<{ id: number; x: number; y: number; timer: number } | null>(null)
+  const suppressClick = useRef(false)
+  function cancel() {
+    if (press.current) window.clearTimeout(press.current.timer)
+    press.current = null
+  }
+  useEffect(() => cancel, [])
+  function showMenu() {
+    cancel()
+    suppressClick.current = true
+    organize()
+  }
+  return (
+    <div
+      className="organized-row"
+      onContextMenu={(event) => {
+        event.preventDefault()
+        showMenu()
+      }}
+      onPointerDown={(event) => {
+        cancel()
+        suppressClick.current = false
+        if (!event.isPrimary || event.button !== 0) return
+        press.current = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          timer: window.setTimeout(showMenu, 500),
+        }
+      }}
+      onPointerMove={(event) => {
+        const start = press.current
+        if (
+          start?.id === event.pointerId &&
+          Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10
+        ) {
+          cancel()
+          suppressClick.current = true
+        }
+      }}
+      onPointerUp={cancel}
+      onPointerCancel={cancel}
+      onPointerLeave={cancel}
+      onDragStart={(event) => event.preventDefault()}
+      onClickCapture={(event) => {
+        // A long press can finish with a synthetic click. Keep keyboard activation intact.
+        if (suppressClick.current && event.detail !== 0) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+      }}
+    >
+      <ChatRow chat={chat} active={active} open={open} readOnly />
+      <Button
+        className="organize-button"
+        aria-label={'Organize ' + chat.name}
+        aria-haspopup="dialog"
+        title="Organize chat"
+        onClick={organize}
+      >
+        <Ellipsis size={19} />
+      </Button>
+    </div>
+  )
+}
 
 export function Organize({
   chat,

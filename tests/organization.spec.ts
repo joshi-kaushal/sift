@@ -85,6 +85,7 @@ for (const width of [390, 1366]) {
     })
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     const action = async (name: string) => {
+      await rows.filter({ hasText: 'Sasha Lee' }).hover()
       await button('Organize Sasha Lee').click()
       await expect(page.getByText('Changes apply only in Sift.')).toBeVisible()
       await page.getByRole('button', { name: new RegExp('^' + name) }).click()
@@ -96,6 +97,41 @@ for (const width of [390, 1366]) {
     await page.getByText('Open personal chats').click()
     await expect(rows.first()).toContainText('Alex Park')
     await expect(badge).toHaveText('1')
+    const dots = button('Organize Alex Park')
+    const date = rows.first().locator('time')
+    await button('Personal').hover()
+    await expect(dots).toHaveCSS('opacity', '0')
+    const before = await date.boundingBox()
+    await rows.first().locator('.avatar').hover()
+    await expect(dots).toHaveCSS('opacity', '1')
+    await expect(button('Organize Sasha Lee')).toHaveCSS('opacity', '0')
+    const after = await date.boundingBox()
+    const box = await dots.boundingBox()
+    expect(after).toEqual(before)
+    expect(box!.y).toBeGreaterThanOrEqual(after!.y + after!.height)
+    expect(Math.abs(box!.x + box!.width / 2 - after!.x - after!.width / 2)).toBeLessThan(6)
+    await rows.last().hover()
+    await expect(dots).toHaveCSS('opacity', '0')
+    const unread = await rows.last().locator('.sift-count').boundingBox()
+    expect(unread!.x + unread!.width).toBeLessThanOrEqual(
+      (await button('Organize Sasha Lee').boundingBox())!.x,
+    )
+    const dialog = page.getByRole('dialog')
+    await rows.first().click({ button: 'right' })
+    await expect(dialog).toContainText('Alex Park')
+    await button('Close').click()
+    await rows.last().hover()
+    await page.mouse.down()
+    await expect(dialog).toContainText('Sasha Lee')
+    await page.mouse.up()
+    await button('Close').click()
+    await rows.first().focus()
+    await page.keyboard.press('Tab')
+    await expect(dots).toBeFocused()
+    await expect(dots).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Enter')
+    await expect(dialog).toContainText('Alex Park')
+    await page.keyboard.press('Escape')
     await action('Pin chat')
     await expect(rows.first()).toContainText('Sasha Lee')
     await action('Mute chat')
@@ -141,3 +177,69 @@ for (const width of [390, 1366]) {
     await expect(rows).toHaveCount(1)
   })
 }
+
+test.describe('Touch chat menu', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 800 } })
+  test('scroll cancels a hold, a long press opens only the menu, and a tap still opens the chat', async ({
+    page,
+  }) => {
+    await page.route('http://127.0.0.1:3199/', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({
+        response,
+        body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
+      })
+    })
+    let opened = 0
+    const chats = Array.from({ length: 16 }, (_, index) => ({
+      id: index + 10 + '@lid',
+      name: 'Reader ' + index,
+      kind: 'personal',
+      avatar: null,
+      last: null,
+    }))
+    await page.route('**/api/**', async (route) => {
+      const method = new URL(route.request().url()).pathname.split('/').at(-1)!
+      if (method === 'history') opened++
+      const data: Record<string, unknown> = {
+        owner: { setup: false, signedIn: true },
+        session: { state: 'connected' },
+        personal: { chats, next: null },
+        history: { messages: [], next: null, earlierUnavailable: true },
+      }
+      if (!data[method]) return route.abort()
+      return route.fulfill({ json: data[method] })
+    })
+    await page.goto('/')
+    await page.getByText('Open personal chats').tap()
+    const row = page.locator('.chat-row').nth(3)
+    await expect(row).toBeVisible()
+    const client = await page.context().newCDPSession(page)
+    const start = async () => {
+      const pos = await row.boundingBox()
+      const point = { x: pos!.x + 40, y: pos!.y + 30 }
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+      return point
+    }
+    const release = () =>
+      client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    const point = await start()
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ ...point, y: point.y - 65 }],
+    })
+    const dialog = page.getByRole('dialog')
+    await page.waitForTimeout(600)
+    await release()
+    await expect(dialog).toHaveCount(0)
+    await start()
+    await expect(dialog).toContainText('Reader 3')
+    await release()
+    await page.getByRole('button', { name: 'Close', exact: true }).tap()
+    await expect(dialog).toHaveCount(0)
+    expect(opened).toBe(0)
+    await row.tap()
+    await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
+    expect(opened).toBeGreaterThan(0)
+  })
+})
