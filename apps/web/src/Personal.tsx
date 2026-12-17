@@ -9,6 +9,7 @@ import {
   type InboxScope,
 } from '@sift/shared'
 import { Button } from './ui'
+import { SettingsButton } from './Settings'
 import { ChatFilters, filterChats } from './App'
 import { Thread } from './Thread'
 import { NewChat } from './NewChat'
@@ -156,7 +157,7 @@ export function Personal({
   return (
     <main className={'shell ' + (selected ? 'selected' : '')}>
       <aside className="sidebar" aria-label={scope + ' chats'}>
-        <div className="brand">
+        <div className="brand linked-brand">
           <Button title="Manage device" aria-label="Manage device" onClick={close}>
             <ArrowLeft size={21} />
           </Button>
@@ -179,6 +180,7 @@ export function Personal({
           >
             <RefreshCw size={19} />
           </Button>
+          <SettingsButton />
         </div>
         <div className="tools">
           <div className="flex items-center gap-2">

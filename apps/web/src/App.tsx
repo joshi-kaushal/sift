@@ -1,19 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
-import {
-  Search,
-  CheckCheck,
-  X,
-  Image,
-  FlaskConical,
-  Settings,
-  Sun,
-  Moon,
-  Monitor,
-  Pin,
-  BellOff,
-} from 'lucide-react'
+import { Search, CheckCheck, X, Image, FlaskConical, Pin, BellOff } from 'lucide-react'
 import type { Chat, ChatCounts, Message, Send, QuoteDraft } from '@sift/shared'
-import { Button, Modal } from './ui'
+import { Button } from './ui'
+import { SettingsButton } from './Settings'
 import { api, dayLabel, time } from './api'
 import { Avatar } from './Avatar'
 import { Thread } from './Thread'
@@ -156,16 +145,10 @@ export function App() {
   const [filter, setFilter] = useState<Filter>('Personal')
   const [query, setQuery] = useState('')
   const [id, select] = useState<string>()
-  const [settings, setSettings] = useState(false)
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') ?? 'System')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [pending, setPending] = useState<Record<string, Pending | undefined>>({})
   const [online, setOnline] = useState(navigator.onLine)
   const [attempt, retry] = useState(0)
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    localStorage.setItem('theme', theme)
-  }, [theme])
   useEffect(() => {
     function connect() {
       setOnline(navigator.onLine)
@@ -261,14 +244,7 @@ export function App() {
         <div className="brand">
           <img src="/sift.svg" alt="" width="32" height="32" />
           Sift
-          <Button
-            className="ml-auto"
-            aria-label="Settings"
-            title="Settings"
-            onClick={() => setSettings(true)}
-          >
-            <Settings size={21} />
-          </Button>
+          <SettingsButton mock />
         </div>
         <div className="tools">
           <label className="search">
@@ -326,27 +302,6 @@ export function App() {
           <img width="44" src="/sift.svg" alt="" />
           Select a chat to get started
         </section>
-      )}
-      {settings && (
-        <Modal title="Settings" onClose={() => setSettings(false)}>
-          <h3>Appearance</h3>
-          <div className="filters my-3">
-            {(['Light', 'Dark', 'System'] as const).map((name, i) => {
-              const Icon = [Sun, Moon, Monitor][i]
-              return (
-                <button key={name} aria-pressed={name === theme} onClick={() => setTheme(name)}>
-                  <Icon size={16} />
-                  {name}
-                </button>
-              )
-            })}
-          </div>
-          <h3 className="mt-6">Mock mode</h3>
-          <p>
-            These conversations are fictional. Messages stay in memory on this server until it
-            restarts. Reloading clears drafts. WhatsApp is disconnected.
-          </p>
-        </Modal>
       )}
     </main>
   )

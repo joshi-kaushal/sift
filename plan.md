@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 17 December 2026** — The linked preview supports [editing, deletion and forwarding](README.md#edit-delete-or-forward-a-message). The owner will test group behavior together later using the [group checklist](#group-phone-checks). During the Settings review, remind the owner about the option to make **Mark texts as read** persistent. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 18 December 2026** — [Settings and known issues](README.md#settings-and-known-issues) are in the linked inbox. The owner will test group behavior together later using the [group checklist](#group-phone-checks). The owner received the reminder about **Mark texts as read**. Keep the current per-chat behavior. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -203,6 +203,13 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Pass 85 offline checks and 34 Chrome tests including expiry during editing and reopening the message menu at 390 and 1366 pixels. Type, lint, formatting, app build and container build passed.
 - [x] Rebuild the linked preview and confirm the served assets matched the tested build. Both services reported healthy, the spare account remained connected, the packaged adapter passed a simulated edit and signed-out access returned 401. No real message was edited, deleted or forwarded.
 - [ ] Use a disposable text with a consenting recipient on the spare account. Edit in each direction and compare both devices. Forward a text and an eligible attachment, verify one copy, then test deletion for everyone on the disposable text. Compare after refresh.
+
+### 5A · Settings and known issues
+
+- [x] Share appearance controls across the mock and linked inboxes. Apply the browser’s theme before sign-in. Fall back to System for an invalid or inaccessible preference.
+- [x] Explain read controls and known issues without changing WhatsApp settings. Keep the eye control in personal chats. Check disconnected reactions, sent audio, tab counts, gray ticks and older history in the help text.
+- [x] Check theme switching, persistence, system changes, blocked storage, keyboard return and navigation with fictional data. Inspect the layout at 320 pixels and run Chrome checks at 390 and 1366 pixels.
+- [x] Pass 85 offline tests, 37 Chrome tests, type checks, lint, formatting and both builds. Restart only Sift. Both services reported healthy, the served assets matched the tested files and signed-out inbox access returned 401. No live conversation was opened.
 
 ### Group phone checks
 

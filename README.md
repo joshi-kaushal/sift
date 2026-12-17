@@ -66,6 +66,12 @@ Open a conversation and scroll up for older messages. When the linked device onl
 
 While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching away from the tab closes the inbox view. Use the back arrow beside Sift to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
 
+### Settings and known issues
+
+Open the gear beside **Refresh chats**. Choose **Light** or **Dark**, or select **System** to follow your device. Sift saves only the theme name in this browser and applies it on sign-in and in the inbox. If storage is blocked, the choice lasts until reload.
+
+**Known issues** explains gaps in reactions, reopening sent audio, tab counts, gray ticks and incomplete history. Use the back arrow to return to Settings or Escape to close it. [Marking texts as read](#new-messages-ticks-and-read-receipts) stays off by default and is controlled from each personal chat.
+
 ### Organize chats
 
 In the linked inbox, hover anywhere on a chat and select **…** below the date. You can also right-click or hold the row for half a second. With a keyboard, Tab from the chat to its menu button and press Enter. These actions open the menu without opening the conversation. Changes apply across your Sift browsers. Your WhatsApp settings stay unchanged.

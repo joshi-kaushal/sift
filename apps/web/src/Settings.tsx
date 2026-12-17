@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  AudioLines,
+  CheckCheck,
+  ChevronRight,
+  EyeOff,
+  History,
+  Info,
+  MessagesSquare,
+  Monitor,
+  Moon,
+  Settings,
+  Smile,
+  Sun,
+} from 'lucide-react'
+import { Button, Modal } from './ui'
+
+const themes = [
+  ['Light', Sun],
+  ['Dark', Moon],
+  ['System', Monitor],
+] as const
+type Theme = (typeof themes)[number][0]
+
+export function initializeTheme() {
+  let theme: Theme = 'System'
+  try {
+    const saved = localStorage.getItem('theme')
+    if (saved === 'Light' || saved === 'Dark') theme = saved
+  } catch {
+    // The inbox still works when the browser blocks storage.
+  }
+  document.documentElement.dataset.theme = theme
+}
+
+function Appearance() {
+  const [theme, select] = useState(() => document.documentElement.dataset.theme ?? 'System')
+  const [temporary, warn] = useState(false)
+  function apply(value: Theme) {
+    select(value)
+    document.documentElement.dataset.theme = value
+    try {
+      localStorage.setItem('theme', value)
+      warn(false)
+    } catch {
+      warn(true)
+    }
+  }
+  return (
+    <fieldset>
+      <legend className="font-semibold">Appearance</legend>
+      <div className="theme-options">
+        {themes.map(([name, Icon]) => (
+          <button key={name} aria-pressed={theme === name} onClick={() => apply(name)}>
+            <span aria-hidden="true" className="theme-preview" data-choice={name} />
+            <Icon size={15} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <p role="status">
+        {temporary
+          ? 'Your browser blocked saving. This theme lasts until you reload.'
+          : theme === 'System'
+            ? 'Follows the light or dark setting on this device.'
+            : 'Applies only in this browser.'}
+      </p>
+    </fieldset>
+  )
+}
+
+const issues = [
+  [
+    Smile,
+    'Missing reactions',
+    'Sift can miss reactions added, changed or removed while disconnected. Chat history can’t fill those gaps. Check WhatsApp for the latest reactions.',
+  ],
+  [
+    AudioLines,
+    'Sent audio files',
+    'An audio attachment you sent may fail to reopen. Try opening it on your phone or use the original file.',
+  ],
+  [
+    MessagesSquare,
+    'Unread counts',
+    'Tab counts include chats with new messages Sift saw arrive. They can differ from WhatsApp, especially after a disconnect.',
+  ],
+  [
+    CheckCheck,
+    'Gray ticks',
+    'A message can keep two gray ticks even when a later one turns blue. Sift only shows blue ticks when it gets a read confirmation for that message.',
+  ],
+  [
+    History,
+    'Older messages',
+    'Only synced history is available here. If loading earlier messages stops, look for older texts on your phone.',
+  ],
+] as const
+
+function KnownIssues() {
+  return (
+    <ul className="space-y-5">
+      {issues.map(([Icon, heading, detail]) => (
+        <li key={heading} className="flex gap-3">
+          <Icon size={19} className="mt-0.5 text-[var(--accent)]" />
+          <div>
+            <h3>{heading}</h3>
+            <p>{detail}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function SettingsButton({ mock = false }: { mock?: boolean }) {
+  const [page, show] = useState<'Settings' | 'Known issues'>()
+  const launcher = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    if (!page) launcher.current?.focus()
+  }, [page])
+  return (
+    <>
+      <Button
+        className={mock ? 'ml-auto' : undefined}
+        aria-label="Settings"
+        title="Settings"
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          launcher.current = event.currentTarget
+          show('Settings')
+        }}
+      >
+        <Settings size={21} />
+      </Button>
+      {page && (
+        <Modal
+          key={page}
+          title={page}
+          onClose={() => show(undefined)}
+          onBack={page === 'Known issues' ? () => show('Settings') : undefined}
+        >
+          {page === 'Known issues' ? (
+            <KnownIssues />
+          ) : (
+            <>
+              <Appearance />
+              {mock ? (
+                <>
+                  <h3 className="mt-6">Mock mode</h3>
+                  <p>
+                    These conversations are fictional. Messages stay in memory on this server until
+                    it restarts. Reloading clears drafts. WhatsApp is disconnected.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <section className="settings-privacy">
+                    <h3 className="flex items-center gap-2">
+                      <EyeOff size={18} /> Read receipts
+                    </h3>
+                    <p>
+                      Off by default. Use the eye in a personal chat to mark visible texts as read.
+                      Leaving the chat turns this off. Your WhatsApp privacy settings stay the same.
+                    </p>
+                  </section>
+                  <button className="settings-link" onClick={() => show('Known issues')}>
+                    <Info size={18} />
+                    Known issues
+                    <ChevronRight size={18} className="ml-auto" />
+                  </button>
+                </>
+              )}
+            </>
+          )}
+        </Modal>
+      )}
+    </>
+  )
+}

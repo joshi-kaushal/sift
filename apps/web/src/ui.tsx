@@ -1,6 +1,6 @@
 import { type ComponentProps, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import { cva } from 'class-variance-authority'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -31,10 +31,12 @@ export function Modal({
   title,
   children,
   onClose,
+  onBack,
 }: {
   title: string
   children: ReactNode
   onClose: () => void
+  onBack?: () => void
 }) {
   return (
     <Dialog.Root open onOpenChange={onClose}>
@@ -42,7 +44,12 @@ export function Modal({
         <Dialog.Overlay className="fixed inset-0 z-10 bg-black/40" />
         <Dialog.Content aria-describedby={undefined} className="modal">
           <div className="flex items-center justify-between mb-4">
-            <Dialog.Title className="font-semibold text-lg">{title}</Dialog.Title>
+            {onBack && (
+              <Button aria-label="Back to settings" className="-ml-2 mr-1" onClick={onBack}>
+                <ArrowLeft size={20} />
+              </Button>
+            )}
+            <Dialog.Title className="font-semibold text-lg mr-auto">{title}</Dialog.Title>
             <Button aria-label="Close" onClick={onClose}>
               <X />
             </Button>

@@ -15,6 +15,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Open Settings in the linked inbox. Choose a browser theme and review known issues with reactions, audio, counts, delivery ticks and history. The theme also applies to sign-in and device management.
+
 - Edit your own plain text, confirm deletion for everyone on your own messages, or forward an eligible message to one personal chat or group. Refresh bubbles and previews after supported edits and revocations.
 
 - Pin, mute, archive and restore personal and group chats in the linked inbox. Preferences persist across Sift browsers and restarts. Muted and archived conversations stay out of tab totals. WhatsApp settings remain unchanged.
