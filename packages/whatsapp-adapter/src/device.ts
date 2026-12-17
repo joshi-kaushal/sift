@@ -36,7 +36,9 @@ export function gateway(key: string, transport: typeof fetch) {
       },
       redirect: 'error',
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(
+        ['sendFile', 'sendImage', 'sendVideo'].includes(path) ? 90000 : 10000,
+      ),
     })
     if (!response.ok) throw Error('Gateway request failed')
     return response

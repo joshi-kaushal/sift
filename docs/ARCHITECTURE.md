@@ -46,6 +46,12 @@ An event can arrive under a linked ID even when both the thread and message use 
 
 The linked adapter binds the reaction cache to the validated account from the existing connected session check. It records confirmed writes under the original message address and the verified chat address when they differ. Incoming aliases still require the gateway mapping. A private snapshot is replaced atomically on change. History joins the latest unexpired observation for each actor without replaying any gateway action. The snapshot is independent of operation IDs, delivery state, read activity and browser sessions.
 
+## Personal attachments
+
+`POST /api/link/attachment` receives a multipart file and JSON metadata. Validate the recipient, optional quote and session exactly as for text. Use the shared operation registry and reserve an ID before dispatch. Forward only validated bytes as inline base64 to the fixed image, video or file endpoint. The API waits up to 90 seconds for that gateway call. A media response may carry only the serialized outgoing ID. Use that ID and the reserved token to reconcile the bubble in the same chat. Never issue a second send to recover a missing response.
+
+`POST /api/link/file` uses the same bounded per-login history grants as the photo route. The browser receives a filename, MIME type and size before opening a supported item. On explicit open, recheck gateway metadata and integrity, then release the browser blob URL when the viewer closes. Downloads remain sensitive on the owner's device.
+
 ## Runtime and ownership
 
 ```text

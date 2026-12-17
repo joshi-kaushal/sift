@@ -74,7 +74,23 @@ Selecting someone opens available history without sending anything. A contact ca
 
 To quote a personal text, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, enable replies if needed, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
 
-If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one. Group messaging and sending attachments are still pending.
+If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one. Groups remain read-only.
+
+### Attach a file
+
+In a linked personal conversation, choose **Enable replies**. Click the paperclip, paste a file into the composer or drop it into the thread. Review the recipient, filename and size. Add an optional caption of up to 1,024 characters and choose **Send**. Your typed text draft stays separate. Cancelling discards the selection. Files can contain private metadata.
+
+| Format | Limit per file | Delivery |
+| --- | --- | --- |
+| JPG, JPEG, PNG | 8 MiB | Photo |
+| MP4 | 16 MiB | Video without conversion |
+| MOV, WebM | 16 MiB | Named file |
+| MP3, WAV, M4A, OGG, Opus, FLAC | 16 MiB | Named audio file |
+| PDF, UTF-8 TXT and CSV, DOCX, XLSX, PPTX | 16 MiB | Document |
+
+Send one file at a time. Upload progress covers the transfer to Sift. The sending indicator then waits for the gateway. If delivery is unknown, check WhatsApp before dismissing the warning and selecting the file again. Sift keeps no upload queue.
+
+Tap an eligible synced filename to fetch the file on demand. Compatible audio and video can play in the browser. Choose **Download** to save a copy. A file may be unavailable if expired, oversized, view-once or missing the metadata needed to verify it. Voice-note recording is separate work.
 
 ### Photos and reactions
 

@@ -107,3 +107,7 @@ On 2026-12-16 the owner chose 30 days for observed reactions. This supersedes th
 ## D22 · Start a chat from synced contacts
 
 On 2026-12-16 extend personal text to contacts outside the loaded overview. Load saved names on demand and search the available numbers locally. Use only exact addresses and confirmed gateway aliases to identify existing threads. Neither a matching name nor a phone suffix establishes identity. Keep arbitrary number entry outside this picker. Preserve the explicit reply control and normal first-send safeguards even when history is empty.
+
+## D23 · Review one personal attachment before sending
+
+On 2026-12-17 expand the planned photo flow to video, audio and documents at the owner's request. Reuse the linked personal composer and D04 delivery rules. Start with one file, up to 8 MiB for photos to match the existing viewer and 16 MiB otherwise to bound memory during multipart parsing and base64 conversion. Check binary formats with the adapter's `file-type` dependency, including Office packages that share a ZIP container. Keep the original audio as a file with a name. Send MP4 as video without conversion and other supported videos as files. Browser codec support can vary. Keep microphone recording and multiple selection separate.

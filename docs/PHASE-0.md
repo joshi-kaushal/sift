@@ -89,6 +89,10 @@ These mappings come from the installed OpenAPI schema. Only the server version, 
 
 ## Secondary-account checks
 
+**2026-12-17 · Personal attachments.** The installed controller and request models accept binary data, MIME type, filename, caption and optional reply target on image, video and file sends. The installed GOWS media builder reads a supplied ID even though the media request schemas omit it. A stubbed client verified that synthetic JPEG, MP4 and text file bytes, captions and IDs reached the builder output. The response can contain just the serialized ID and raw data. Verify ID preservation across the actual HTTP and WhatsApp path separately. Never retry a missing acknowledgement.
+
+Generated JPEG, PNG, MP4, MOV, WebM, WAV, MP3, M4A, FLAC, OGG and Opus samples passed the adapter format checks. Chrome and simulated gateway tests used fictional attachments. No actual attachment was sent to WhatsApp or retrieved from a contact in these checks.
+
 **2026-12-16 · First outgoing receipts.** The owner confirmed sending from New chat and that Message info on the spare phone still showed Delivered for the first text. Merged history, unmerged history and the single-message route agreed. The next text had a separate Read acknowledgement. There is no evidence that the first read event reached Sift. Separately, the installed GOWS receipt builder produced one outgoing event per ID for a fictional two-message read. A simulated socket test showed the previous exact-ID match missed an explicit read under the other verified address. The updated adapter applies the event to that message alone.
 
 **2026-12-16 · Saved contacts.** The installed controller and DTO for `GET /api/contacts/all` accept a session, limit, offset, sort field and order. GOWS maps `id`, `name` and `pushname` separately. A bounded read-only check on the spare account verified ID ordering and offset paging, a saved personal name with a phone address, an existing chat match and a successful empty merged history for a different saved contact. The deployed Sift contacts route returned 401 when signed out. The first send in the automated suite was simulated.

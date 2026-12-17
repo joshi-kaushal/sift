@@ -4,6 +4,7 @@ import {
   ArrowUp,
   CheckCheck,
   FileImage,
+  Paperclip,
   Search,
   Smile,
   SmilePlus,
@@ -19,6 +20,7 @@ import { ReactionPicker } from './ReactionPicker'
 import { useViewed } from './useViewed'
 import {
   mergeMessages,
+  attachmentLabel,
   quoteExcerpt,
   type Chat,
   type Message,
@@ -30,6 +32,8 @@ import { api, dayLabel, time, Rejected } from './api'
 import type { Pending } from './App'
 import { Button, Modal } from './ui'
 import { Avatar } from './Avatar'
+import { SharedFile } from './SharedFile'
+import { useAttachment, uploadFile } from './Attachment'
 import { sendReply } from './useReplies'
 
 const images = {
@@ -93,6 +97,7 @@ export function Thread(props: Props) {
   const [busy, setBusy] = useState(true)
   const [attempt, retry] = useState(0)
   const [showArt, preview] = useState<(typeof images)[keyof typeof images]>()
+  const [sharedFile, openFile] = useState<Extract<Message, { type: 'attachment' }>>()
   const [photoId, openPhoto] = useState<string>()
   const [reactingTo, chooseTarget] = useState<string>()
   const [touchRow, touch] = useState<string>()
@@ -111,6 +116,7 @@ export function Thread(props: Props) {
   const latest = chat.last
   const [receipts, allowReceipts] = useState(false)
   const [explain, showExplanation] = useState(false)
+  const attachment = useAttachment(live && !!compose, !online || !page || !!pending)
   const viewWarning = useViewed(
     log,
     chat,
@@ -121,8 +127,10 @@ export function Thread(props: Props) {
       !busy &&
       !failure &&
       !staleHistory &&
+      !attachment.open &&
       !showArt &&
       !photoId &&
+      !sharedFile &&
       !target &&
       !resend &&
       !pending &&
@@ -325,16 +333,44 @@ export function Thread(props: Props) {
       submitting.current = false
     }
   }
+  async function sendAttachment(file: File, caption: string) {
+    if (!live || !compose || !page || !online || pending || submitting.current) return
+    const { setPending, sent } = compose
+    const operationId = crypto.randomUUID()
+    const quote = props.quote
+    const item: Pending = {
+      chatId: id,
+      operationId,
+      quote,
+      attachment: true,
+      text: attachmentLabel(file.name, caption),
+      state: 'sending',
+    }
+    submitting.current = true
+    bottom.current = true
+    pickEmoji(false)
+    setPending(item)
+    props.setQuote?.()
+    try {
+      const result = await uploadFile(
+        { chatId: id, operationId, caption, name: file.name, replyTo: quote?.id },
+        file,
+        (progress) => setPending({ ...item, progress }, operationId),
+      )
+      confirmOwn((current) => mergeMessages(current, [result]))
+      sent(result)
+      setPending(undefined, operationId)
+    } catch (error) {
+      setPending({ ...item, state: error instanceof Rejected ? 'failed' : 'unknown' }, operationId)
+    } finally {
+      submitting.current = false
+    }
+  }
   function unseenReplies(items: Message[], history: Message[]) {
     return items.filter(
       (item) =>
         !history.some(
-          (m) =>
-            m.id === item.id ||
-            (item.type === 'text' &&
-              item.operationId &&
-              m.type === 'text' &&
-              m.operationId === item.operationId),
+          (m) => m.id === item.id || (item.operationId && m.operationId === item.operationId),
         ),
     )
   }
@@ -352,6 +388,7 @@ export function Thread(props: Props) {
   return (
     <section
       className="thread"
+      {...(live ? attachment.handlers : {})}
       aria-label={'Chat with ' + chat.name}
       onPointerDownCapture={(event) => {
         if (event.pointerType !== 'mouse' && !(event.target as Element).closest('.row'))
@@ -506,6 +543,23 @@ export function Thread(props: Props) {
                           onError={() => setFailedImage(message.id)}
                         />
                       </button>
+                    ) : live && !group && message.file ? (
+                      <>
+                        <button
+                          className="shared-file"
+                          disabled={!online}
+                          onClick={() => openFile(message)}
+                        >
+                          <Paperclip size={18} />
+                          <span className="min-w-0 truncate">{message.file.name}</span>
+                          <small>{Math.ceil(message.file.size / 1024)} KiB</small>
+                        </button>
+                        {message.text.includes(' · ') &&
+                          message.text.slice(message.text.indexOf(' · ') + 3) !==
+                            message.file.name && (
+                            <span>{message.text.slice(message.text.indexOf(' · ') + 3)}</span>
+                          )}
+                      </>
                     ) : live && !group && message.canViewPhoto ? (
                       <>
                         <PhotoButton
@@ -520,7 +574,8 @@ export function Thread(props: Props) {
                     ) : (
                       <span className="flex items-center gap-2">
                         <FileImage size={18} />
-                        {message.text} · Unavailable
+                        {message.text}
+                        {message.from === 'me' && message.operationId ? '' : ' · Unavailable'}
                       </span>
                     )
                   ) : (
@@ -596,15 +651,25 @@ export function Thread(props: Props) {
                 {pending.text}
                 <div className="delivery" role="status">
                   {pending.state === 'sending'
-                    ? 'Sending…'
+                    ? pending.attachment && pending.progress !== undefined && pending.progress < 100
+                      ? 'Uploading ' + pending.progress + '%'
+                      : 'Sending…'
                     : pending.state === 'unknown'
                       ? 'Delivery unknown'
-                      : 'Send failed'}
+                      : pending.attachment
+                        ? 'File rejected. Check format and size.'
+                        : 'Send failed'}
                   {compose && pending.state !== 'sending' && (
                     <>
-                      <button disabled={!online} onClick={() => confirm(true)}>
-                        Resend
-                      </button>
+                      {pending.attachment ? (
+                        pending.state === 'unknown' && (
+                          <span>Check WhatsApp before attaching again.</span>
+                        )
+                      ) : (
+                        <button disabled={!online} onClick={() => confirm(true)}>
+                          Resend
+                        </button>
+                      )}
                       <button onClick={() => compose?.setPending()}>Dismiss</button>
                     </>
                   )}
@@ -633,7 +698,7 @@ export function Thread(props: Props) {
         <div className="composer-area">
           {live && (
             <div className="text-xs text-center pb-2 text-[var(--quiet)]">
-              Replies and reactions send from your spare WhatsApp account
+              Sending from your spare WhatsApp account
             </div>
           )}
           {emoji && (
@@ -655,6 +720,7 @@ export function Thread(props: Props) {
             </div>
           )}
           <div className="composer">
+            {attachment.picker}
             <Button aria-label="Emoji" aria-expanded={emoji} onClick={() => pickEmoji(!emoji)}>
               <Smile size={23} />
             </Button>
@@ -710,6 +776,7 @@ export function Thread(props: Props) {
           </button>
         </div>
       )}
+      {attachment.review(chat.name, !!props.quote, sendAttachment)}
       {explain && (
         <Modal title="Mark texts as read in Sift?" onClose={() => showExplanation(false)}>
           <p>
@@ -744,6 +811,14 @@ export function Thread(props: Props) {
             confirmOwn((current) => current.map(update))
             setPage((current) => current && { ...current, messages: current.messages.map(update) })
           }}
+        />
+      )}
+      {sharedFile?.file && (
+        <SharedFile
+          chatId={id}
+          messageId={sharedFile.id}
+          file={sharedFile.file}
+          close={() => openFile(undefined)}
         />
       )}
       {photoId && (

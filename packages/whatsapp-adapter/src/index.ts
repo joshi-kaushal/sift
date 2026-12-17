@@ -1,6 +1,7 @@
 import type { Chat, Message, Page, Send } from '@sift/shared'
 import { fixtures } from './fixtures.js'
 export { createDevice, type Device } from './device.js'
+export { prepareUpload } from './upload.js'
 export { createInbox, type Inbox } from './inbox.js'
 export { createContacts, type Contacts } from './contacts.js'
 export type { PhotoLoader } from './photo.js'

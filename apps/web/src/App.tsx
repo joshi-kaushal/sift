@@ -19,7 +19,12 @@ import { DeliveryMark } from './DeliveryMark'
 
 const filters = ['All', 'Personal', 'Groups'] as const
 type Filter = (typeof filters)[number]
-export type Pending = Send & { state: 'sending' | 'unknown' | 'failed'; quote?: QuoteDraft }
+export type Pending = Send & {
+  state: 'sending' | 'unknown' | 'failed'
+  quote?: QuoteDraft
+  attachment?: boolean
+  progress?: number
+}
 export function filterChats(chats: Chat[], filter: Filter, query: string) {
   return chats.filter(
     (c) =>

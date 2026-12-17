@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { captionLimit } from './uploads.js'
+export * from './uploads.js'
 
 const id = z.string().min(1).max(256)
 export const linkSchema = z.object({
@@ -46,6 +48,7 @@ const base = z.object({
   canReact: z.literal(true).optional(),
   newInSift: z.boolean().optional(),
   receiptEligible: z.boolean().optional(),
+  operationId: z.uuid().optional(),
 })
 export const messageSchema = z.discriminatedUnion('type', [
   base.extend({
@@ -53,12 +56,18 @@ export const messageSchema = z.discriminatedUnion('type', [
     text: z.string().min(1),
     canQuote: z.literal(true).optional(),
     quote: quoteSchema.optional(),
-    operationId: z.uuid().optional(),
   }),
   base.extend({
     type: z.literal('attachment'),
     text: z.string(),
     art: z.enum(['alpine', 'beach']).optional(),
+    file: z
+      .strictObject({
+        name: z.string().min(1).max(180),
+        size: z.number().int().positive(),
+        mime: z.string().min(1).max(128),
+      })
+      .optional(),
     canViewPhoto: z.literal(true).optional(),
     preview: previewSchema.optional(),
   }),
@@ -118,6 +127,11 @@ export type ReactionRequest = z.infer<typeof reactionQuery>
 export const reactionResult = z.object({ ok: z.literal(true) })
 export const replySchema = sendSchema.extend({ chatId: personalId, replyTo: id.optional() })
 export type ReplyRequest = z.infer<typeof replySchema>
+export const attachmentRequest = replySchema.omit({ text: true }).extend({
+  caption: z.string().trim().max(captionLimit),
+  name: z.string().min(1).max(180),
+})
+export type AttachmentRequest = z.infer<typeof attachmentRequest>
 export const viewedSchema = z.strictObject({
   chatId: personalId,
   latest: id,

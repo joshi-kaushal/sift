@@ -28,12 +28,7 @@ export function useReplies() {
   const reconcile = useCallback((id: string, messages: Message[]) => {
     change((current) => {
       const item = current[id]
-      if (
-        !item ||
-        !messages.some(
-          (m) => m.type === 'text' && m.from === 'me' && m.operationId === item.operationId,
-        )
-      )
+      if (!item || !messages.some((m) => m.from === 'me' && m.operationId === item.operationId))
         return current
       return { ...current, [id]: undefined }
     })

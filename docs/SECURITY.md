@@ -27,6 +27,10 @@ The owner accepts private hosting on Railway. The WAHA linked device and Sift ba
 
 ## Data handling
 
+Only the authenticated attachment POST accepts multipart data. Restrict it to one transfer at a time, up to 16 MiB of file data plus 16 KiB of form overhead. Validate a single file and strict metadata, safe filename, size, extension and MIME. Check binary signatures and reject invalid UTF-8 or NUL bytes in text. These checks do not establish that a document is safe to open. Preserve the original bytes, including any embedded metadata. Never send caller-supplied URLs to WAHA.
+
+Keep upload bytes in memory in Sift. The gateway may stage a temporary file and retain synced media separately. Keep request bodies out of logs. A private file download must match the opened personal history item, exact token, private file path, supported type, expected byte count and SHA-256. Reject view-once items. Return non-photo files with attachment disposition. Only play local blob URLs, revoke them on close and keep documents out of inline renderers.
+
 Contact browsing is owner-only and requires a connected device. Return only validated personal IDs, saved names and available phone numbers. Never treat public profile names as proof of a saved contact. Keep search terms in the picker and selected IDs in request bodies. The server keeps eligible IDs in the login’s in-memory set until revocation. Sift stores no separate address book. A directory result alone grants no messaging access. Require explicit selection followed by a successful history request for a previously unlisted recipient.
 
 An authenticated history response for a listed personal chat may contain a small JPEG already embedded in an eligible photo message. The adapter checks canonical base64, a 32 KiB byte limit, JPEG markers and frame dimensions up to 512 pixels per side. The browser decodes the image through a temporary blob URL, falls back on decode errors and revokes the URL when the preview leaves the page. Keep the preview out of logs, stored loader metadata, overview responses and persistent browser storage. The original still requires a deliberate request.

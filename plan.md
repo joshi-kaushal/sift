@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 16 December 2026** — The owner confirmed a first send through [New chat](README.md#send-a-personal-text). The first outgoing text still showed Delivered on the sending phone and in Sift while the next showed Read. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 17 December 2026** — The [linked preview](README.md#attach-a-file) now supports personal photos, videos, audio files and documents. Verify real attachment round trips separately. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -147,3 +147,11 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Owner confirmed sending to a new chat. The first text’s Delivered status matched the sending phone and the gateway. The second showed Read. Incoming read requests stayed off.
 - [x] Separately reproduce a missed explicit read event under a different address in a fictional stream. Match only verified aliases for the same outgoing token. Check that a later read cannot mark the previous text read.
 - [ ] Confirm one copy on the phone and one chat after refresh. Check a future real receipt with differing addresses separately.
+
+### 2M · Personal attachments
+
+- [x] Verify the installed image, video and document builders with a fictional client. Validate generated image, movie and audio samples. See [Phase 0](docs/PHASE-0.md).
+- [x] Support choosing, pasting or dropping one file, preview, optional caption, explicit send, upload progress, per-operation reconciliation and unknown delivery without retries. Add private on-demand downloads and compatible audio and video playback.
+- [x] Pass 59 unit, component and API tests plus 23 Chrome tests at desktop and phone widths. Verify malformed files, unsupported formats, access boundaries, hash mismatch, view-once exclusion, cancellation, draft preservation, audio preview and a lost send response. Build, type, lint and format checks passed.
+- [x] Rebuild the local linked container. Confirm both services healthy, spare account connected, unauthorized upload and download denied, and one simulated file send in the packaged adapter.
+- [ ] Confirm one real photo, MP4, audio file and document with a consenting test contact. Check captions, filenames, phone playback, history echo after refresh, duplicate counts and temporary file expiry. Try the native phone file picker separately.

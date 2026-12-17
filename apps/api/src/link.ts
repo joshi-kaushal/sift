@@ -2,6 +2,7 @@ import express from 'express'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import {
+  fileLimit,
   contactChoice,
   loginSchema,
   type Message,
@@ -15,6 +16,7 @@ import {
   viewedSchema,
 } from '@sift/shared'
 import { pictureUrl, thumbnail } from './pictures.js'
+import { prepareUpload } from '@sift/whatsapp-adapter'
 import type { Contacts, Device, Inbox, Live, PhotoLoader } from '@sift/whatsapp-adapter'
 
 const origin = 'http://localhost:3120'
@@ -83,7 +85,7 @@ export function createLinkApp(
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
       'Content-Security-Policy':
-        "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'",
+        "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; img-src 'self' blob:; media-src blob:; style-src 'self' 'unsafe-inline'",
     })
     next()
   })
@@ -133,7 +135,9 @@ export function createLinkApp(
       if (
         req.get('X-Sift') !== 'pairing' ||
         (req.get('origin') && req.get('origin') !== origin) ||
-        (req.method !== 'GET' && (req.get('origin') !== origin || !req.is('application/json')))
+        (req.method !== 'GET' &&
+          (req.get('origin') !== origin ||
+            !req.is(req.path === '/attachment' ? 'multipart/form-data' : 'application/json')))
       ) {
         res.sendStatus(403)
         return
@@ -321,7 +325,7 @@ export function createLinkApp(
         return page
       })
     })
-    routes.post('/photo', async (req, res) => {
+    routes.post(['/photo', '/file'], async (req, res) => {
       const parsed = photoQuery.safeParse(req.body)
       if (!parsed.success) {
         res.sendStatus(400)
@@ -345,10 +349,11 @@ export function createLinkApp(
         return
       }
       const result = await load(allowed).catch(() => undefined)
-      if (!result || !allowed()) {
+      if (!result || !allowed() || !!result.name !== (req.path === '/file')) {
         res.sendStatus(404)
         return
       }
+      if (result.name) res.set('Content-Disposition', 'attachment')
       res.type(result.type).send(result.bytes)
     })
     if (live) {
@@ -411,19 +416,87 @@ export function createLinkApp(
         }
         res.json(result)
       })
+      let uploading = false
+      routes.post(
+        '/attachment',
+        (_req, res, next) => {
+          // Bound memory before parsing. Only the authenticated upload route accepts multipart.
+          if (uploading) {
+            res.sendStatus(429)
+            return
+          }
+          uploading = true
+          const release = () => {
+            uploading = false
+          }
+          res.once('close', release)
+          next()
+        },
+        express.raw({ type: 'multipart/form-data', limit: fileLimit + 16384, inflate: false }),
+        async (req, res) => {
+          const type = req.get('content-type')
+          if (!type || !Buffer.isBuffer(req.body)) {
+            res.sendStatus(400)
+            return
+          }
+          const form = await new Response(new Uint8Array(req.body), {
+            headers: { 'Content-Type': type },
+          })
+            .formData()
+            .catch(() => null)
+          const meta = form?.get('meta')
+          const file = form?.get('file')
+          if (
+            !form ||
+            [...form.keys()].length !== 2 ||
+            typeof meta !== 'string' ||
+            meta.length > 8192 ||
+            !(file instanceof Blob)
+          ) {
+            res.sendStatus(400)
+            return
+          }
+          const input = await prepareUpload(JSON.parse(meta), file)
+          if (!input) {
+            res.sendStatus(422)
+            return
+          }
+          const allowed = canSend(res, input)
+          if (!allowed()) {
+            res.sendStatus(403)
+            return
+          }
+          if ((await device.status()) !== 'connected' || !allowed()) {
+            res.sendStatus(409)
+            return
+          }
+          const result = await live.send(input, allowed)
+          if (!allowed() || !result) {
+            res.sendStatus(502)
+            return
+          }
+          registerTarget(res.locals.id, input.chatId, result)
+          res.json(result)
+        },
+      )
+      function canSend(
+        res: express.Response,
+        { chatId, replyTo }: { chatId: string; replyTo?: string },
+      ) {
+        return () =>
+          !res.destroyed &&
+          (signedIn.get(res.locals.id) ?? 0) > clock() &&
+          opened.get(res.locals.id)?.has(chatId) === true &&
+          (replyTo === undefined ||
+            messageTargets.get(res.locals.id)?.get(chatId + '/' + replyTo) === 'text')
+      }
       routes.post('/text', async (req, res) => {
         const parsed = replySchema.safeParse(req.body)
         if (!parsed.success) {
           res.sendStatus(400)
           return
         }
-        const { chatId, replyTo } = parsed.data
-        const allowed = () =>
-          !res.destroyed &&
-          (signedIn.get(res.locals.id) ?? 0) > clock() &&
-          opened.get(res.locals.id)?.has(chatId) === true &&
-          (replyTo === undefined ||
-            messageTargets.get(res.locals.id)?.get(chatId + '/' + replyTo) === 'text')
+        const allowed = canSend(res, parsed.data)
         if (!allowed()) {
           res.sendStatus(403)
           return
@@ -503,7 +576,13 @@ export function createLinkApp(
       next(error)
       return
     }
-    res.sendStatus(error instanceof SyntaxError ? 400 : 502)
+    res.sendStatus(
+      error instanceof SyntaxError
+        ? 400
+        : error instanceof Error && 'type' in error && error.type === 'entity.too.large'
+          ? 413
+          : 502,
+    )
   }
   app.use(errors)
   return app

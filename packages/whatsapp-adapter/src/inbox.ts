@@ -1,3 +1,4 @@
+import { download } from './download.js'
 import { z } from 'zod'
 import {
   mergeMessages,
@@ -203,8 +204,14 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
                     message.preview = preview
                   })
                 : undefined
-            register(row.id, loader)
-            if (loader && message?.type === 'attachment') message.canViewPhoto = true
+            if (!loader && message?.type === 'attachment') {
+              const attachment = download(call, chatId, raw[i])
+              if (attachment) message.file = attachment.file
+              register(row.id, attachment?.load)
+            } else {
+              register(row.id, loader)
+              if (loader && message?.type === 'attachment') message.canViewPhoto = true
+            }
           }
           return message
         })

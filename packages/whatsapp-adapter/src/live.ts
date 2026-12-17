@@ -1,8 +1,9 @@
 import { personalAlias } from './contacts.js'
-import { reactionCache } from './reactions.js'
+import type { Upload } from './upload.js'
+import { personalKey, reactionCache } from './reactions.js'
 import WebSocket from 'ws'
 import { z } from 'zod'
-import { personalId, groupId, type Message, type ReplyRequest } from '@sift/shared'
+import { attachmentLabel, personalId, groupId, type Message, type ReplyRequest } from '@sift/shared'
 import { gateway } from './device.js'
 import { activity, deliveryOf, reactionTarget } from './activity.js'
 import type { ReactionRequest, Viewed } from '@sift/shared'
@@ -216,7 +217,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
       for (const m of messages) {
         state.decorate(m)
         if (reactionTarget(m)) m.canReact = true
-        if (m.type !== 'text' || m.from !== 'me') continue
+        if (m.from !== 'me') continue
         // A merged chat can carry a different LID or phone peer in its serialized ID.
         const generated = /^true_[0-9]+@(?:lid|c\.us|s\.whatsapp\.net)_([a-zA-Z0-9-]+)$/.exec(
           m.id,
@@ -232,15 +233,52 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
         }
       }
     },
-    async send(input: ReplyRequest, authorized: () => boolean): Promise<Message | null> {
+    async send(input: ReplyRequest | Upload, authorized: () => boolean): Promise<Message | null> {
       prune()
-      const { chatId, text, operationId } = input
+      const { chatId, operationId } = input
       if (operations.has(operationId) || operations.size >= 4096) return null
       const op: Operation = { chatId, expires: Date.now() + 8 * 3600000 }
       operations.set(operationId, op)
       const generated = token.parse(await (await call('default/new-message-id')).json())
       op.token = generated.id
       if (!authorized() || operations.get(operationId) !== op) return null
+      if ('file' in input) {
+        const response = await call(input.method, {
+          session: 'default',
+          chatId,
+          id: op.token,
+          file: input.file,
+          caption: input.caption,
+          reply_to: input.replyTo,
+          ...(input.method === 'sendVideo' ? { convert: false, asNote: false } : {}),
+        })
+        // GOWS media sends can return just the serialized ID and raw message.
+        const result = z
+          .object({
+            id: z.string().max(256),
+            fromMe: z.literal(true).optional(),
+            timestamp: z.number().int().positive().max(9999999999).optional(),
+            ack: z.number().nonnegative().nullish(),
+            ackName: z.unknown().optional(),
+          })
+          .parse(await response.json())
+        if (!personalKey(result.id)?.mine || operations.get(operationId) !== op) return null
+        op.actual = result.id
+        const message: Message = {
+          id: result.id,
+          chatId,
+          operationId,
+          from: 'me',
+          type: 'attachment',
+          text: attachmentLabel(input.name, input.caption),
+          at: result.timestamp ? result.timestamp * 1000 : Date.now(),
+          delivery: deliveryOf(result) ?? 'sent',
+          canReact: true,
+        }
+        state.decorate(message)
+        return message
+      }
+      const { text } = input
       const response = await call('sendText', {
         session: 'default',
         chatId,

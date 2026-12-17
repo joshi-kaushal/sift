@@ -7,6 +7,7 @@
   "exports": "./dist/index.js",
   "dependencies": {
     "@sift/shared": "*",
+    "file-type": "^22.3.0",
     "ws": "^8.23.2",
     "zod": "^4"
   },

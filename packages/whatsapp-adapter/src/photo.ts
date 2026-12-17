@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { personalId, type PhotoPreview } from '@sift/shared'
+import { normalizedMime, personalId, type PhotoPreview } from '@sift/shared'
 import type { gateway } from './device.js'
 
 type Call = ReturnType<typeof gateway>
@@ -68,7 +68,9 @@ export function photoLoader(
   }
   return load(call, chatId, info.id, info.token, image)
 }
-export type PhotoLoader = NonNullable<ReturnType<typeof photoLoader>>
+export type PhotoLoader = (
+  allowed: () => boolean,
+) => Promise<{ type: string; bytes: Buffer; name?: string } | undefined>
 
 // Read the JPEG frame dimensions before exposing a small, already synced preview.
 // Missing or unsupported metadata never prevents opening the original.
@@ -122,35 +124,53 @@ function load(
     const ext = type === 'image/jpeg' ? ['jpg', 'jpeg'] : ['png']
     const suffix = ext.find((s) => current.url === 'http://localhost:3000/api/' + file + '.' + s)
     if (!suffix) return
-    const response = await call(file + '.' + suffix, undefined, type)
-    const reader = response.body?.getReader()
-    if (!reader) return
-    try {
-      if (
-        response.headers.get('content-type')?.split(';')[0] !== type ||
-        (response.headers.has('content-length') &&
-          Number(response.headers.get('content-length')) !== fileLength)
-      )
-        return
-      const bytes = Buffer.alloc(fileLength)
-      let offset = 0
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        if (offset + value.length > fileLength || !allowed()) return
-        bytes.set(value, offset)
-        offset += value.length
-      }
-      const signature = type === 'image/jpeg' ? 'ffd8ff' : '89504e470d0a1a0a'
-      if (
-        offset !== fileLength ||
-        bytes.toString('hex', 0, signature.length / 2) !== signature ||
-        createHash('sha256').update(bytes).digest('base64') !== fileSHA256
-      )
-        return
-      return { type, bytes }
-    } finally {
-      await reader.cancel()
+    const bytes = await privateBytes(
+      call,
+      file + '.' + suffix,
+      type,
+      fileLength,
+      fileSHA256,
+      allowed,
+    )
+    if (!bytes) return
+    const signature = type === 'image/jpeg' ? 'ffd8ff' : '89504e470d0a1a0a'
+    if (bytes.toString('hex', 0, signature.length / 2) !== signature) return
+    return { type, bytes }
+  }
+}
+
+export async function privateBytes(
+  call: Call,
+  path: string,
+  type: string,
+  fileLength: number,
+  fileSHA256: string,
+  allowed: () => boolean,
+) {
+  const response = await call(path, undefined, type)
+  const reader = response.body?.getReader()
+  if (!reader) return
+  try {
+    if (
+      normalizedMime(response.headers.get('content-type') ?? '') !== type ||
+      (response.headers.has('content-length') &&
+        Number(response.headers.get('content-length')) !== fileLength)
+    )
+      return
+    const bytes = Buffer.alloc(fileLength)
+    let offset = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (offset + value.length > fileLength || !allowed()) return
+      bytes.set(value, offset)
+      offset += value.length
     }
+
+    if (offset !== fileLength || createHash('sha256').update(bytes).digest('base64') !== fileSHA256)
+      return
+    return bytes
+  } finally {
+    await reader.cancel()
   }
 }
