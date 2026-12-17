@@ -158,6 +158,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
       state.reset()
     },
     overview: state.overview,
+    unreadChats: state.unreadChats,
     async react(input: ReactionRequest, authorized: () => boolean) {
       prune()
       const { operationId, chatId, messageId, reaction } = input
@@ -192,7 +193,8 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
     },
     async viewed(input: Viewed, fresh: Message[]) {
       if (
-        !personalId.safeParse(input.chatId).success ||
+        (!personalId.safeParse(input.chatId).success &&
+          (input.receipts || !groupId.safeParse(input.chatId).success)) ||
         !input.ids.length ||
         fresh.at(-1)?.id !== input.latest
       )
@@ -210,13 +212,18 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
           messageIds: ids,
         })
       }
-      return { remaining: state.count(input.chatId) }
+      return { remaining: state.count(input.chatId), counts: state.unreadChats() }
     },
     correlate(messages: Message[]) {
       prune()
       for (const m of messages) {
         state.decorate(m)
-        if (reactionTarget(m)) m.canReact = true
+        if (reactionTarget(m)) {
+          m.canReact = true
+          m.canQuote = true
+        } else {
+          delete m.canQuote
+        }
         if (m.from !== 'me') continue
         // A merged chat can carry a different LID or phone peer in its serialized ID.
         const generated = /^true_[0-9]+@(?:lid|c\.us|s\.whatsapp\.net)_([a-zA-Z0-9-]+)$/.exec(
@@ -275,6 +282,7 @@ export function createLive(key: string, transport: typeof fetch = fetch, cachePa
           at: result.timestamp ? result.timestamp * 1000 : Date.now(),
           delivery: deliveryOf(result) ?? 'sent',
           canReact: true,
+          canQuote: true,
         }
         state.decorate(message)
         return message

@@ -4,6 +4,11 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+### Changed
+
+- Start typing or reacting immediately in an opened personal conversation. Quote messages from either participant, including photos, files and voice notes. The read receipt control stays off by default for each chat.
+- Show the number of chats with unseen arrivals beside Personal and Groups when positive. Personal remains the default. A group view can clear local arrivals without sending a read receipt.
+
 ### Added
 
 - Record a personal voice note, stop to listen, then discard or send it. Open eligible synced voice notes on demand. The microphone stops when the tab is hidden.

@@ -46,6 +46,8 @@ const base = z.object({
   reaction: z.string().min(1).max(32).optional(),
   myReaction: z.string().min(1).max(32).optional(),
   canReact: z.literal(true).optional(),
+  canQuote: z.literal(true).optional(),
+  quote: quoteSchema.optional(),
   newInSift: z.boolean().optional(),
   receiptEligible: z.boolean().optional(),
   operationId: z.uuid().optional(),
@@ -54,8 +56,6 @@ export const messageSchema = z.discriminatedUnion('type', [
   base.extend({
     type: z.literal('text'),
     text: z.string().min(1),
-    canQuote: z.literal(true).optional(),
-    quote: quoteSchema.optional(),
   }),
   base.extend({
     type: z.literal('attachment'),
@@ -134,15 +134,26 @@ export const attachmentRequest = replySchema.omit({ text: true }).extend({
   voice: z.literal(true).optional(),
 })
 export type AttachmentRequest = z.infer<typeof attachmentRequest>
-export const viewedSchema = z.strictObject({
-  chatId: personalId,
-  latest: id,
-  ids: z.array(id).min(1).max(30),
-  receipts: z.boolean(),
-})
+export const viewedSchema = z
+  .strictObject({
+    chatId: z.union([personalId, groupId]),
+    latest: id,
+    ids: z.array(id).min(1).max(30),
+    receipts: z.boolean(),
+  })
+  .refine((value) => !value.receipts || personalId.safeParse(value.chatId).success)
 export type Viewed = z.infer<typeof viewedSchema>
-export const viewResultSchema = z.object({ remaining: z.number().int().nonnegative() })
+const countsSchema = z.object({
+  personal: z.number().int().nonnegative(),
+  group: z.number().int().nonnegative(),
+})
+export type ChatCounts = z.infer<typeof countsSchema>
+export const viewResultSchema = z.object({
+  remaining: z.number().int().nonnegative(),
+  counts: countsSchema.optional(),
+})
 export const overviewSchema = z.object({
+  counts: countsSchema.optional(),
   chats: chatsSchema,
   next: z.number().int().nonnegative().nullable(),
 })

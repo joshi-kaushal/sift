@@ -53,6 +53,7 @@ for (const width of [390, 1366]) {
     await page.goto('/')
     await page.getByText('Open personal chats').click()
     await expect(page.getByLabel('1 new in Sift')).toBeVisible()
+    await expect(page.locator('.filters .tab-count')).toHaveText('1')
     expect(views).toHaveLength(0)
     await page.getByText('Jordan').click()
     const eye = page.getByRole('button', { name: 'Read receipts', exact: true })
@@ -61,6 +62,7 @@ for (const width of [390, 1366]) {
     await expect.poll(() => views.length).toBe(1)
     expect(views[0]).toEqual({ latest: 'msg25', chatId, ids: ['msg25'], receipts: false })
     await expect(page.getByLabel('1 new in Sift')).toHaveCount(0)
+    await expect(page.locator('.filters .tab-count')).toHaveCount(0)
     const log = page.locator('.log')
     await log.evaluate((el) => {
       el.scrollTop = 0

@@ -38,7 +38,16 @@ it('shows the quoted excerpt and only attributes a unique same-page original', a
   expect(await history()).toMatchObject({ quote: { text: incoming.body } })
   expect(JSON.stringify(await history())).not.toMatch(/private|participant|secret/)
   rows[0] = { ...outgoing, replyTo: { ...replyTo, hasMedia: true } }
-  expect(await history()).not.toMatchObject({ quote: { text: incoming.body } })
+  expect(await history()).toMatchObject({ quote: { text: 'Attachment' } })
+  rows.push({
+    ...incoming,
+    fromMe: true,
+    id: 'true_222@c.us_ORIGINAL',
+    hasMedia: true,
+    media: { mimetype: 'image/jpeg' },
+    body: '',
+  })
+  expect(await history()).toMatchObject({ quote: { text: 'Photo', from: 'me' } })
   rows[0] = {
     ...outgoing,
     replyTo,
@@ -47,7 +56,7 @@ it('shows the quoted excerpt and only attributes a unique same-page original', a
   expect(await history()).not.toMatchObject({ quote: { text: incoming.body } })
 })
 
-it('only quotes text returned for this session and chat, using the exact gateway ID once', async () => {
+it('quotes received media and confirmed sends only within the original session and chat', async () => {
   const device = {
     status: async () => 'connected' as const,
     start: vi.fn(),
@@ -90,7 +99,7 @@ it('only quotes text returned for this session and chat, using the exact gateway
   for (const id of [chatId, other])
     await app.post('/api/link/history').set(auth).send({ chatId: id }).expect(200)
   await send({ ...text, chatId: other }).expect(403)
-  await send({ ...text, replyTo: media.id }).expect(403)
+  await send({ ...text, chatId: other, replyTo: media.id }).expect(403)
   await send({ ...text, replyTo: 'false_222@c.us_UNKNOWN' }).expect(403)
   await send({ ...text, replyTo: '' }).expect(400)
   await app
@@ -102,6 +111,13 @@ it('only quotes text returned for this session and chat, using the exact gateway
   await send(text).expect(200)
   await send(text).expect(502)
   expect(gateway).toHaveBeenCalledTimes(2)
+  for (const replyTo of [outgoing.id, media.id]) {
+    gateway
+      .mockResolvedValueOnce(Response.json({ id: 'OPERATION2' }))
+      .mockResolvedValueOnce(Response.json(outgoing))
+    await send({ ...text, replyTo, operationId: randomUUID() }).expect(200)
+    expect(JSON.parse(String(gateway.mock.calls.at(-1)?.[1]?.body)).reply_to).toBe(replyTo)
+  }
   const [url, init] = gateway.mock.calls[1]
   expect(String(url)).toMatch(/\/sendText$/)
   expect(JSON.parse(String(init?.body))).toEqual({

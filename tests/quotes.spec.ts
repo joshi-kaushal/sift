@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import type { ReplyRequest } from '@sift/shared'
 
-async function linked(page: Page) {
+async function linked(page: Page, media = false) {
   await page.route('http://127.0.0.1:3199/', async (route) => {
     const response = await route.fetch()
     await route.fulfill({
@@ -20,7 +20,15 @@ async function linked(page: Page) {
     canReact: true,
     canQuote: true,
   }
-  const second = { ...original, id: 'true_101@lid_NEXT', from: 'me', text: 'Maybe!', at: 2000 }
+  const second = {
+    ...original,
+    id: 'true_101@lid_NEXT',
+    canReact: media ? undefined : true,
+    from: 'me',
+    text: media ? 'Voice note' : 'Maybe!',
+    type: media ? 'attachment' : 'text',
+    at: 2000,
+  }
   const chats = [
     { id: chatId, name: 'Alex', last: second },
     { id: '222@lid', name: 'Lee', last: null },
@@ -90,14 +98,12 @@ test('the whole row reveals actions and quoted drafts survive a chat switch and 
   await page.keyboard.press('Enter')
   const quote = page.locator('.quote-draft')
   await expect(quote).toContainText('A walk tomorrow?')
-  await page.getByText('Enable replies').click()
   const composer = page.getByRole('textbox', { name: 'Message', exact: true })
   await composer.fill('Yes at six')
   await page.getByText('Lee', { exact: true }).click()
   await expect(quote).toHaveCount(0)
   await page.locator('.chat-row').filter({ hasText: 'Alex' }).click()
   await expect(quote).toContainText('A walk tomorrow?')
-  await page.getByText('Enable replies').click()
   await page.getByLabel('Cancel reply').click()
   await expect(quote).toHaveCount(0)
   await expect(composer).toHaveValue('Yes at six')
@@ -115,6 +121,26 @@ test('the whole row reveals actions and quoted drafts survive a chat switch and 
   await expect(page.locator('.row').last().locator('blockquote')).toContainText('A walk tomorrow?')
 })
 
+for (const media of [false, true]) {
+  test(
+    'quote my own ' + (media ? 'voice note' : 'text') + ' from the right-hand row',
+    async ({ page }) => {
+      const sends = await linked(page, media)
+      const row = page.locator('.row.me').last()
+      await row.hover()
+      await row.getByRole('button', { name: 'Reply to message' }).click()
+      await expect(page.locator('.quote-draft')).toContainText('You')
+      await expect(page.locator('.quote-draft')).toContainText(media ? 'Voice note' : 'Maybe!')
+      const composer = page.getByRole('textbox', { name: 'Message', exact: true })
+      await expect(composer).toBeFocused()
+      await composer.fill('And one more thing')
+      await composer.press('Enter')
+      await expect(page.locator('.delivery')).toContainText('Delivery unknown')
+      expect(sends.map((m) => m.replyTo)).toEqual(['true_101@lid_NEXT'])
+    },
+  )
+}
+
 test.describe('touch message controls', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 760 } })
   test('tap the message row to reveal the actions, then quote your own text', async ({ page }) => {
@@ -128,6 +154,11 @@ test.describe('touch message controls', () => {
     await expect(page.locator('.quote-draft')).toContainText('Maybe!')
     await expect(page.locator('.quote-draft')).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-    expect(sends).toHaveLength(0)
+    const composer = page.getByRole('textbox', { name: 'Message', exact: true })
+    await expect(composer).toBeFocused()
+    await composer.fill('Following up')
+    await page.getByRole('button', { name: 'Send message' }).tap()
+    await expect(page.locator('.delivery')).toContainText('Delivery unknown')
+    expect(sends.map((m) => m.replyTo)).toEqual(['true_101@lid_NEXT'])
   })
 })

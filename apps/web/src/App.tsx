@@ -10,7 +10,7 @@ import {
   Moon,
   Monitor,
 } from 'lucide-react'
-import type { Chat, Message, Send, QuoteDraft } from '@sift/shared'
+import type { Chat, ChatCounts, Message, Send, QuoteDraft } from '@sift/shared'
 import { Button, Modal } from './ui'
 import { api, dayLabel, time } from './api'
 import { Avatar } from './Avatar'
@@ -19,6 +19,48 @@ import { DeliveryMark } from './DeliveryMark'
 
 const filters = ['All', 'Personal', 'Groups'] as const
 type Filter = (typeof filters)[number]
+export function ChatFilters({
+  active,
+  choose,
+  chats,
+  counts,
+}: {
+  active: Filter
+  choose: (value: Filter) => void
+  chats: Chat[]
+  counts?: ChatCounts
+}) {
+  const total = (kind: Chat['kind']) =>
+    counts?.[kind] ??
+    chats.filter((chat) => chat.kind === kind && (chat.unread || chat.newInSift)).length
+  return (
+    <div className="filters" role="group" aria-label="Chat filters">
+      {filters.map((value) => {
+        const count = value === 'All' ? 0 : total(value === 'Personal' ? 'personal' : 'group')
+        const description = count
+          ? count + (count === 1 ? ' chat' : ' chats') + ' with new messages in Sift'
+          : undefined
+        return (
+          <button
+            key={value}
+            aria-label={value}
+            aria-description={description}
+            title={description}
+            aria-pressed={active === value}
+            onClick={() => choose(value)}
+          >
+            {value}
+            {count > 0 && (
+              <span className="tab-count" aria-hidden="true">
+                {count}
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 export type Pending = Send & {
   state: 'sending' | 'unknown' | 'failed'
   quote?: QuoteDraft
@@ -73,7 +115,7 @@ export function ChatRow({
             {last?.sender && last.sender + ': '}
             {last?.text ?? (readOnly ? 'Preview unavailable' : 'No messages yet')}
           </span>
-          {readOnly && chat.kind === 'personal' && !!chat.newInSift && (
+          {readOnly && !!chat.newInSift && (
             <span
               className="count sift-count"
               title="New messages observed in Sift"
@@ -228,13 +270,7 @@ export function App() {
               </Button>
             )}
           </label>
-          <div className="filters">
-            {filters.map((f) => (
-              <button key={f} aria-pressed={filter === f} onClick={() => updateFilter(f)}>
-                {f}
-              </button>
-            ))}
-          </div>
+          <ChatFilters active={filter} choose={updateFilter} chats={chats} />
         </div>
         <div className="list">
           {status === 'loading' ? (

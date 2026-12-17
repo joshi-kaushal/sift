@@ -144,7 +144,7 @@ textarea::placeholder {
   margin-top: 14px;
 }
 .filters button {
-  flex: 1;
+  flex: 1 0 auto;
   padding: 7px 0;
   color: var(--quiet);
   font-size: 14px;
@@ -155,6 +155,17 @@ textarea::placeholder {
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+.tab-count {
+  min-width: 19px;
+  padding-inline: 5px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--selection);
+  color: var(--accent);
 }
 .filters button:hover {
   color: var(--ink);

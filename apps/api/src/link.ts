@@ -97,15 +97,15 @@ export function createLinkApp(
   const contacts = new Map<string, Set<string>>()
   const pictures = new Map<string, Map<string, string>>()
   const photos = new Map<string, Map<string, PhotoLoader>>()
-  const messageTargets = new Map<string, Map<string, 'text' | 'reaction'>>()
+  const messageTargets = new Map<string, Map<string, { react: boolean; quote: boolean }>>()
   const opened = new Map<string, Set<string>>()
   function registerTarget(session: string, chatId: string, message: Message) {
     const targets = messageTargets.get(session)
     if (!targets || message.chatId !== chatId || !opened.get(session)?.has(chatId)) return
     const key = chatId + '/' + message.id
     targets.delete(key)
-    if (message.canReact)
-      targets.set(key, message.type === 'text' && message.canQuote ? 'text' : 'reaction')
+    if (message.canReact || message.canQuote)
+      targets.set(key, { react: !!message.canReact, quote: !!message.canQuote })
     if (targets.size > 2048) targets.delete(targets.keys().next().value!)
   }
   const streams = new Map<string, Set<express.Response>>()
@@ -267,7 +267,7 @@ export function createLinkApp(
           listed.get(res.locals.id)?.add(chat.id)
           live?.overview(chat)
         }
-        return page
+        return { ...page, counts: live?.unreadChats() }
       })
     })
     routes.post('/picture', async (req, res) => {
@@ -369,7 +369,7 @@ export function createLinkApp(
           !res.destroyed &&
           (signedIn.get(session) ?? 0) > clock() &&
           opened.get(session)?.has(chatId) === true &&
-          messageTargets.get(session)?.has(chatId + '/' + messageId) === true
+          messageTargets.get(session)?.get(chatId + '/' + messageId)?.react === true
         if (!allowed()) {
           res.sendStatus(403)
           return
@@ -404,7 +404,10 @@ export function createLinkApp(
           return
         }
         // Recheck the newest page before marking anything. Never extend a captured set.
-        const fresh = await inbox.history({ chatId: input.chatId })
+        const fresh = await inbox.history(
+          { chatId: input.chatId },
+          groupId.safeParse(input.chatId).success,
+        )
         if (!allowed()) {
           res.sendStatus(403)
           return
@@ -488,7 +491,7 @@ export function createLinkApp(
           (signedIn.get(res.locals.id) ?? 0) > clock() &&
           opened.get(res.locals.id)?.has(chatId) === true &&
           (replyTo === undefined ||
-            messageTargets.get(res.locals.id)?.get(chatId + '/' + replyTo) === 'text')
+            messageTargets.get(res.locals.id)?.get(chatId + '/' + replyTo)?.quote === true)
       }
       routes.post('/text', async (req, res) => {
         const parsed = replySchema.safeParse(req.body)

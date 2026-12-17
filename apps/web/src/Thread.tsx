@@ -24,6 +24,7 @@ import {
   attachmentLabel,
   quoteExcerpt,
   type Chat,
+  type ChatCounts,
   type Message,
   type Page,
   type QuoteDraft,
@@ -70,7 +71,7 @@ type Props = {
   setPending: (item?: Pending, expected?: string) => void
   sent: (msg: Message) => void
   onRead?: (chat: Chat) => void
-  viewed?: (id: string, remaining: number) => void
+  viewed?: (id: string, remaining: number, counts?: ChatCounts) => void
 }
 function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
   return (
@@ -86,9 +87,8 @@ export function Thread(props: Props) {
   const { chat, online, back } = props
   const historyLoader = props.history ?? api.history
   const live = !!props.history
-  const [enabled, enable] = useState(false)
   const group = live && chat.kind === 'group'
-  const compose = live && (!enabled || group) ? undefined : props
+  const compose = group ? undefined : props
   const { draft, pending, onRead, revision, reconcile } = props
   const [staleHistory, markStale] = useState(false)
   const received = useRef(revision)
@@ -125,7 +125,6 @@ export function Thread(props: Props) {
     chat,
     page,
     live &&
-      !group &&
       online &&
       !busy &&
       !failure &&
@@ -324,7 +323,7 @@ export function Thread(props: Props) {
       const message = await (live
         ? sendReply({ ...request, replyTo: quote?.id })
         : api.send(request))
-      if (quote && message.type === 'text') message.quote = { text: quote.text, from: quote.from }
+      if (quote) message.quote = { text: quote.text, from: quote.from }
       if (live) confirmOwn((current) => mergeMessages(current, [message]))
       sent(message)
       setPending(undefined, request.operationId)
@@ -362,6 +361,7 @@ export function Thread(props: Props) {
         file,
         (progress) => setPending({ ...item, progress }, operationId),
       )
+      if (quote) result.quote = { text: quote.text, from: quote.from }
       confirmOwn((current) => mergeMessages(current, [result]))
       sent(result)
       setPending(undefined, operationId)
@@ -498,8 +498,8 @@ export function Thread(props: Props) {
                 ? 'No matching messages'
                 : !live
                   ? 'No messages yet'
-                  : !group && !enabled && !chat.last
-                    ? 'No messages synced. Enable replies to write a message.'
+                  : !group && !chat.last
+                    ? 'No messages synced. Write the first message below.'
                     : 'No messages available in this history'}
             </p>
           )}
@@ -511,6 +511,7 @@ export function Thread(props: Props) {
                 ? images[message.art]
                 : undefined
             const separate = !previous || dayLabel(previous.at) !== date
+            const actions = live && !group && (message.canReact || message.canQuote)
             return (
               <div
                 className={
@@ -527,16 +528,10 @@ export function Thread(props: Props) {
                 {separate && <div className="day">{date}</div>}
                 <div
                   data-bubble
-                  className={
-                    'bubble ' +
-                    (photo ? 'art' : '') +
-                    (live && !group && message.canReact ? ' can-react' : '')
-                  }
+                  className={'bubble ' + (photo ? 'art' : '') + (actions ? ' can-react' : '')}
                 >
                   {message.sender && <strong>{message.sender}</strong>}
-                  {message.type === 'text' && message.quote && (
-                    <QuoteBlock quote={message.quote} name={chat.name} />
-                  )}
+                  {message.quote && <QuoteBlock quote={message.quote} name={chat.name} />}
                   {message.type === 'attachment' ? (
                     photo ? (
                       <button onClick={() => preview(photo)} aria-label={'Enlarge ' + photo.title}>
@@ -597,18 +592,20 @@ export function Thread(props: Props) {
                       <CheckCheck size={16} aria-label="Sent in mock" />
                     )}
                   </time>
-                  {live && !group && message.canReact && (
+                  {actions && (
                     <span className="row-actions">
-                      <button
-                        className="react-button"
-                        aria-label="React to message"
-                        title="React to message"
-                        disabled={!online}
-                        onClick={() => chooseTarget(message.id)}
-                      >
-                        <SmilePlus size={18} />
-                      </button>
-                      {message.type === 'text' && message.canQuote && (
+                      {message.canReact && (
+                        <button
+                          className="react-button"
+                          aria-label="React to message"
+                          title="React to message"
+                          disabled={!online}
+                          onClick={() => chooseTarget(message.id)}
+                        >
+                          <SmilePlus size={18} />
+                        </button>
+                      )}
+                      {message.canQuote && (
                         <button
                           className="react-button"
                           title="Reply to message"
@@ -788,22 +785,8 @@ export function Thread(props: Props) {
             )}
           </div>
         </div>
-      ) : group ? (
-        <div className="foot justify-center">Group · Read only · No read receipts</div>
       ) : (
-        <div className="foot">
-          {receipts ? 'Marking texts as read' : 'Read only · No read receipts'}{' '}
-          <button
-            className="ml-auto font-semibold"
-            disabled={!online || busy}
-            onClick={() => {
-              enable(true)
-              requestAnimationFrame(() => composer.current?.focus())
-            }}
-          >
-            Enable replies
-          </button>
-        </div>
+        <div className="foot justify-center">Group · Read only · No read receipts</div>
       )}
       {attachment.review(chat.name, !!props.quote, sendAttachment)}
       {voiceOpen && live && compose && (
@@ -843,7 +826,6 @@ export function Thread(props: Props) {
       {target && !group && live && (
         <ReactionPicker
           message={target}
-          enableReplies={enabled ? undefined : () => enable(true)}
           online={online}
           close={() => chooseTarget(undefined)}
           changed={(reaction) => {

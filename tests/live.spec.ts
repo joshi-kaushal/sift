@@ -7,7 +7,7 @@ for (const width of [390, 1366]) {
       await page.addInitScript(() => {
         const real = window.fetch
         window.fetch = async (input, init) => {
-          if (input !== '/api/link/changes') return real(input, init)
+          if (input !== '/api/link/changes?groups=true') return real(input, init)
           const encoder = new TextEncoder()
           return new Response(
             new ReadableStream({
@@ -90,7 +90,6 @@ for (const width of [390, 1366]) {
       await page.getByText('Open personal chats').click()
       await expect(page.getByText('Live updates')).toBeVisible()
       await page.getByText('Taylor').click()
-      await page.getByText('Enable replies').click()
       const composer = page.getByLabel('Message', { exact: true })
       const send = page.getByRole('button', { name: 'Send message' })
       await composer.fill('Reply')

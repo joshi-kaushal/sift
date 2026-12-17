@@ -115,3 +115,9 @@ On 2026-12-17 expand the planned photo flow to video, audio and documents at the
 ## D24 · Review personal voice notes before sending
 
 On 2026-12-17 use the browser recorder and the existing private gateway's voice conversion. Keep named audio attachments under D23. Start the microphone only on request, stop after five minutes or when the tab is hidden, and require a separate Send action. Limit the recording upload to 8 MiB. Reuse D04 and the existing on-demand loader. Do not issue played receipts or keep a recording archive.
+
+## D25 · Open the personal composer immediately and count chats with new arrivals
+
+On 2026-12-17 the owner removed the **Enable replies** step from D14, D18, D20 and D22. Opening a personal conversation exposes the composer. Each send still requires a deliberate action, an authenticated browser and a successfully opened chat. Expand D20 to verified sent and received messages including attachments. Keep group messaging read-only under D15.
+
+Update D02 and D16 at the owner's request. Show a nonzero count of distinct chats with unseen arrivals on both Personal and Groups, even while Personal is selected. Group names and previews stay in All and Groups. Use the existing bounded activity records because the gateway lacks reliable WhatsApp unread totals. Preserve D03 and the per-chat read control. Revisit the persistent preference during the Settings review.

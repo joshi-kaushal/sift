@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { viewResultSchema, type Chat, type Page } from '@sift/shared'
+import { viewResultSchema, type Chat, type ChatCounts, type Page } from '@sift/shared'
 import { linkRequest } from './linkRequest'
 
 export function useViewed(
@@ -8,7 +8,7 @@ export function useViewed(
   page: Page | undefined,
   active: boolean,
   receipts: boolean,
-  update?: (id: string, remaining: number) => void,
+  update?: (id: string, remaining: number, counts?: ChatCounts) => void,
 ) {
   const [warning, warn] = useState('')
   const attempted = useRef(new Set<string>())
@@ -16,8 +16,7 @@ export function useViewed(
   const fresh = chat.newInSift
   useEffect(() => {
     const el = log.current
-    if (!el || !active || !page || (!fresh && !receipts) || chat.kind !== 'personal' || !update)
-      return
+    if (!el || !active || !page || (!fresh && !receipts) || !update) return
     const messages = page.messages
     const newest = messages.at(-1)
     if (!newest) return
@@ -63,7 +62,7 @@ export function useViewed(
       void linkRequest('viewed', { chatId: id, latest: newest.id, ids, receipts })
         .then(async (res) => {
           const result = viewResultSchema.parse(await res.json())
-          if (!stopped) update(id, result.remaining)
+          if (!stopped) update(id, result.remaining, result.counts)
         })
         .catch((error) => {
           if (error === 409) {

@@ -6,20 +6,18 @@ import { Modal } from './ui'
 export function ReactionPicker({
   message,
   online,
-  enableReplies,
   close,
   changed,
 }: {
   message: Message
   online: boolean
-  enableReplies?: () => void
   close: () => void
   changed: (reaction: string) => void
 }) {
   const [status, setStatus] = useState<'ready' | 'sending' | 'unknown'>('ready')
   const submitted = useRef(false)
   async function send(reaction: string) {
-    if (submitted.current || enableReplies || !online || !navigator.onLine) return
+    if (submitted.current || !online || !navigator.onLine) return
     submitted.current = true
     setStatus('sending')
     try {
@@ -39,17 +37,7 @@ export function ReactionPicker({
   return (
     <Modal title="React to message" onClose={close}>
       <blockquote className="reaction-preview">{message.text}</blockquote>
-      {enableReplies ? (
-        <>
-          <p>
-            Enable replies to react to this message from your spare account. You’ll choose the emoji
-            next.
-          </p>
-          <button className="confirm" disabled={!online} onClick={enableReplies}>
-            Enable replies
-          </button>
-        </>
-      ) : status === 'ready' ? (
+      {status === 'ready' ? (
         <>
           <p>
             {online

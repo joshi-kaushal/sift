@@ -26,19 +26,39 @@ for (const width of [390, 1366]) {
         text: 'Reading list',
         from: 'them',
         sender: 'Taylor',
+        newInSift: true,
         at: 1700000000000,
       }
-      const club = { id: last.chatId, name: 'Book club', kind: 'group', avatar: null, last }
+      const club = {
+        id: last.chatId,
+        name: 'Book club',
+        kind: 'group',
+        avatar: null,
+        last,
+        newInSift: 3,
+      }
+      const counts = { personal: 2, group: 1 }
       const scopes: string[] = []
       await page.route('**/api/**', async (route) => {
         const url = new URL(route.request().url())
         const scope = url.searchParams.get('scope')
         if (url.pathname.endsWith('/personal')) scopes.push(scope ?? '')
         if (url.pathname.endsWith('/picture')) return route.fulfill({ status: 404 })
+        if (url.pathname.endsWith('/viewed')) {
+          expect(route.request().postDataJSON()).toEqual({
+            chatId: last.chatId,
+            latest: last.id,
+            ids: [last.id],
+            receipts: false,
+          })
+          counts.group = 0
+          return route.fulfill({ json: { remaining: 0, counts } })
+        }
         const data: Record<string, unknown> = {
           '/api/link/owner': { setup: false, signedIn: true },
           '/api/link/session': { state: 'connected' },
           '/api/link/personal': {
+            counts,
             chats: scope === 'Groups' ? [club] : scope === 'All' ? [club, person] : [person],
             next: null,
           },
@@ -52,6 +72,13 @@ for (const width of [390, 1366]) {
       await expect(page.getByText('Alex Green')).toBeVisible()
       await expect(page.locator('.chat-row .avatar')).toHaveText('AG')
       expect(scopes).toEqual(['Personal'])
+      const groups = page.getByRole('button', { name: 'Groups', exact: true })
+      const personal = page.getByRole('button', { name: 'Personal', exact: true })
+      await expect(groups.locator('.tab-count')).toHaveText('1')
+      await expect(personal.locator('.tab-count')).toHaveText('2')
+      await page.getByLabel('Search loaded chats').fill('Other')
+      await expect(personal.locator('.tab-count')).toHaveText('2')
+      await page.getByLabel('Clear search').click()
       await expect(page.getByText('Book club')).toHaveCount(0)
       await page.getByRole('button', { name: 'All', exact: true }).click()
       await expect(page.locator('.chat-row')).toHaveCount(2)
@@ -62,7 +89,10 @@ for (const width of [390, 1366]) {
       await expect(page.getByText('Enable replies')).toHaveCount(0)
       await expect(page.getByText(/Only one message synced/)).toBeVisible()
       await expect(page.getByText(/Group · Read only/)).toBeVisible()
+      await expect.poll(() => counts.group).toBe(0)
       if (width < 760) await page.getByLabel('Back to chats').click()
+      await expect(groups.locator('.tab-count')).toHaveCount(0)
+      await expect(personal.locator('.tab-count')).toHaveText('2')
       await page.getByRole('button', { name: 'Personal', exact: true }).click()
       await expect(page.getByText('Alex Green')).toBeVisible()
       await expect(page.getByText('Book club')).toHaveCount(0)

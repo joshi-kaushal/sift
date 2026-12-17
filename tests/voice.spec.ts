@@ -75,8 +75,7 @@ for (const width of [390, 1366]) {
           (t) => t.readyState,
         ),
       )
-    await expect(mic).toHaveCount(0)
-    await page.getByRole('button', { name: 'Enable replies' }).click()
+    await expect(mic).toBeEnabled()
     const draft = page.getByLabel('Message', { exact: true })
     await draft.fill('Draft')
     await expect(mic).toHaveCount(0)

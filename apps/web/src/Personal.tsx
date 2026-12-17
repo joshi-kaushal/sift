@@ -1,8 +1,14 @@
 import { useEffect, useState, useCallback } from 'react'
 import { ArrowLeft, RefreshCw, Search, X, LockKeyhole, SquarePen } from 'lucide-react'
-import { overviewSchema, pageSchema, type Chat, type InboxScope } from '@sift/shared'
+import {
+  overviewSchema,
+  pageSchema,
+  type Chat,
+  type ChatCounts,
+  type InboxScope,
+} from '@sift/shared'
 import { Button } from './ui'
-import { ChatRow, filterChats } from './App'
+import { ChatFilters, ChatRow, filterChats } from './App'
 import { Thread } from './Thread'
 import { NewChat } from './NewChat'
 import { linkRequest } from './linkRequest'
@@ -23,10 +29,12 @@ export function Personal({
   connected: boolean
 }) {
   const [scope, switchScope] = useState<InboxScope>('Personal')
-  const updates = useChanges(scope !== 'Personal')
+  const updates = useChanges(true)
   const online = connected && updates.online
   const [chats, list] = useState<Chat[]>([])
-  const viewed = useCallback((id: string, remaining: number) => {
+  const [counts, setCounts] = useState<ChatCounts>()
+  const viewed = useCallback((id: string, remaining: number, totals?: ChatCounts) => {
+    setCounts(totals)
     list((current) =>
       current.map((chat) =>
         chat.id === id ? { ...chat, newInSift: remaining || undefined } : chat,
@@ -50,6 +58,7 @@ export function Personal({
       .then(async (response) => {
         const data = overviewSchema.parse(await response.json())
         if (stale) return
+        setCounts(data.counts)
         delay(false)
         list((existing) => {
           const rows = new Map(existing.map((chat) => [chat.id, chat]))
@@ -71,6 +80,7 @@ export function Personal({
       .then(async (response) => {
         const data = overviewSchema.parse(await response.json())
         if (stale) return
+        setCounts(data.counts)
         list((existing) => {
           const rows = new Map((offset ? existing : []).map((chat) => [chat.id, chat]))
           for (const chat of data.chats) rows.set(chat.id, chat)
@@ -156,13 +166,7 @@ export function Personal({
               </Button>
             )}
           </label>
-          <div className="filters" role="group" aria-label="Chat filters">
-            {(['All', 'Personal', 'Groups'] as const).map((value) => (
-              <button key={value} aria-pressed={scope === value} onClick={() => choose(value)}>
-                {value}
-              </button>
-            ))}
-          </div>
+          <ChatFilters active={scope} choose={choose} chats={chats} counts={counts} />
         </div>
         <div className="list">
           {shown.map((chat) => (

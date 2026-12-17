@@ -204,13 +204,13 @@ export function Pairing() {
                 <CheckCircle2 className="pair-icon" />
                 <h1>Spare account connected</h1>
                 <p>
-                  Personal chats update automatically. Enable replies inside a conversation to send
-                  real WhatsApp texts. Use the eye icon to let Sift mark texts as read in the open
-                  chat. Your WhatsApp privacy settings stay the same.
+                  Personal chats update automatically. Messages go to WhatsApp from your spare
+                  account. Use the eye icon to let Sift mark texts as read in the open chat. Your
+                  WhatsApp privacy settings stay the same.
                 </p>
                 <p>
-                  “New” counts messages Sift observed while open. Your phone’s unread count may
-                  differ.
+                  Tab badges count chats with new messages observed in Sift. Your phone’s unread
+                  count may differ.
                 </p>
                 <button className="pair-action" onClick={() => browse(true)}>
                   Open personal chats <ArrowRight size={19} />

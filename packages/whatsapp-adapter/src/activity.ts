@@ -1,5 +1,5 @@
 import { personalKey, reactionCache } from './reactions.js'
-import { personalId, type Delivery, type Message, type Chat } from '@sift/shared'
+import { groupId, personalId, type Delivery, type Message, type Chat } from '@sift/shared'
 
 const acknowledgements = [
   ['ERROR', 'failed'],
@@ -140,7 +140,19 @@ export function activity(reactions = reactionCache()) {
         },
       }
     }
-    if (event === 'message.any' && fromMe === false && from && incomingId(id) === from) {
+    if (event === 'message.any' && fromMe === false && from) {
+      if (incomingId(id) !== from) {
+        const [direction, chat, token, participant, ...extra] = id.split('_')
+        if (
+          direction !== 'false' ||
+          chat !== from ||
+          !groupId.safeParse(chat).success ||
+          !token ||
+          extra.length ||
+          !personalId.safeParse(participant).success
+        )
+          return
+      }
       const item = record(id)
       item.peer = from
       item.fresh ??= true
@@ -148,6 +160,12 @@ export function activity(reactions = reactionCache()) {
   }
   function decorate(message: Message) {
     trim()
+    if (groupId.safeParse(message.chatId).success) {
+      const item = records.get(message.id)
+      if (item?.peer === message.chatId && item.fresh && message.from === 'them')
+        message.newInSift = true
+      return
+    }
     if (!personalId.safeParse(message.chatId).success) return
     const key = personalKey(message.id)
     if (key && key.mine === (message.from === 'me')) {
@@ -176,8 +194,18 @@ export function activity(reactions = reactionCache()) {
       if (item.fresh && (item.chat ?? item.peer) === chatId) total++
     return total
   }
+  function unreadChats() {
+    trim()
+    const chats = new Set<string>()
+    for (const item of records.values()) {
+      const chat = item.chat ?? item.peer
+      if (item.fresh && chat) chats.add(chat)
+    }
+    let group = 0
+    for (const chat of chats) if (chat.endsWith('@g.us')) group++
+    return { personal: chats.size - group, group }
+  }
   function overview(chat: Chat) {
-    if (chat.kind !== 'personal') return
     if (chat.last) decorate(chat.last)
     chat.newInSift = count(chat.id) || undefined
   }
@@ -206,6 +234,7 @@ export function activity(reactions = reactionCache()) {
     overview,
     viewed,
     count,
+    unreadChats,
     reset: () => {
       records.clear()
       reactions.reset()

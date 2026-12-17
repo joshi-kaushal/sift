@@ -92,11 +92,10 @@ for (const width of [390, 1366]) {
       await expect(modal.getByText(taylor.name)).toHaveCount(0)
       await modal.getByRole('button', { name: /Sam Rivera/ }).click()
       await expect(
-        page.getByText('No messages synced. Enable replies to write a message.'),
+        page.getByText('No messages synced. Write the first message below.'),
       ).toBeVisible()
       expect(sends).toEqual([])
       await expect(page.locator('.sidebar .chat-row')).toHaveCount(1)
-      await page.getByRole('button', { name: 'Enable replies' }).click()
       await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Hello there')
       await page.getByRole('button', { name: 'Send message' }).click()
       await expect(page.locator('.bubble')).toContainText('Hello there')

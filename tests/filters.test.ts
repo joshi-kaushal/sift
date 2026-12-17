@@ -75,6 +75,13 @@ it('requires a listed group before browsing, filters group Status and never auth
   const page = await open().expect(200)
   expect(page.body.messages).toHaveLength(1)
   expect(page.body.messages[0].sender).toBe('Taylor')
+  const view = { chatId: id, latest: group.id, ids: [group.id], receipts: false }
+  await app.post('/api/link/viewed').set(auth).send(view).expect(200)
+  await app
+    .post('/api/link/viewed')
+    .set(auth)
+    .send({ ...view, receipts: true })
+    .expect(400)
   await app
     .post('/api/link/text')
     .set(auth)

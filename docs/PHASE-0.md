@@ -91,6 +91,8 @@ These mappings come from the installed OpenAPI schema. Only the server version, 
 
 ## Secondary-account checks
 
+**2026-12-17 · Personal quote eligibility and counts.** The linked adapter previously flagged recent sent texts as quotable and excluded sent attachments. A metadata-only recheck after rebuilding confirmed both now have quote permission. The owner’s text-only symptom was not independently reproduced. No messages or media were sent or downloaded. The installed GOWS serializer includes the sender in group message IDs. Group badge behavior was tested with fictional events. Live group totals and native quote delivery still need confirmation.
+
 **2026-12-17 · Personal attachments.** The installed controller and request models accept binary data, MIME type, filename, caption and optional reply target on image, video and file sends. The installed GOWS media builder reads a supplied ID even though the media request schemas omit it. A stubbed client verified that synthetic JPEG, MP4 and text file bytes, captions and IDs reached the builder output. The response can contain just the serialized ID and raw data. Verify ID preservation across the actual HTTP and WhatsApp path separately. Never retry a missing acknowledgement.
 
 Generated JPEG, PNG, MP4, MOV, WebM, WAV, MP3, M4A, FLAC, OGG and Opus samples passed the adapter format checks. Chrome and simulated gateway tests used fictional attachments. No actual attachment was sent to WhatsApp or retrieved from a contact in these checks.

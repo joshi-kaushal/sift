@@ -35,7 +35,7 @@ const entry = z.object({
       id: z.string().regex(/^[A-Za-z0-9-]{1,256}$/),
       body: z.string().nullish(),
       participant: z.string().nullish(),
-      hasMedia: z.literal(false),
+      hasMedia: z.boolean(),
     })
     .nullish()
     .catch(null),
@@ -88,7 +88,19 @@ function normalize(item: Entry, chatId: string): Message | null {
           ? fallbackName(participant)
           : 'Group member')
       : undefined
+  const reply = item.replyTo
+  const remote = item._data?.Message?.extendedTextMessage?.contextInfo?.remoteJID
+  const quoted =
+    !group &&
+    reply &&
+    (!remote || personalId.safeParse(remote).success) &&
+    (!reply.participant || personalId.safeParse(reply.participant).success)
+      ? reply.hasMedia
+        ? 'Attachment'
+        : reply.body?.trim() && quoteExcerpt(reply.body)
+      : undefined
   const base = {
+    quote: quoted ? { text: quoted } : undefined,
     id: item.id,
     chatId,
     sender,
@@ -116,21 +128,11 @@ function normalize(item: Entry, chatId: string): Message | null {
   }
   const eligible =
     !group && !item.fromMe && !!body && !!item.from && incomingId(item.id) === item.from
-  const reply = item.replyTo
-  const remote = item._data?.Message?.extendedTextMessage?.contextInfo?.remoteJID
-  const quoted =
-    !group &&
-    reply?.body?.trim() &&
-    (!remote || personalId.safeParse(remote).success) &&
-    (!reply.participant || personalId.safeParse(reply.participant).success)
-      ? quoteExcerpt(reply.body)
-      : undefined
   return {
     ...base,
     type: 'text',
     text: body || 'Unsupported message',
     canQuote: (!group && !!body) || undefined,
-    quote: quoted ? { text: quoted } : undefined,
     receiptEligible: eligible || undefined,
   }
 }
@@ -223,15 +225,21 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
         })
         .filter((row) => row !== null)
       // GOWS returns only the stanza token in replyTo.id. Label the author only
-      // when that token identifies a unique text in this conversation page.
+      // when the token and kind identify a unique original on this page.
       for (const message of messages) {
-        if (message.type !== 'text' || !message.quote) continue
-        const token = rows.find((row) => row.id === message.id)?.replyTo?.id
+        if (!message.quote) continue
+        const reply = rows.find((row) => row.id === message.id)?.replyTo
+        if (!reply) continue
         const sources = messages.filter(
           (m) =>
-            m.id !== message.id && m.type === 'text' && m.canQuote && m.id.split('_')[2] === token,
+            m.id !== message.id &&
+            (reply.hasMedia ? m.type === 'attachment' : m.type === 'text' && m.canQuote) &&
+            m.id.split('_')[2] === reply.id,
         )
-        if (token && sources.length === 1) message.quote.from = sources[0].from
+        if (sources.length === 1) {
+          message.quote.from = sources[0].from
+          if (reply.hasMedia) message.quote.text = quoteExcerpt(sources[0].text)
+        }
       }
       return pageSchema.parse({
         messages: mergeMessages([], messages),

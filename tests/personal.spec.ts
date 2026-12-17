@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 for (const width of [390, 1366]) {
-  test('spare-account preview is opt-in and read-only at ' + width, async ({ page }) => {
+  test('personal composer starts ready and passive at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.route('http://127.0.0.1:3199/', async (route) => {
       const response = await route.fetch()
@@ -72,8 +72,9 @@ for (const width of [390, 1366]) {
     await expect(bubbles).toHaveCount(3)
     await expect(bubbles.first()).toContainText('Earlier message')
     await expect(page.getByText('Earlier history is unavailable')).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveCount(0)
-    await expect(page.getByText('Read only · No read receipts')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
+    await expect(page.getByText('Enable replies')).toHaveCount(0)
+    await expect(page.getByLabel('Read receipts')).toHaveAttribute('aria-pressed', 'false')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     if (width < 760) await page.getByLabel('Back to chats').click()
     await page.getByLabel('Manage device').click()

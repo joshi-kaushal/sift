@@ -70,15 +70,15 @@ While the inbox is open, incoming changes trigger a refresh of recent chats and 
 
 Open an existing chat or choose **New chat** beside the refresh button. Search saved contacts by name or available phone number. Spaces, parentheses, dots and dashes in a phone number are fine. The picker uses named personal contacts synced to the linked device. For large directories, choose **Load more contacts** to extend the search.
 
-Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient and select **Enable replies**. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. Switching conversations requires enabling replies again. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
+Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient before sending. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
-To quote a personal text, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, enable replies if needed, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
+To quote a sent or received message, including a file, photo or voice note, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
 
 If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one. Groups remain read-only.
 
 ### Attach a file
 
-In a linked personal conversation, choose **Enable replies**. Click the paperclip, paste a file into the composer or drop it into the thread. Review the recipient, filename and size. Add an optional caption of up to 1,024 characters and choose **Send**. Your typed text draft stays separate. Cancelling discards the selection. Files can contain private metadata.
+In a linked personal conversation, click the paperclip, paste a file into the composer or drop it into the thread. Review the recipient, filename and size. Add an optional caption of up to 1,024 characters and choose **Send**. Your typed text draft stays separate. Cancelling discards the selection. Files can contain private metadata.
 
 | Format | Limit per file | Delivery |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ Tap an eligible synced filename to fetch the file on demand. Compatible audio an
 
 ### Voice notes
 
-In a linked personal chat, **Enable replies** and leave the message box empty. Tap the microphone to record. Allow microphone access when prompted. Tap **Stop** to listen, then **Send** or **Discard**. A selected text quote applies to the voice note. Switching tabs or closing the dialog stops the microphone and discards the unsent clip.
+In a linked personal chat, leave the message box empty. Tap the microphone to record. Allow microphone access when prompted. Tap **Stop** to listen, then **Send** or **Discard**. A selected quote applies to the voice note. Switching tabs or closing the dialog stops the microphone and discards the unsent clip.
 
 Recording needs a compatible browser on localhost or HTTPS. Clips stay in the tab until you send them. The recorder stops at five minutes and rejects clips over 8 MiB. If delivery is unknown, check WhatsApp before recording another note.
 
@@ -104,11 +104,11 @@ Tap a synced **Voice note** button to fetch the clip, then press play. Playback 
 
 - In personal chats, photos with a synced thumbnail appear directly in the conversation. The small preview can look soft. Tap it to open the original JPEG or PNG up to 8 MiB. If there’s no usable preview, select **View photo**. Sift skips view-once messages, photos quoting other media and files without verifiable metadata. If WhatsApp can no longer supply the file, check your phone.
 - Keep the inbox open to receive new reactions on personal messages. Your reaction is labeled **You**. Sift remembers observed reactions and removals across refreshes and app restarts for up to 30 days in a [bounded encrypted cache](docs/SECURITY.md#data-handling). Unlinking clears it. The gateway omits reactions from history, so earlier losses and changes missed while disconnected cannot be recovered. A missed removal can leave a stale reaction visible.
-- Hover over the message row or tap it on a touchscreen to reveal the **smile-plus**. Choose **Enable replies** if prompted, check the preview and pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer inserts an emoji into your draft. If Sift cannot confirm a reaction, check WhatsApp before trying again.
+- Hover over the message row or tap it on a touchscreen to reveal the **smile-plus**. Check the preview and pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer inserts an emoji into your draft. If Sift cannot confirm a reaction, check WhatsApp before trying again.
 
 ### New messages, ticks and read receipts
 
-- **New** counts personal arrivals observed while the inbox was open. The badge clears for messages you see in a focused window at the newest message. Counts are shared by this server's browsers and reset on restart or unlink. Activity outside Sift and messages missed during a disconnect can make the phone's unread count different.
+- **Personal** and **Groups** each show how many chats have unseen arrivals in Sift. A chat with five new messages adds one to its tab. Zero badges stay hidden. Search leaves the totals unchanged. Opening a focused thread at the latest message clears visible arrivals locally. Groups never send read receipts. The server shares up to 4,096 activity records across browsers for up to eight hours and resets them on restart or unlink. WhatsApp's unread totals can differ, especially after a disconnect.
 - **Outgoing ticks** reflect the gateway's acknowledgement for each message. One tick means sent, two gray ticks mean delivered and two blue ticks mean read. Gray ticks can remain even when a later message turns blue. They mean Sift has no read confirmation for that particular text. **Mark texts as read in Sift** controls incoming messages only. A clock means pending. Unknown delivery states have no tick. Groups have no delivery indicators.
 - **Marking texts as read** is a Sift opt-in. In a personal chat, select the crossed-out eye and confirm **Enable for this chat**. Sift can immediately ask WhatsApp to mark visible incoming texts as read. This can affect your phone’s unread state. Your WhatsApp privacy settings stay the same. Select the eye again or leave the thread to stop Sift’s requests. Search, background tabs and scrolling away from the latest message suppress new requests.
 

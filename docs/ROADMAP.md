@@ -16,9 +16,9 @@ The first usable release is **personal text**. The mock build is a development c
 
 ## First usable release
 
-- Open Personal after a busy night in Groups. Search loaded chats or use **New chat** to search synced contacts by name or available number in the linked preview. The owner confirmed a first send to a new chat. Sort by latest eligible activity. Show names, pictures where available, previews and times.
+- Open Personal after a busy night in Groups. Search loaded chats or use **New chat** to search synced contacts by name or available number in the linked preview. The owner confirmed a first send to a new chat. Show nonzero counts of chats with new arrivals beside Personal and Groups. Sort by latest eligible activity. Show names, pictures where available, previews and times.
 - Read older messages by scrolling up. Keep the same message under the reader's eyes when prepending history. Distinguish unavailable history, an empty conversation and a failed request.
-- Send multiline text, emoji and links. Personal text quotes are implemented in the linked preview. Verify both directions against the phone. Receive new messages and phone-originated sends in real time. Show only supported sent, delivered, read and failed states.
+- Send multiline text, emoji and links. The composer opens immediately. Quote sent or received personal texts and attachments, including voice notes. Verify both directions against the phone. Receive new messages and phone-originated sends in real time. Show only supported sent, delivered, read and failed states.
 - Exercise the [read and delivery rules](DECISIONS.md) with two browsers, a hidden tab, overlapping pages, a dropped response and reconnect. An identical second message sent intentionally must survive reconciliation.
 - Show a meaningful attachment type and available caption when playback or download is unavailable. Leave unimplemented actions out of the interface.
 - Sign in, revoke one browser, recover from a server restart and unlink separately. Verify against an approved secondary account before claiming real WhatsApp support.
@@ -31,6 +31,7 @@ The first usable release is **personal text**. The mock build is a development c
 - **Media.** Test personal attachments on the spare phone, including captions, filename preservation, codec support and expired files. Verify native mobile file pickers, microphone permissions, interruptions and voice playback after refresh.
 - **Reopening sent audio · deferred.** The owner could reopen a sent PDF but could not open an audio file. Reproduce with a named audio attachment and check retrieval, type validation and browser playback separately. The cause is unknown. Track this separately from microphone voice notes.
 - **Sent attachments after expiry · post-MVP, low priority.** Decide separately whether access after expiry warrants retaining a private copy.
+- **Settings review · owner reminder.** Revisit whether **Mark texts as read** should move to Settings as a persistent preference. Keep the per-chat eye control off by default until the owner decides.
 - **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
 
 ## Design throughout

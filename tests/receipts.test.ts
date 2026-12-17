@@ -68,12 +68,50 @@ it('counts new incoming events once across merged aliases, never infers WhatsApp
     state.observe('message.any', payload)
   state.overview(chat)
   expect(chat.newInSift).toBe(2)
+  expect(state.unreadChats()).toEqual({ personal: 1, group: 0 })
   expect(chat.unread).toBeUndefined()
   expect(state.viewed([messages[0]], false)).toEqual([])
   state.observe('message.any', incoming)
   expect(state.count(chatId)).toBe(1)
   state.reset()
   expect(state.count(chatId)).toBe(0)
+})
+it('counts distinct chats across filters and only clears focused group arrivals locally', async () => {
+  const state = activity()
+  const group = '123-456@g.us'
+  const first = { ...incoming, from: group, id: 'false_' + group + '_ONE_123@lid' }
+  const second = { ...first, id: 'false_' + group + '_TWO_321@c.us' }
+  for (const payload of [
+    incoming,
+    other,
+    first,
+    first,
+    second,
+    { ...first, from: '987@g.us' },
+    { ...first, id: 'false_789@g.us_THREE_321@lid', from: '789@g.us', isGroupStatus: true },
+  ])
+    state.observe('message.any', payload)
+  expect(state.unreadChats()).toEqual({ personal: 1, group: 1 })
+  const { messages } = await createInbox('fixture', async () =>
+    Response.json([first, second]),
+  ).history({ chatId: group }, true)
+  messages.forEach(state.decorate)
+  expect(messages.every((m) => m.newInSift)).toBe(true)
+  const transport = vi.fn()
+  const live = createLive('fixture', transport)
+  const input = {
+    chatId: group,
+    latest: messages.at(-1)!.id,
+    ids: messages.map((m) => m.id),
+    receipts: false,
+  }
+  expect(await live.viewed({ ...input, receipts: true }, messages)).toBeNull()
+  expect(await live.viewed(input, messages)).toMatchObject({ remaining: 0 })
+  expect(transport).not.toHaveBeenCalled()
+  state.viewed(messages.slice(0, 1), false)
+  expect(state.unreadChats().group).toBe(1)
+  state.viewed(messages, false)
+  expect(state.unreadChats()).toEqual({ personal: 1, group: 0 })
 })
 it('refuses stale views, unlisted threads and invalid targets, never sends a broad read', async () => {
   let rows = [incoming, other]
