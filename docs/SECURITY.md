@@ -14,6 +14,14 @@ REST requests use a server-side key header. WAHA's [WebSocket endpoint](https://
 - Login allows one verification at a time and blocks after five failed attempts within a minute. The API checks the host, a custom header and the origin on mutations. It issues a Secure, HttpOnly, SameSite=Strict cookie scoped to `/api/link`. In-memory sessions expire after eight hours or on API restart. Sign-out revokes the current session. Successful unlink revokes all sessions. Remote revocation of individual browsers is pending.
 - The gateway owns the linked volume. Linking may synchronize history immediately. Disabling media downloads and requesting recent history do not establish a retention deadline. Check removal under Linked devices on the phone after unlinking. Treat residual data as sensitive until separately verified or erased.
 
+## Private HTTPS origin
+
+Leave `SIFT_PRIVATE_ORIGIN` unset during local development. The linked server also accepts one explicitly configured, canonical [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) origin such as `https://sift.example.ts.net`. Port 8443 is also supported. Omit the trailing slash. This setting only adds an allowed origin. It does not provision a certificate, change any listener or enable network access.
+
+Keep the app behind a private TLS proxy that preserves the request host. Use a trusted, dedicated name. [Cookies are shared across ports](https://www.rfc-editor.org/rfc/rfc6265#section-8.5) and [certificate transparency can publish hostnames](https://tailscale.com/kb/1153/enabling-https). Restrict access to the owner’s devices. Keep the gateway private. Test unsigned and cross-origin denial before using real data.
+
+Initial passphrase setup requires the loopback origin. Before deploying to an always-on server, arrange a private administrative connection for setup and recovery. Verify login, independent sign-out, restart and phone installation against the hosted address. Do not copy a running linked session or run two gateways against the same session files.
+
 ## Trust boundaries
 
 The owner accepts private hosting on Railway. The WAHA linked device and Sift backend can access decrypted content. HTTPS protects transport between browser and server. Sift cannot promise end-to-end confidentiality from its host. WhatsApp integration is unofficial and can break or cause account restrictions. Respect any restriction and stop affected activity.

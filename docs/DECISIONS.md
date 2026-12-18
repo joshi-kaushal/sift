@@ -167,3 +167,7 @@ On 2026-12-18 the owner chose automatic loading for visible stickers. Make a nar
 On 2026-12-18 the owner chose two independent account-wide switches, both on by default. This replaces the temporary personal setting in [D16](#d16--separate-new-arrivals-in-sift-from-whatsapp-unread-counts), D25 and D30 and the local-only group behavior in [D27](#d27--complete-messaging-in-existing-groups). Keep [D03](#d03--a-visible-latest-message-is-the-read-boundary). The eye opens the same controls as Settings → Privacy. Turning one off applies to all browsers for that account. Local badges still clear.
 
 Explain the defaults and potential visibility to senders before anyone opens a conversation. Keep the README, website, onboarding and release notes aligned using the [launch checklist](../plan.md#read-receipt-launch-checklist).
+
+## D35 · Separate development from daily hosting
+
+The development computer can be switched off during daily use. Target an always-on private deployment with both Sift and its gateway. Keep the Railway plan and verify the hosting arrangement before provisioning anything. Extend D31 with an optional [private HTTPS origin](SECURITY.md#private-https-origin). Keep the development preview on loopback by default, require separate browser sign-in, and bind each session to its origin. No host network changes are needed for development.

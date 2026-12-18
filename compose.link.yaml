@@ -8,6 +8,7 @@ services:
       - '127.0.0.1:3120:3100'
     environment:
       SIFT_LINK: 'true'
+      SIFT_PRIVATE_ORIGIN: ${SIFT_PRIVATE_ORIGIN:-}
       SIFT_CONTAINER: 'true'
       SIFT_SETUP_DIGEST: ${SIFT_SETUP_DIGEST:?Run the local setup first}
       SIFT_GATEWAY_KEY: ${SIFT_GATEWAY_KEY:?Missing gateway key}

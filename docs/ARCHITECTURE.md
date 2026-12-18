@@ -142,3 +142,7 @@ The owner-only same-origin `POST /api/link/phone-code` accepts international dig
 ## Client updates
 
 The linked server hashes the public entry HTML containing Vite’s asset names. The page and the owner and session responses carry the same build identifier. A mismatch shows a manual reload notice on the sign-in and device screens. This check uses no account data, adds no requests and never reloads the window automatically.
+
+## Linked browser origins
+
+Allow localhost and optionally one [private HTTPS origin](SECURITY.md#private-https-origin). Match the request Host exactly and require the corresponding Origin on mutations. Ignore forwarded host headers. Require same-origin fetch metadata when supplied. Index server sessions by a hash of the origin and random cookie token so that a token from one address cannot authenticate at the other. Only loopback can initialize the owner passphrase.

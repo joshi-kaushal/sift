@@ -55,6 +55,90 @@ it('allows only a signed-in owner to request a temporary web pairing code while 
 })
 
 describe('owner access', () => {
+  it('defaults to loopback and rejects noncanonical private addresses', async () => {
+    const app = request(createLinkApp(device(), owner))
+    await app
+      .get('/api/link/owner')
+      .set(headers)
+      .set('Host', 'sift.example.ts.net:8443')
+      .expect(403)
+    for (const origin of [
+      'http://sift.example.ts.net:8443',
+      'https://sift.example.ts.net:8443/path',
+      'https://sift.example.ts.net.attacker.invalid',
+      'https://*.example.ts.net',
+      'https://sift.example.ts.net:3120',
+      'https://user@sift.example.ts.net',
+      'https://127.0.0.1',
+      'https://sift.example.ts.net?other',
+    ]) {
+      expect(() =>
+        createLinkApp(
+          device(),
+          owner,
+          Date.now,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          origin,
+        ),
+      ).toThrow('Invalid Sift private HTTPS origin')
+    }
+  })
+  it('pairs exact hosts with origins, requires local setup and isolates signed-in sessions', async () => {
+    const Host = 'sift.example.ts.net:8443'
+    const Origin = 'https://' + Host
+    const mobile = { ...headers, Host, Origin }
+    const d = device()
+    let setup = true
+    const app = request(
+      createLinkApp(
+        d,
+        { ...owner, setup: async () => setup },
+        Date.now,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        Origin,
+      ),
+    )
+    const login = (h: typeof headers) => app.post('/api/link/login').set(h).send({ passphrase })
+    const session = (h: typeof headers, Cookie: string) =>
+      app.get('/api/link/session').set({ ...h, Cookie })
+    await login(mobile).expect(403)
+    await app.get('/api/link/owner').set(mobile).expect(403)
+    await app.get('/api/link/owner').set(headers).expect(200, { setup: true, signedIn: false })
+    setup = false
+    await login({ ...mobile, Origin: headers.Origin }).expect(403)
+    await login({ ...headers, Origin }).expect(403)
+    await login({ ...mobile, Host: 'sift.example.ts.net' }).expect(403)
+    await app.get('/api/link/owner').set(mobile).set('Sec-Fetch-Site', 'same-site').expect(403)
+    await app
+      .get('/api/link/owner')
+      .set(mobile)
+      .set('Host', 'other.example.ts.net:8443')
+      .set('X-Forwarded-Host', Host)
+      .expect(403)
+    await app.get('/api/link/session').set(mobile).expect(401)
+    expect(d.status).not.toHaveBeenCalled()
+    const phone = await login(mobile).expect(200)
+    const cookie = phone.headers['set-cookie'][0]
+    expect(cookie).toMatch(/HttpOnly; Secure; SameSite=Strict/)
+    const token = cookie.split(';')[0]
+    const local = (await login(headers).expect(200)).headers['set-cookie'][0].split(';')[0]
+    await session(headers, token).expect(401)
+    await session(mobile, local).expect(401)
+    await session(mobile, token).expect(200)
+    await app
+      .post('/api/link/signout')
+      .set({ ...mobile, Cookie: token })
+      .send({})
+      .expect(200)
+    await session(mobile, token).expect(401)
+    await session(headers, local).expect(200)
+  })
   it('requires the one-time code, persists a salted hash and accepts only the chosen passphrase later', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'sift-unit-'))
     const path = join(dir, 'owner')

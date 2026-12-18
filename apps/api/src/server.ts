@@ -28,6 +28,7 @@ function linkedApp() {
     live,
     createContacts(key),
     build,
+    process.env.SIFT_PRIVATE_ORIGIN,
   )
   const html = entry.replace('<html ', `<html data-pairing="true" data-build="${build}" `)
   app.get(['/', '/index.html'], (_req, res) => {

@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — Personal and group read receipts now default on independently. Verify phone-side behavior and complete the [launch disclosures](#read-receipt-launch-checklist). Mobile access still needs private HTTPS.
+**Current checkpoint · 18 December 2026** — Keep development on loopback. Daily mobile access should work with the development PC off. Verify read receipts on the spare phone and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -244,6 +244,12 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 - [x] Replace the temporary personal control and local-only group policy with separate default-on switches. Check storage, stale browsers, exact group senders and focus rules. Pass 89 offline and 46 Chrome tests. Exercise the installed gateway with fictional IDs and a stub client.
 - [ ] On the spare account, compare phone unread state and sender-visible receipts separately with each switch on and off. Use consenting participants. Check that partially visible messages and arrivals during a read stay untouched.
+
+### 5G · Private HTTPS readiness
+
+- [x] Support one configured private origin. Test local-only setup, independent logins, mixed origins, invalid addresses, proxy headers and sign-out with fictional data.
+- [ ] Before deployment, confirm the always-on host, private phone route, setup access, gateway address and separate persistent storage. Keep the development PC out of the production path. Deployment requires separate approval.
+- [ ] Verify mobile installation and access with the development PC off. Confirm that the gateway remains private and that restarting the app preserves the linked account.
 
 ### Read receipt launch checklist
 

@@ -26,7 +26,19 @@ import { pictureUrl, thumbnail } from './pictures.js'
 import { prepareUpload } from '@sift/whatsapp-adapter'
 import type { Contacts, Device, Inbox, Live, PhotoLoader } from '@sift/whatsapp-adapter'
 
-const origin = 'http://localhost:3120'
+const localOrigin = 'http://localhost:3120'
+function privateHost(origin?: string) {
+  if (!origin) return
+  // Allow one canonical Tailscale machine name. Never infer it from proxy headers.
+  const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+  if (!new RegExp(`^https://${label}\\.${label}\\.ts\\.net(?::8443)?$`).test(origin))
+    throw Error('Invalid Sift private HTTPS origin')
+  return new URL(origin).host
+}
+function sessionKey(origin: string, token?: string) {
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return ''
+  return createHash('sha256').update(origin).update(token).digest('hex')
+}
 const cookie = 'sift_test_session'
 const ttl = 8 * 60 * 60 * 1000
 const flags = { path: '/api/link', secure: true, httpOnly: true, sameSite: 'strict' } as const
@@ -83,7 +95,9 @@ export function createLinkApp(
   live?: Live,
   directory?: Contacts,
   clientBuild?: string,
+  privateOrigin?: string,
 ) {
+  const remote = privateHost(privateOrigin)
   const app = express()
   app.disable('x-powered-by')
   app.disable('etag')
@@ -136,7 +150,9 @@ export function createLinkApp(
   let attempts: number[] = []
   let verifying = false
   app.use((req, res, next) => {
-    if (req.headers.host !== 'localhost:3120') {
+    if (req.headers.host === 'localhost:3120') res.locals.origin = localOrigin
+    else if (remote && req.headers.host === remote) res.locals.origin = privateOrigin
+    else {
       res.sendStatus(403)
       return
     }
@@ -145,9 +161,11 @@ export function createLinkApp(
   const routes = express.Router()
   routes.use(
     (req, res, next) => {
+      const origin = res.locals.origin
       if (
         req.get('X-Sift') !== 'pairing' ||
-        (req.get('origin') && req.get('origin') !== origin) ||
+        (req.get('origin') !== undefined && req.get('origin') !== origin) ||
+        (req.get('sec-fetch-site') && req.get('sec-fetch-site') !== 'same-origin') ||
         (req.method !== 'GET' &&
           (req.get('origin') !== origin ||
             !req.is(req.path === '/attachment' ? 'multipart/form-data' : 'application/json')))
@@ -156,17 +174,20 @@ export function createLinkApp(
         return
       }
       for (const [id, until] of signedIn) if (until <= clock()) revoke(id)
-      res.locals.id = req.headers.cookie
+      const token = req.headers.cookie
         ?.split(/;\s*/)
         .find((x) => x.startsWith(cookie + '='))
         ?.slice(cookie.length + 1)
+      res.locals.id = sessionKey(origin, token)
       next()
     },
     express.json({ limit: '32kb' }),
   )
   routes.get('/owner', async (_req, res) => {
     if (clientBuild) res.set('X-Sift-Build', clientBuild)
-    res.json({ setup: await owner.setup(), signedIn: signedIn.has(res.locals.id) })
+    const setup = await owner.setup()
+    if (setup && res.locals.origin !== localOrigin) return void res.sendStatus(403)
+    res.json({ setup, signedIn: signedIn.has(res.locals.id) })
   })
   routes.post('/login', async (req, res) => {
     attempts = attempts.filter((at) => at > clock() - 60000)
@@ -182,13 +203,16 @@ export function createLinkApp(
     attempts.push(clock())
     verifying = true
     try {
+      if (res.locals.origin !== localOrigin && (parsed.data.code || (await owner.setup())))
+        return void res.sendStatus(403)
       if (!(await owner.authenticate(parsed.data.passphrase, parsed.data.code))) {
         res.sendStatus(401)
         return
       }
       attempts = []
       revoke(res.locals.id)
-      const id = randomBytes(32).toString('hex')
+      const token = randomBytes(32).toString('hex')
+      const id = sessionKey(res.locals.origin, token)
       signedIn.set(id, clock() + ttl)
       listed.set(id, new Set())
       contacts.set(id, new Set())
@@ -196,7 +220,7 @@ export function createLinkApp(
       photos.set(id, new Map())
       messageTargets.set(id, new Map())
       opened.set(id, new Set())
-      res.cookie(cookie, id, { ...flags, maxAge: ttl }).json({ ok: true })
+      res.cookie(cookie, token, { ...flags, maxAge: ttl }).json({ ok: true })
     } finally {
       verifying = false
     }

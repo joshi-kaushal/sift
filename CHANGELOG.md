@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Allow an optional private HTTPS address for the linked app. Keep local setup on loopback and require an independent sign-in at each address.
+
 - **Privacy change for new and existing users.** Read receipts now start on for both personal and group chats. Senders may see when you read their texts. Review both account-wide switches in **Settings → Privacy** before opening a conversation. The eye icon opens the same settings.
 - Offer **Reload Sift** on the sign-in and device screens when an open window is running an older client. Leave reload timing to the owner.
 - Keep sent group messages visible after switching chats by matching the group address in gateway history. Apply the same rule to live updates, reactions and edits.
