@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ReadPrivacy } from './readPrivacy'
+import { ReadControls } from './Settings'
 import {
   ArrowLeft,
   ArrowUp,
@@ -129,7 +131,9 @@ export function Thread(props: Props) {
   const bottom = useRef(true)
   const id = chat.id
   const latest = chat.last
-  const [receipts, allowReceipts] = useState(false)
+  const privacy = useContext(ReadPrivacy)
+  const kind = group ? 'group' : 'personal'
+  const receipts = !!privacy?.reads?.[kind] && !privacy.saving && privacy.failed?.kind !== kind
   const [explain, showExplanation] = useState(false)
   const [voiceOpen, setVoiceOpen] = useState(false)
   const details = useGroup(id, group && online && !!page, props.groupRevision, page?.messages)
@@ -450,13 +454,17 @@ export function Thread(props: Props) {
         ) : (
           <h1 className="truncate">{chat.name}</h1>
         )}
-        {live && !group && (
+        {live && (
           <Button
             className="ml-auto"
-            title={receipts ? 'Stop marking texts as read in Sift' : 'Let Sift mark texts as read'}
+            title={
+              receipts
+                ? 'Read receipts on · Privacy settings'
+                : 'Read receipts off · Privacy settings'
+            }
             aria-label="Read receipts"
-            aria-pressed={receipts}
-            onClick={() => (receipts ? allowReceipts(false) : showExplanation(true))}
+            aria-haspopup="dialog"
+            onClick={() => showExplanation(true)}
           >
             {receipts ? <Eye size={20} className="text-[var(--accent)]" /> : <EyeOff size={20} />}
           </Button>
@@ -920,25 +928,8 @@ export function Thread(props: Props) {
         />
       )}
       {explain && (
-        <Modal title="Mark texts as read in Sift?" onClose={() => showExplanation(false)}>
-          <p>
-            Sift will ask WhatsApp to mark visible incoming texts as read. This may update your
-            phone and show the sender that you read them, depending on your WhatsApp privacy
-            settings.
-          </p>
-          <p className="mt-3">
-            This controls Sift only. Your WhatsApp settings stay the same. Sift only marks fully
-            visible texts while focused at the newest message and stops when you leave this chat.
-          </p>
-          <button
-            className="confirm"
-            onClick={() => {
-              showExplanation(false)
-              allowReceipts(true)
-            }}
-          >
-            Enable for this chat
-          </button>
+        <Modal title="Privacy" onClose={() => showExplanation(false)}>
+          <ReadControls />
         </Modal>
       )}
       {actionTarget && live && (

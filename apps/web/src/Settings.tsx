@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { ReadPrivacy } from './readPrivacy'
 import {
   AudioLines,
   CheckCheck,
@@ -114,6 +115,48 @@ function KnownIssues() {
   )
 }
 
+export function ReadControls() {
+  const privacy = useContext(ReadPrivacy)
+  if (!privacy) return null
+  const { reads, saving, failed, change } = privacy
+  return (
+    <div>
+      <p>
+        Read receipts start on across your Sift browsers. When you reach the newest message in the
+        active chat, Sift asks WhatsApp to mark fully visible incoming texts as read. Senders,
+        including group members, may see that you’ve read them.
+      </p>
+      {reads &&
+        (['personal', 'group'] as const).map((kind) => (
+          <button
+            key={kind}
+            className="read-switch"
+            role="switch"
+            aria-checked={reads[kind]}
+            disabled={saving || !!failed}
+            onClick={() => void change({ kind, enabled: !reads[kind] })}
+          >
+            {kind === 'personal' ? 'Mark personal chats as read' : 'Mark group chats as read'}
+            <span aria-hidden="true" />
+          </button>
+        ))}
+      {failed && (
+        <p role="alert">
+          Couldn’t confirm that change. Receipts for {failed.kind} chats are paused in this window.
+          Other browsers may still send them.{' '}
+          <button className="underline" onClick={() => void change(failed)}>
+            Retry saving
+          </button>
+        </p>
+      )}
+      {!reads && (
+        <p role="status">Read settings unavailable. Receipts are paused in this window.</p>
+      )}
+      <p>When off, only Sift’s badge clears. Your WhatsApp settings stay the same.</p>
+    </div>
+  )
+}
+
 export function SettingsButton({ mock = false }: { mock?: boolean }) {
   const [page, show] = useState<'Settings' | 'Known issues'>()
   const launcher = useRef<HTMLButtonElement | null>(null)
@@ -158,12 +201,9 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
                 <>
                   <section className="settings-privacy">
                     <h3 className="flex items-center gap-2">
-                      <EyeOff size={18} /> Read receipts
+                      <EyeOff size={18} /> Privacy
                     </h3>
-                    <p>
-                      Off by default. Use the eye in a personal chat to mark visible texts as read.
-                      Leaving the chat turns this off. Your WhatsApp privacy settings stay the same.
-                    </p>
+                    <ReadControls />
                   </section>
                   <button className="settings-link" onClick={() => show('Known issues')}>
                     <Info size={18} />

@@ -76,7 +76,7 @@ it('counts new incoming events once across merged aliases, never infers WhatsApp
   state.reset()
   expect(state.count(chatId)).toBe(0)
 })
-it('counts distinct chats across filters and only clears focused group arrivals locally', async () => {
+it('counts distinct chats and targets visible group texts by their full keys only once', async () => {
   const state = activity()
   const group = '123-456@g.us'
   const first = { ...incoming, from: group, id: 'false_' + group + '_ONE_123@lid' }
@@ -97,7 +97,7 @@ it('counts distinct chats across filters and only clears focused group arrivals 
   ).history({ chatId: group }, true)
   messages.forEach(state.decorate)
   expect(messages.every((m) => m.newInSift)).toBe(true)
-  const transport = vi.fn()
+  const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}))
   const live = createLive('fixture', transport)
   const input = {
     chatId: group,
@@ -105,13 +105,58 @@ it('counts distinct chats across filters and only clears focused group arrivals 
     ids: messages.map((m) => m.id),
     receipts: false,
   }
-  expect(await live.viewed({ ...input, receipts: true }, messages)).toBeNull()
   expect(await live.viewed(input, messages)).toMatchObject({ remaining: 0 })
+  live.preferences.setRead({ kind: 'group', enabled: false })
+  const enabled = { ...input, receipts: true }
+  await live.viewed(enabled, messages)
   expect(transport).not.toHaveBeenCalled()
+  live.preferences.setRead({ kind: 'group', enabled: true })
+  live.preferences.setRead({ kind: 'personal', enabled: false })
+  await live.viewed({ ...enabled, latest: 'stale' }, messages)
+  expect(transport).not.toHaveBeenCalled()
+  await live.viewed(enabled, messages)
+  await live.viewed(enabled, messages)
+  expect(transport).toHaveBeenCalledTimes(1)
+  const [url, init] = transport.mock.calls[0]
+  expect(String(url)).toMatch(/\/api\/sendSeen$/)
+  expect(JSON.parse(String(init?.body))).toEqual({
+    session: 'default',
+    type: 'read',
+    chatId: group,
+    messageIds: input.ids,
+  })
   state.viewed(messages.slice(0, 1), false)
   expect(state.unreadChats().group).toBe(1)
   state.viewed(messages, false)
   expect(state.unreadChats()).toEqual({ personal: 1, group: 0 })
+})
+it('excludes group media, sender conflicts, incomplete and unrelated group keys', async () => {
+  const group = '123@g.us'
+  const row = { ...incoming, from: group, participant: '321@lid' }
+  const rows = [
+    { ...row, id: 'false_123@g.us_A_321@lid', hasMedia: true },
+    { ...row, id: 'false_123@g.us_B_333@lid' },
+    { ...row, id: 'false_123@g.us_C' },
+    { ...row, id: 'false_456@g.us_D_321@lid' },
+    { ...row, id: 'true_123@g.us_E_321@lid' },
+    { ...row, id: 'false_123@g.us_F_321@lid', body: '' },
+  ]
+  const { messages } = await createInbox('fixture', async () => Response.json(rows)).history(
+    { chatId: group },
+    true,
+  )
+  expect(messages.some((m) => m.receiptEligible)).toBe(false)
+  const transport = vi.fn()
+  await createLive('fixture', transport).viewed(
+    {
+      chatId: group,
+      latest: messages.at(-1)!.id,
+      ids: messages.map((m) => m.id),
+      receipts: true,
+    },
+    messages,
+  )
+  expect(transport).not.toHaveBeenCalled()
 })
 it('refuses stale views, unlisted threads and invalid targets, never sends a broad read', async () => {
   let rows = [incoming, other]
@@ -152,7 +197,8 @@ it('refuses stale views, unlisted threads and invalid targets, never sends a bro
   await mark(input).expect(403)
   await app.get('/api/link/personal').set(auth).expect(200)
   await app.post('/api/link/history').set(auth).send({ chatId }).expect(200)
-  await mark({ ...input, chatId: '123@g.us' }).expect(400)
+  await mark({ ...input, chatId: '123@g.us' }).expect(403)
+  await mark({ ...input, ids: [other.id, other.id] }).expect(400)
   await mark({ ...input, ids: [] }).expect(400)
   await mark({ ...input, ids: ['other-chat'] }).expect(409)
   await mark({ ...input, receipts: false }).expect(200)
@@ -160,6 +206,12 @@ it('refuses stale views, unlisted threads and invalid targets, never sends a bro
   await mark(input).expect(409)
   expect(transport).not.toHaveBeenCalled()
   rows = [incoming, other]
+  const select = (enabled: boolean) =>
+    app.post('/api/link/reads').set(auth).send({ kind: 'personal', enabled })
+  await select(false).expect(200)
+  await mark(input).expect(200)
+  expect(transport).not.toHaveBeenCalled()
+  await select(true).expect(200)
   await mark(input).expect(200)
   await mark(input).expect(200)
   expect(transport).toHaveBeenCalledTimes(1)

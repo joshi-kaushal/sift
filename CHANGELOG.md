@@ -6,6 +6,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- **Privacy change for new and existing users.** Read receipts now start on for both personal and group chats. Senders may see when you read their texts. Review both account-wide switches in **Settings → Privacy** before opening a conversation. The eye icon opens the same settings.
 - Offer **Reload Sift** on the sign-in and device screens when an open window is running an older client. Leave reload timing to the owner.
 - Keep sent group messages visible after switching chats by matching the group address in gateway history. Apply the same rule to live updates, reactions and edits.
 - Show eligible WebP stickers inline in personal chats and groups when they enter the visible area. Keep full photos and files on demand.
@@ -14,8 +15,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 - Reveal the chat menu below the date on row hover or keyboard focus. Right-click or hold a chat to organize it without opening the conversation.
 
-- Start typing or reacting immediately in an opened personal conversation. Quote messages from either participant, including photos, files and voice notes. The read receipt control stays off by default for each chat.
-- Show the number of chats with unseen arrivals beside Personal and Groups when positive. Personal remains the default. A group view can clear local arrivals without sending a read receipt.
+- Start typing or reacting immediately in an opened personal conversation. Quote messages from either participant, including photos, files and voice notes.
+- Show the number of chats with unseen arrivals beside Personal and Groups when positive. Personal remains the default.
 
 ### Added
 
@@ -30,7 +31,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 - Pin, mute, archive and restore personal and group chats in the linked inbox. Preferences persist across Sift browsers and restarts. Muted and archived conversations stay out of tab totals. WhatsApp settings remain unchanged.
 
 - Open group info, search participants, check posting rights and mention individual members in text. Group changes refresh automatically.
-- Send and open eligible group media, documents and voice notes. React to a message and see observed reactions grouped by emoji. Keep WhatsApp read receipts off for groups.
+- Send and open eligible group media, documents and voice notes. React to a message and see observed reactions grouped by emoji.
 
 - Send group text and emoji, quote your own messages or another member, and check the group name above the composer. Keep drafts and delivery recovery scoped to the selected group.
 
@@ -48,7 +49,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 - Added on-demand viewing of eligible JPEG and PNG photos and live incoming reactions on outgoing personal messages in the linked preview.
 
-- Added personal delivery indicators, new-arrival badges for messages observed in Sift and optional read receipts that turn off when leaving a thread.
+- Added personal delivery indicators and new-arrival badges for messages observed in Sift.
 - Added All and read-only Groups to the linked Personal inbox, along with available sender names, profile thumbnails and a notice for single-message histories.
 - Added event-driven personal chat updates, reconnect refresh, offline drafts and opt-in text replies from the linked spare account. Timed-out sends remain visible for ID-based reconciliation and require confirmation to resend.
 - Documented the personal messaging workflow, engineering rules, delivery plan and security boundaries.

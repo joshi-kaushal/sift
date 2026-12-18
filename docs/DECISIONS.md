@@ -161,3 +161,9 @@ On 2026-12-18 offer phone pairing first when the gateway awaits authentication. 
 ## D33 · Visible stickers
 
 On 2026-12-18 the owner chose automatic loading for visible stickers. Make a narrow exception to D05 and D19 for verified WebP stickers up to 1 MiB with a canvas up to 512 pixels per side. Keep history requests free of media downloads. Ordinary photos, audio, documents and video still require explicit requests for originals.
+
+## D34 · Read settings and launch disclosure
+
+On 2026-12-18 the owner chose two independent account-wide switches, both on by default. This replaces the temporary personal setting in [D16](#d16--separate-new-arrivals-in-sift-from-whatsapp-unread-counts), D25 and D30 and the local-only group behavior in [D27](#d27--complete-messaging-in-existing-groups). Keep [D03](#d03--a-visible-latest-message-is-the-read-boundary). The eye opens the same controls as Settings → Privacy. Turning one off applies to all browsers for that account. Local badges still clear.
+
+Explain the defaults and potential visibility to senders before anyone opens a conversation. Keep the README, website, onboarding and release notes aligned using the [launch checklist](../plan.md#read-receipt-launch-checklist).

@@ -30,6 +30,7 @@ for (const width of [390, 1366]) {
         text: 'Reading list',
         from: 'them',
         sender: 'Taylor',
+        receiptEligible: true,
         newInSift: true,
         at: 1700000000000,
       }
@@ -93,7 +94,7 @@ for (const width of [390, 1366]) {
             chatId: last.chatId,
             latest: last.id,
             ids: [last.id],
-            receipts: false,
+            receipts: true,
           })
           counts.group = 0
           club.newInSift = undefined
@@ -102,7 +103,7 @@ for (const width of [390, 1366]) {
         }
         const data: Record<string, unknown> = {
           '/api/link/owner': { setup: false, signedIn: true },
-          '/api/link/session': { state: 'connected' },
+          '/api/link/session': { state: 'connected', reads: { personal: false, group: true } },
           '/api/link/group': info,
           '/api/link/personal': {
             counts,
@@ -136,7 +137,10 @@ for (const width of [390, 1366]) {
       await expect(page.getByText('Enable replies')).toHaveCount(0)
       await expect(page.getByText(/Only one message synced/)).toBeVisible()
       await expect(page.locator('.composer-area')).toContainText('Group message to Book club')
-      await expect(page.getByRole('button', { name: 'Read receipts' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Read receipts' })).toHaveAttribute(
+        'title',
+        /on ·/,
+      )
       for (const label of ['Attach file', 'Record voice note', 'React to message'])
         await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(1)
       await expect(page.getByLabel('Taylor reacted 👍')).toBeVisible()

@@ -45,8 +45,16 @@ export function mentionToken(id: string) {
 export function containsMention(text: string, id: string) {
   return text.split(/[^@0-9\p{L}_]+/u).includes(mentionToken(id))
 }
+export const readSettings = z.strictObject({ personal: z.boolean(), group: z.boolean() })
+export type ReadSettings = z.infer<typeof readSettings>
+export const readChange = z.strictObject({
+  kind: z.enum(['personal', 'group']),
+  enabled: z.boolean(),
+})
+export type ReadChange = z.infer<typeof readChange>
 export const linkSchema = z.object({
   state: z.enum(['unlinked', 'starting', 'scan', 'connected', 'failed', 'attention', 'stopped']),
+  reads: readSettings.optional(),
 })
 export type LinkState = z.infer<typeof linkSchema>['state']
 export const phoneLinkSchema = z.strictObject({
@@ -264,7 +272,7 @@ export const viewedSchema = z
     ids: z.array(id).min(1).max(30),
     receipts: z.boolean(),
   })
-  .refine((value) => !value.receipts || personalId.safeParse(value.chatId).success)
+  .refine(({ ids }) => new Set(ids).size === ids.length)
 export type Viewed = z.infer<typeof viewedSchema>
 const countsSchema = z.object({
   personal: z.number().int().nonnegative(),

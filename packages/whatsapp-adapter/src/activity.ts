@@ -250,7 +250,7 @@ export function activity(reactions = reactionCache(), linkedIds: () => string[] 
         receipts &&
         message.receiptEligible &&
         message.type === 'text' &&
-        incomingId(message.id) &&
+        (incomingId(message.id) || groupKey(message.id, message.chatId)?.mine === false) &&
         !item.submitted
       ) {
         item.submitted = true

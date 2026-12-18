@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — The owner confirmed older sent group messages and [inline stickers](README.md#photos-and-reactions) in both group and personal chats on the spare account. Mobile access still needs private HTTPS. Keep the per-chat read option off by default.
+**Current checkpoint · 18 December 2026** — Personal and group read receipts now default on independently. Verify phone-side behavior and complete the [launch disclosures](#read-receipt-launch-checklist). Mobile access still needs private HTTPS.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -95,7 +95,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Check the installed schema and live read-only metadata. Show acknowledgement ticks on personal messages, omit unknown status and keep the new-arrivals count separate from WhatsApp unread counts.
 - [x] Implement opt-in receipts for visible incoming texts at the newest message. Reject stale views and never issue a broad chat read.
 - [x] Pass the build, type check, lint, 29 unit and component tests, and 15 Chrome tests. Simulate focus loss, search, older messages, concurrent arrivals and duplicate IDs. Verify delivery mapping, stream heartbeat and signed-out denial on the running app without sending a real receipt.
-- [ ] Verify the opt-in on the spare phone with a consenting test contact. Compare receipt timing and phone unread state in two browsers, with concurrent arrivals and across reconnect. See [secondary-account checks](docs/PHASE-0.md#secondary-account-checks).
+- [ ] Verify both read switches on the spare phone with a consenting test contact. Compare receipt timing and phone unread state in two browsers, with concurrent arrivals and across reconnect. See [secondary-account checks](docs/PHASE-0.md#secondary-account-checks).
 
 ### 2F · View personal photos and incoming reactions
 
@@ -171,7 +171,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Remove **Enable replies** for personal chats and reactions. Allow quoting verified messages in either direction, including personal attachments. Keep the per-chat read control unchanged.
 - [x] Count distinct personal and group chats with arrivals observed by Sift. Show positive totals independently of the active filter and search. Group views update local counts only.
 - [x] Pass 64 offline checks and 27 Chrome tests at phone and desktop widths. Cover self-quotes, media, touch, session and chat isolation, nonzero badges and group receipt rejection. Type, lint, formatting and build checks passed.
-- [ ] Verify real quote delivery for an outgoing text and attachment and compare badges while receiving personal and group messages. During the Settings review, remind the owner to reconsider the per-chat read preference.
+- [ ] Verify real quote delivery for an outgoing text and attachment and compare badges while receiving personal and group messages.
 
 ### 3A · Group text and quoted replies
 
@@ -240,12 +240,23 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Compare the running client with the current public app build on existing owner and session requests. Offer a manual reload on the sign-in and device screens. Verify matching and changed builds at 390 and 1366 pixels, including the signed-out transition after an update.
 - [x] Pass 88 offline tests, 46 Chrome tests, type checks, lint, formatting and both builds. Confirm the packaged app serves matching build identifiers in isolation.
 
+### 5F · Account-wide read preferences
+
+- [x] Replace the temporary personal control and local-only group policy with separate default-on switches. Check storage, stale browsers, exact group senders and focus rules. Pass 89 offline and 46 Chrome tests. Exercise the installed gateway with fictional IDs and a stub client.
+- [ ] On the spare account, compare phone unread state and sender-visible receipts separately with each switch on and off. Use consenting participants. Check that partially visible messages and arrivals during a read stay untouched.
+
+### Read receipt launch checklist
+
+- [x] Explain both defaults, who can see a read and how to opt out in the [GitHub README](README.md#project-status), onboarding, Settings and Unreleased notes.
+- [ ] Before the first public release, place the same disclosure on the website near setup or download, with a link to the [read rules](README.md#new-messages-ticks-and-read-receipts). Include it in the first release notes and in upgrade notices whenever defaults change.
+- [ ] Review the published README, website and first-run flow on phone and desktop. A new user should know before opening any chat that both switches start on across browsers, who may see a receipt, how to turn either off and why Sift badges can differ from WhatsApp.
+
 ### Group phone checks
 
 The owner will run these together later with the spare account and a consenting test group. No real group was contacted during implementation.
 
 - [ ] Start in Personal. Receive multiple messages in one group and verify its tab counts one chat. Check that Personal shows no group previews.
-- [ ] Open the group via Groups and All. Check the name, sender labels, older history, live updates and local badge clearing. Verify no group read receipt is requested.
+- [ ] Open the group via Groups and All. Check the name, sender labels, older history, live updates and local badge clearing. Verify no group read receipt is requested when the group switch is off.
 - [ ] Send one multiline text with emoji. Confirm the correct destination and one copy after refresh. Reply to another member, then quote your own message. Compare authors and excerpts on the phone.
 - [ ] Edit a sent group text and check its phone-side update. Verify the forwarding confirmation names the intended test group. Check revocation of a disposable sent message and confirm other members' messages have no delete control.
 - [ ] Switch chats with a draft and quote. Confirm they stay with the original group. Go offline before sending and verify the send control is disabled. Check WhatsApp before repeating any uncertain send.

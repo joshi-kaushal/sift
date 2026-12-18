@@ -149,8 +149,16 @@ function normalize(item: Entry, chatId: string): Message | null {
               : 'Attachment'
     return { ...base, type: 'attachment', text: body ? label + ' · ' + body : label }
   }
+  const key = group ? groupKey(item.id, chatId) : undefined
   const eligible =
-    !group && !item.fromMe && !!body && !!item.from && incomingId(item.id) === item.from
+    !item.fromMe &&
+    !!body &&
+    !!item.from &&
+    (group
+      ? item.from === chatId &&
+        key?.mine === false &&
+        (!item.participant || address(item.participant) === address(key.participant))
+      : incomingId(item.id) === item.from)
   return {
     ...base,
     type: 'text',

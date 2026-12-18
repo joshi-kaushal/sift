@@ -74,7 +74,7 @@ for (const width of [390, 1366]) {
     await expect(page.getByText('Earlier history is unavailable')).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
     await expect(page.getByText('Enable replies')).toHaveCount(0)
-    await expect(page.getByLabel('Read receipts')).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByLabel('Read receipts')).toHaveAttribute('title', /off/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     if (width < 760) await page.getByLabel('Back to chats').click()
     await page.getByLabel('Manage device').click()

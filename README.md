@@ -10,7 +10,11 @@ The official app stays on your phone. Sift will use an unofficial linked device 
 
 The Phase 1 mock inbox runs locally with fictional conversations. It has no WhatsApp connection or owner authentication. Keep it on loopback and use fictional messages only. All browsers of one server share the same in-memory data. Restarting the API resets it. Reloading clears drafts.
 
-The separate [local pairing preview](#local-pairing-preview) has automatic updates and opt-in personal text replies for one spare account. This is an experimental build. Read receipts start off each time you open a personal chat.
+The separate [local pairing preview](#local-pairing-preview) supports live messaging for one spare account. This is an experimental build.
+
+> **Before opening your first chat**
+>
+> Read receipts start **on** for personal and group chats, including when upgrading from the older per-chat control. Sift can clear unread reminders on your phone and let senders, including group members, see that you read their texts. To stop this for either chat type, turn it off in **Settings → Privacy** before opening a conversation. These choices apply across your Sift browsers.
 
 ## Run locally
 
@@ -80,7 +84,7 @@ On this computer open [the local preview](http://localhost:3120/) in a regular b
 
 Open the gear beside **Refresh chats**. Choose **Light** or **Dark**, or select **System** to follow your device. Sift saves only the theme name in this browser and applies it on sign-in and in the inbox. If storage is blocked, the choice lasts until reload.
 
-**Known issues** explains gaps in reactions, reopening sent audio, tab counts, gray ticks and incomplete history. Use the back arrow to return to Settings or Escape to close it. [Marking texts as read](#new-messages-ticks-and-read-receipts) stays off by default and is controlled from each personal chat.
+**Known issues** explains gaps in reactions, reopening sent audio, tab counts, gray ticks and incomplete history. Use the back arrow to return to Settings or Escape to close it. [Privacy](#new-messages-ticks-and-read-receipts) controls how Sift marks incoming texts as read.
 
 ### Organize chats
 
@@ -122,7 +126,7 @@ Select the group title or **Group info** to see the picture, description, postin
 
 To mention someone, type **@** followed by their name or number, or tap the @ button. Select a participant by tapping or pressing Enter. Check the name above the composer. Deleting the numeric tag removes the mention. Select up to 20 other participants per text. A typed name alone sends plain text.
 
-You can also send files and voice notes, open eligible media, and react to individual messages. Matching emoji from different members show a count. Group views only clear local badges. The personal **Mark texts as read** option stays unchanged. See the [group test checklist](plan.md#group-phone-checks).
+You can also send files and voice notes, open eligible media, and react to individual messages. Matching emoji from different members show a count. **Mark group chats as read** controls read requests separately from personal chats. See the [group test checklist](plan.md#group-phone-checks).
 
 ### Attach a file
 
@@ -158,9 +162,10 @@ Small WebP stickers load automatically when visible in an open personal or group
 
 ### New messages, ticks and read receipts
 
-- **Personal** and **Groups** each show how many unmuted inbox chats have unseen arrivals in Sift. A chat with five new messages adds one to its tab. Zero badges stay hidden. Search leaves the totals unchanged. Opening a focused thread at the latest message clears visible arrivals locally. Groups never send read receipts. The server shares up to 4,096 activity records across browsers for up to eight hours and resets them on restart or unlink. WhatsApp's unread totals can differ, especially after a disconnect.
-- **Outgoing ticks** reflect the gateway's acknowledgement for each message. One tick means sent, two gray ticks mean delivered and two blue ticks mean read. Gray ticks can remain even when a later message turns blue. They mean Sift has no read confirmation for that particular text. **Mark texts as read in Sift** controls incoming messages only. A clock means pending. Unknown delivery states have no tick. Groups have no delivery indicators.
-- **Marking texts as read** is a Sift opt-in. In a personal chat, select the crossed-out eye and confirm **Enable for this chat**. Sift can immediately ask WhatsApp to mark visible incoming texts as read. This can affect your phone’s unread state. Your WhatsApp privacy settings stay the same. Select the eye again or leave the thread to stop Sift’s requests. Search, background tabs and scrolling away from the latest message suppress new requests.
+- **Personal** and **Groups** each show how many unmuted inbox chats have unseen arrivals in Sift. A chat with five new messages adds one to its tab. Zero badges stay hidden. Search leaves the totals unchanged. Opening a focused thread at the latest message clears visible arrivals locally. With receipts off, your phone may still show those messages as unread. The server shares up to 4,096 activity records across browsers for up to eight hours and resets them on restart or unlink. WhatsApp's unread totals can differ, especially after a disconnect.
+- **Outgoing ticks** reflect the gateway's acknowledgement for each message. One tick means sent, two gray ticks mean delivered and two blue ticks mean read. Gray ticks can remain even when a later message turns blue. They mean Sift has no read confirmation for that particular text. Both privacy switches control incoming messages only. A clock means pending. Unknown delivery states have no tick. Groups have no delivery indicators.
+- **Settings → Privacy** has two independent switches, **Mark personal chats as read** and **Mark group chats as read**. Both start on. The eye icon in a chat opens the same account-wide settings. Changes survive sign-out and restart. Unlinking resets them. Your WhatsApp privacy settings stay the same.
+- **What counts as read?** Sift waits until the chat has focus and the newest message is visible. Only fully visible, verified incoming texts are eligible. List previews, search, background tabs and scrolling through older history stay passive. Turning a switch off stops future requests for that chat type. It cannot recall a receipt already sent. Phone synchronization is unverified, and older messages or attachments may remain unread.
 
 ## Project guides
 

@@ -4,6 +4,8 @@ import {
   personalId,
   pinLimit,
   savedChat,
+  readSettings,
+  type ReadChange,
   type ChatPreferences,
   type OrganizeRequest,
   type InboxScope,
@@ -15,18 +17,26 @@ const limit = 4096
 export type Organization = ReturnType<typeof organization>
 
 export function organization(secret: string, path?: string) {
+  const readPath = path && path + '.reads'
+  const initial = { personal: true, group: true }
+  const paused = { personal: false, group: false }
+  let reads = path ? paused : initial
+  let readKey: Buffer | undefined
   let entries = new Map<string, ChatPreferences>()
   let account: string | undefined
   let key: Buffer | undefined
   let revision = 0
   function reset() {
     entries.clear()
+    reads = path ? paused : initial
+    readKey = undefined
     account = key = undefined
     revision++
-    if (path) {
+    for (const file of [path, readPath]) {
+      if (!file) continue
       try {
-        rmSync(path, { force: true })
-        rmSync(path + '.tmp', { force: true })
+        rmSync(file, { force: true })
+        rmSync(file + '.tmp', { force: true })
       } catch {
         console.warn('Chat preference cleanup failed')
       }
@@ -37,8 +47,18 @@ export function organization(secret: string, path?: string) {
     if (account === id) return
     entries.clear()
     account = personalId.parse(id)
+    reads = initial
     revision++
-    if (!path) return
+    if (!path || !readPath) return
+    readKey = Buffer.from(hkdfSync('sha256', secret, id, 'sift/reads/v1', 32))
+    try {
+      reads = readSettings.parse(readSnapshot(readPath, readKey))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        reads = paused
+        console.warn('Read preferences unavailable. Receipts paused.')
+      }
+    }
     key = Buffer.from(hkdfSync('sha256', secret, id, 'sift/organization/v1', 32))
     if (!existsSync(path)) return
     try {
@@ -85,6 +105,18 @@ export function organization(secret: string, path?: string) {
     return flags
   }
   return {
+    get reads() {
+      return { ...reads }
+    },
+    setRead({ kind, enabled }: ReadChange) {
+      const next = { ...reads, [kind]: enabled }
+      if (readPath) {
+        if (!readKey) throw Error()
+        writeSnapshot(readPath, readKey, next)
+      }
+      reads = next
+      return { ...reads }
+    },
     bind,
     reset,
     change,

@@ -16,9 +16,12 @@ import './pairing.css'
 import { linkRequest as request } from './linkRequest'
 import { Personal } from './Personal'
 import { useReplies } from './useReplies'
+import { ReadPrivacy, useReadPrivacy } from './readPrivacy'
 type Owner = { setup: boolean; signedIn: boolean }
 
 export function Pairing() {
+  const privacy = useReadPrivacy()
+  const { beginPoll } = privacy
   const replies = useReplies()
   const clearReplies = replies.clear
   const [reachable, reach] = useState(true)
@@ -51,6 +54,7 @@ export function Pairing() {
         return
       }
       try {
+        const applyReads = beginPoll()
         const response = await request(signedIn ? 'session' : 'owner')
         if (stopped) return
         const serving = response.headers.get('X-Sift-Build')
@@ -63,6 +67,7 @@ export function Pairing() {
         }
         const result = linkSchema.parse(await response.json())
         if (stopped) return
+        applyReads(result.reads)
         update(result.state)
         reach(true)
         if (result.state === 'unlinked' || result.state === 'scan' || result.state === 'stopped')
@@ -110,7 +115,7 @@ export function Pairing() {
       if (url) URL.revokeObjectURL(url)
       document.removeEventListener('visibilitychange', visibility)
     }
-  }, [signedIn, sharing, attempt, clearReplies])
+  }, [signedIn, sharing, attempt, clearReplies, beginPoll])
   async function act(path: string, data: object) {
     working(true)
     warn('')
@@ -156,7 +161,11 @@ export function Pairing() {
   }
   const connected = state === 'connected'
   if (signedIn && connected && browsing)
-    return <Personal connected={reachable} replies={replies} close={() => browse(false)} />
+    return (
+      <ReadPrivacy.Provider value={privacy}>
+        <Personal connected={reachable} replies={replies} close={() => browse(false)} />
+      </ReadPrivacy.Provider>
+    )
   return (
     <main className="pairing">
       <section className="pair-card">
@@ -222,9 +231,9 @@ export function Pairing() {
                 <CheckCircle2 className="pair-icon" />
                 <h1>Spare account connected</h1>
                 <p>
-                  Personal chats update automatically. Messages go to WhatsApp from your spare
-                  account. Use the eye icon to let Sift mark texts as read in the open chat. Your
-                  WhatsApp privacy settings stay the same.
+                  Messages go to WhatsApp from your spare account. Read receipts start on for
+                  personal and group chats. Senders may see when you read their texts. Review
+                  Settings → Privacy before opening a conversation.
                 </p>
                 <p>
                   Tab badges count chats with new messages observed in Sift. Your phone’s unread

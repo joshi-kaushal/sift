@@ -928,6 +928,37 @@ h1 {
   border-radius: 7px 7px 2px;
   background: var(--reply, #c1673b);
 }
+.read-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  text-align: left;
+  font-weight: 500;
+}
+.read-switch span {
+  flex: none;
+  width: 40px;
+  border-radius: 20px;
+  padding: 3px;
+  background: var(--muted);
+}
+.read-switch span::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+}
+.read-switch[aria-checked='true'] span {
+  background: var(--action);
+}
+.read-switch[aria-checked='true'] span::before {
+  transform: translateX(18px);
+}
 .settings-privacy {
   margin-block: 20px 10px;
   padding-block: 18px;

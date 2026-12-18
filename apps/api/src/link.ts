@@ -19,6 +19,7 @@ import {
   pictureQuery,
   photoQuery,
   reactionQuery,
+  readChange,
   viewedSchema,
 } from '@sift/shared'
 import { pictureUrl, thumbnail } from './pictures.js'
@@ -213,8 +214,19 @@ export function createLinkApp(
   })
   routes.get('/session', async (_req, res) => {
     if (clientBuild) res.set('X-Sift-Build', clientBuild)
-    res.json({ state: await device.status() })
+    const state = await device.status()
+    res.json({ state, reads: state === 'connected' ? live?.preferences.reads : undefined })
   })
+  if (live) {
+    routes.post('/reads', async (req, res) => {
+      const change = readChange.safeParse(req.body)
+      if (!change.success) return void res.sendStatus(400)
+      if ((await device.status()) !== 'connected') return void res.sendStatus(409)
+      if (res.destroyed || (signedIn.get(res.locals.id) ?? 0) <= clock())
+        return void res.sendStatus(403)
+      res.json(live.preferences.setRead(change.data))
+    })
+  }
   if (inbox) {
     const respond = async (res: express.Response, load: () => Promise<unknown>) => {
       if ((await device.status()) !== 'connected') {

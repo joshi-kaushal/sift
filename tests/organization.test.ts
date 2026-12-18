@@ -24,6 +24,9 @@ it('isolates encrypted preferences by account, survives restart and clears on un
       return live
     }
     const first = start()
+    expect(first.preferences.reads).toEqual({ personal: true, group: true })
+    first.preferences.setRead({ kind: 'group', enabled: false })
+    expect(readFileSync(path + '.reads', 'utf8')).not.toMatch(/personal|group/)
     first.preferences.change(pin)
     first.preferences.change(mute)
     first.preferences.change({ ...archive, chatId: group })
@@ -31,13 +34,17 @@ it('isolates encrypted preferences by account, survives restart and clears on un
     expect(start().preferences.get(chatId)).toEqual({ pinned: true, muted: true, archived: false })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
-      expect(start('888@lid').preferences.get(chatId)).toBeUndefined()
+      const different = start('888@lid')
+      expect(different.preferences.get(chatId)).toBeUndefined()
+      expect(different.preferences.reads).toEqual({ personal: false, group: false })
     } finally {
       warn.mockRestore()
     }
     const restored = start()
+    expect(restored.preferences.reads).toEqual({ personal: true, group: false })
     expect(restored.preferences.ids('Groups', 'archived')).toEqual([group])
     restored.reset()
+    expect(existsSync(path + '.reads')).toBe(false)
     expect(existsSync(path)).toBe(false)
     expect(start().preferences.get(chatId)).toBeUndefined()
   } finally {

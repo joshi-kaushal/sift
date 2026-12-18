@@ -275,9 +275,9 @@ export function createLive(
       }
     },
     async viewed(input: Viewed, fresh: Message[]) {
+      const group = groupId.safeParse(input.chatId).success
       if (
-        (!personalId.safeParse(input.chatId).success &&
-          (input.receipts || !groupId.safeParse(input.chatId).success)) ||
+        (!personalId.safeParse(input.chatId).success && !group) ||
         !input.ids.length ||
         fresh.at(-1)?.id !== input.latest
       )
@@ -290,7 +290,8 @@ export function createLive(
           input.ids.includes(m.id),
       )
       if (selected.length !== input.ids.length) return null
-      const ids = state.viewed(selected, input.receipts)
+      const enabled = preferences.reads[group ? 'group' : 'personal']
+      const ids = state.viewed(selected, input.receipts && enabled)
       if (ids.length) {
         await call('sendSeen', {
           session: 'default',

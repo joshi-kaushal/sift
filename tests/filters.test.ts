@@ -219,12 +219,31 @@ it('requires a listed and opened group and restricts quoted sends to its own mes
   expect(page.body.messages[0].canQuote).toBe(true)
   expect(page.body.messages[0].canReact).toBe(true)
   const view = { chatId: id, latest: group.id, ids: [group.id], receipts: false }
+  expect(page.body.messages[0].receiptEligible).toBe(true)
+  const reads = { personal: true, group: true }
+  const path = '/api/link/reads'
+  const change = { kind: 'group', enabled: false }
+  await app.post(path).set(headers).send(change).expect(401)
+  await app
+    .post(path)
+    .set(auth)
+    .send({ ...change, enabled: 'false' })
+    .expect(400)
+  expect((await app.get('/api/link/session').set(auth)).body.reads).toEqual(reads)
+  await app.post(path).set(auth).send(change).expect(200, { personal: true, group: false })
+  expect((await app.get('/api/link/session').set(other)).body.reads.group).toBe(false)
   await app.post('/api/link/viewed').set(auth).send(view).expect(200)
   await app
     .post('/api/link/viewed')
     .set(auth)
     .send({ ...view, receipts: true })
-    .expect(400)
+    .expect(200)
+  expect(transport).not.toHaveBeenCalled()
+  await app
+    .post(path)
+    .set(auth)
+    .send({ ...change, enabled: true })
+    .expect(200, reads)
   await send({ ...input, chatId: 'status@broadcast' }).expect(400)
   await send({ ...input, mentions: ['all'] }).expect(400)
   await send({ ...input, text: '@911', mentions: ['911@lid'] }).expect(409)
