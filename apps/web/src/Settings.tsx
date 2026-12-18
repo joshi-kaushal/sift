@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { ReadPrivacy } from './readPrivacy'
 import {
   AudioLines,
+  Bell,
   CheckCheck,
   ChevronRight,
   EyeOff,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Button, Modal } from './ui'
 import { InstallButton } from './Install'
+import { Notifications } from './Notifications'
 
 const themes = [
   ['Light', Sun],
@@ -158,7 +160,7 @@ export function ReadControls() {
 }
 
 export function SettingsButton({ mock = false }: { mock?: boolean }) {
-  const [page, show] = useState<'Settings' | 'Known issues'>()
+  const [page, show] = useState<'Settings' | 'Known issues' | 'Notifications'>()
   const launcher = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
     if (!page) launcher.current?.focus()
@@ -182,9 +184,11 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
           key={page}
           title={page}
           onClose={() => show(undefined)}
-          onBack={page === 'Known issues' ? () => show('Settings') : undefined}
+          onBack={page !== 'Settings' ? () => show('Settings') : undefined}
         >
-          {page === 'Known issues' ? (
+          {page === 'Notifications' ? (
+            <Notifications />
+          ) : page === 'Known issues' ? (
             <KnownIssues />
           ) : (
             <>
@@ -205,6 +209,11 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
                     </h3>
                     <ReadControls />
                   </section>
+                  <button className="settings-link" onClick={() => show('Notifications')}>
+                    <Bell size={18} />
+                    Notifications
+                    <ChevronRight size={18} className="ml-auto" />
+                  </button>
                   <button className="settings-link" onClick={() => show('Known issues')}>
                     <Info size={18} />
                     Known issues

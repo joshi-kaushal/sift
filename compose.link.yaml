@@ -1,6 +1,9 @@
 name: sift-link
 services:
   sift-link:
+    env_file:
+      - path: .local/pairing/push.env
+        required: false
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile

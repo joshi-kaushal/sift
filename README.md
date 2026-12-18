@@ -88,12 +88,23 @@ Open the gear beside **Refresh chats**. Choose **Light** or **Dark**, or select 
 
 **Known issues** explains gaps in reactions, reopening sent audio, tab counts, gray ticks and incomplete history. Use the back arrow to return to Settings or Escape to close it. [Privacy](#new-messages-ticks-and-read-receipts) controls how Sift marks incoming texts as read.
 
+### Notifications
+
+Open **Settings → Notifications** in the linked app. Personal chats, group chats and message previews start off. Turning on a chat type can prompt for browser permission. Previews can put the chat name and a short text excerpt on your lock screen. With previews off, the alert identifies only Sift and the type of chat.
+
+- Mute or archive a chat **in Sift** to silence it. WhatsApp mute settings do not sync to Sift.
+- Sift requests silent alerts while this browser’s inbox is closed. Clicking one returns to Sift without selecting a conversation. A busy chat can produce a single alert for its latest message. Alerts can replace an earlier alert of the same type.
+- The server can send Web Push while the tab or installed app is closed. It needs a running server, connected gateway and active Sift sign-in. Alerts stop on sign-out, unlink, session expiry (eight hours after login) or a Sift server restart. Enable alerts again after signing in. An alert already sent may still arrive.
+- Use a browser that supports [Web Push](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) on localhost or HTTPS. On iPhone and iPad use a [Home Screen web app](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) on iOS or iPadOS 16.4 or later. Browser policies, operating system settings and connectivity affect delivery. Closed-app delivery still needs verification on real devices.
+
+For self-hosting, put `SIFT_PUSH_CONTACT=https://your-domain.example/contact` in the ignored `.local/pairing/push.env` file, replacing the example with your public contact page or a `mailto:` URI. Recreate the Sift app service to load the setting. Leave it unset to disable Web Push. See [Web Push privacy](docs/SECURITY.md#web-push-privacy).
+
 ### Organize chats
 
 In the linked inbox, hover anywhere on a chat and select **…** below the date. You can also right-click or hold the row for half a second. With a keyboard, Tab from the chat to its menu button and press Enter. These actions open the menu without opening the conversation. Changes apply across your Sift browsers. Your WhatsApp settings stay unchanged.
 
 - **Pin chat** keeps up to ten chats at the top across all filters. Pinned chats are ordered by recent activity.
-- **Mute chat** removes the chat from the Personal or Groups tab total. A quiet marker on the row still shows new arrivals. Unmuting restores the count if those messages remain unseen.
+- **Mute chat** silences Sift notifications and removes the chat from the Personal or Groups tab total. A quiet marker on the row still shows new arrivals. Unmuting restores the count if those messages remain unseen.
 - **Archive chat** removes its pin and moves the conversation out of the inbox until you unarchive it. New messages stay there. Use the archive icon beside search and choose Personal, Groups or All. Use **…** again to restore the chat. Muting survives archiving.
 
 Sift stores encrypted preferences on the private server. Signing out or restarting keeps them. Unlinking clears them. An older pin or archived conversation can be unavailable if the gateway no longer resolves its exact chat ID.

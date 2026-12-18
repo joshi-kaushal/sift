@@ -11,6 +11,7 @@ import {
 import { readFileSync } from 'node:fs'
 import { createApp } from './app.js'
 import { createLinkApp, fileOwner } from './link.js'
+import { pushProvider } from './push.js'
 
 const pairing = process.env.SIFT_LINK === 'true'
 const root = new URL('../../web/dist/', import.meta.url)
@@ -29,6 +30,7 @@ function linkedApp() {
     createContacts(key),
     build,
     process.env.SIFT_PRIVATE_ORIGIN,
+    pushProvider(process.env.SIFT_PUSH_CONTACT, '/sift/state/push-keys'),
   )
   const html = entry.replace('<html ', `<html data-pairing="true" data-build="${build}" `)
   app.get(['/', '/index.html'], (_req, res) => {

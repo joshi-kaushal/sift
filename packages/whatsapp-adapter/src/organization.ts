@@ -1,5 +1,5 @@
 import { hkdfSync } from 'node:crypto'
-import { existsSync, rmSync } from 'node:fs'
+import { rmSync } from 'node:fs'
 import {
   personalId,
   pinLimit,
@@ -26,7 +26,11 @@ export function organization(secret: string, path?: string) {
   let account: string | undefined
   let key: Buffer | undefined
   let revision = 0
+  let accountRevision = 0
+  let reliable = !path
   function reset() {
+    reliable = !path
+    accountRevision++
     entries.clear()
     reads = path ? paused : initial
     readKey = undefined
@@ -47,6 +51,8 @@ export function organization(secret: string, path?: string) {
     if (account === id) return
     entries.clear()
     account = personalId.parse(id)
+    accountRevision++
+    reliable = true
     reads = initial
     revision++
     if (!path || !readPath) return
@@ -60,11 +66,12 @@ export function organization(secret: string, path?: string) {
       }
     }
     key = Buffer.from(hkdfSync('sha256', secret, id, 'sift/organization/v1', 32))
-    if (!existsSync(path)) return
     try {
       const saved = savedChat.array().max(limit).parse(readSnapshot(path, key))
       for (const { chatId, ...flags } of saved) entries.set(chatId, flags)
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+      reliable = false
       // Never expose another account's preferences or partially apply a corrupt file.
       console.warn('Chat preferences unavailable')
     }
@@ -105,6 +112,12 @@ export function organization(secret: string, path?: string) {
     return flags
   }
   return {
+    get accountRevision() {
+      return accountRevision
+    },
+    get reliable() {
+      return reliable
+    },
     get reads() {
       return { ...reads }
     },

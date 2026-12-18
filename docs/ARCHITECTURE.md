@@ -139,6 +139,12 @@ Model Chat, Contact, Message, MessageStatus, MessageType, Attachment, GroupParti
 
 The owner-only same-origin `POST /api/link/phone-code` accepts international digits and a required spare-account acknowledgement. Check for scan state inside the device change lock before calling `POST /api/default/auth/request-code` with phoneNumber alone. Never request SMS, voice or an automatic retry. Limit attempts in memory across logins to one per minute and three in 15 minutes. Recheck authorization before returning eight validated characters with no-store. The session poll detects successful linking.
 
+## Optional Web Push
+
+The authenticated `GET /api/link/notifications` returns settings, the public application key and a delivery error flag. A validated POST replaces or removes the current login’s registration. Up to 16 subscriptions share one additional server-side gateway connection. This connection uses the existing event parser and stops after the final subscription expires or is revoked. Browser refresh streams continue to carry hints only.
+
+Coalesce incoming events for 650 ms and compare exact, recent message IDs with the latest merged chat overview. Skip old events, unverified identities, muted or archived Sift chats, revoked items and sessions with an open inbox stream. A missed event, slow overview or burst can leave an alert out. Keep no notification history. Request a 60-second provider TTL and avoid automatic retries. The worker requests silent display and focuses Sift or opens its root on click.
+
 ## Client updates
 
 The linked server hashes the public entry HTML containing Vite’s asset names. The page and the owner and session responses carry the same build identifier. A mismatch shows a manual reload notice on the sign-in and device screens. This check uses no account data, adds no requests and never reloads the window automatically.

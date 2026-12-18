@@ -171,3 +171,9 @@ Explain the defaults and potential visibility to senders before anyone opens a c
 ## D35 · Separate development from daily hosting
 
 The development computer can be switched off during daily use. Target an always-on private deployment with both Sift and its gateway. Keep the Railway plan and verify the hosting arrangement before provisioning anything. Extend D31 with an optional [private HTTPS origin](SECURITY.md#private-https-origin). Keep the development preview on loopback by default, require separate browser sign-in, and bind each session to its origin. No host network changes are needed for development.
+
+## D36 · Optional notifications while Sift is closed
+
+The owner chose closed-app Web Push with Sift’s own mute and archive rules from D28. A phone mute cannot be inferred from this gateway. Explain this in Settings. Personal alerts, group alerts and lock-screen previews each default off. Request permission only when a chat type is enabled. Extend D31 with silent service worker alerts that return to Sift without opening a thread.
+
+Use `web-push` for payload encryption and VAPID authentication. This adds a browser provider to the delivery path. Limit registration to the signed-in session so closing a window can preserve delivery without retaining a push address after server restart. A fresh login requires fresh opt-in. See [Web Push privacy](SECURITY.md#web-push-privacy).

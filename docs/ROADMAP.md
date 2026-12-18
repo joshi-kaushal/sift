@@ -34,7 +34,7 @@ The first usable release is **personal text**. The mock build is a development c
 - **Sent attachments after expiry · post-MVP, low priority.** Decide separately whether access after expiry warrants retaining a private copy.
 - **Read receipts.** Settings → Privacy has independent personal and group switches, both on by default. Verify the effect on the phone and complete the [public launch checklist](../plan.md#read-receipt-launch-checklist), including the website disclosure before distribution.
 - **Phone-number pairing.** The owner confirmed [pairing by code](PHASE-0.md#phone-number-pairing) on the spare account. QR remains available. Verify session recovery after a gateway restart. Physical phone access to Sift still requires private HTTPS.
-- **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
+- **Notifications.** Optional [Web Push](../README.md#notifications) uses Sift’s own mute and archive choices. Check provider delivery with the app closed on desktop, Android and an installed iPhone app. Verify silence after sign-out, during an open inbox and for muted or archived chats.
 
 ## Design throughout
 

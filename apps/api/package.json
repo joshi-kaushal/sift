@@ -7,9 +7,11 @@
   "dependencies": {
     "@sift/shared": "*",
     "@sift/whatsapp-adapter": "*",
-    "express": "^5"
+    "express": "^5",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
-    "@types/express": "^5"
+    "@types/express": "^5",
+    "@types/web-push": "^3.6.4"
   }
 }

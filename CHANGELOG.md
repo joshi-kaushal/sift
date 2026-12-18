@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Add optional silent Web Push for personal and group messages, including when Sift is closed. Alerts and previews start off. Sift respects its own mute and archive settings. Phone mutes do not sync.
+
 - Allow an optional private HTTPS address for the linked app. Keep local setup on loopback and require an independent sign-in at each address.
 
 - **Privacy change for new and existing users.** Read receipts now start on for both personal and group chats. Senders may see when you read their texts. Review both account-wide switches in **Settings → Privacy** before opening a conversation. The eye icon opens the same settings.

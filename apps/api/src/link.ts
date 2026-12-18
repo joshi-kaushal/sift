@@ -20,10 +20,12 @@ import {
   photoQuery,
   reactionQuery,
   readChange,
+  notificationRequest,
   viewedSchema,
 } from '@sift/shared'
 import { pictureUrl, thumbnail } from './pictures.js'
 import { prepareUpload } from '@sift/whatsapp-adapter'
+import { createPush, type PushProvider } from './push.js'
 import type { Contacts, Device, Inbox, Live, PhotoLoader } from '@sift/whatsapp-adapter'
 
 const localOrigin = 'http://localhost:3120'
@@ -96,6 +98,7 @@ export function createLinkApp(
   directory?: Contacts,
   clientBuild?: string,
   privateOrigin?: string,
+  provider?: PushProvider,
 ) {
   const remote = privateHost(privateOrigin)
   const app = express()
@@ -136,8 +139,22 @@ export function createLinkApp(
     if (targets.size > 2048) targets.delete(targets.keys().next().value!)
   }
   const streams = new Map<string, Set<express.Response>>()
+  const activeSession = (id: string) => (signedIn.get(id) ?? 0) > clock()
+  const push =
+    provider && live && inbox
+      ? createPush(
+          provider,
+          device,
+          inbox,
+          live,
+          activeSession,
+          (id) => !!streams.get(id)?.size,
+          clock,
+        )
+      : undefined
   function revoke(id: string) {
     signedIn.delete(id)
+    push?.revoke(id)
     listed.delete(id)
     contacts.delete(id)
     pictures.delete(id)
@@ -235,6 +252,28 @@ export function createLinkApp(
   routes.post('/signout', (_req, res) => {
     revoke(res.locals.id)
     res.clearCookie(cookie, flags).json({ ok: true })
+  })
+  routes.get('/notifications', (_req, res) => {
+    res.json(
+      push?.status(res.locals.id) ?? {
+        personal: false,
+        group: false,
+        preview: false,
+        failed: false,
+        publicKey: null,
+      },
+    )
+  })
+  routes.post('/notifications', async (req, res) => {
+    const parsed = notificationRequest.safeParse(req.body)
+    if (!parsed.success) return void res.sendStatus(400)
+    if (!push) return void res.sendStatus(503)
+    if ((parsed.data.personal || parsed.data.group) && (await device.status()) !== 'connected')
+      return void res.sendStatus(409)
+    if (res.destroyed || !activeSession(res.locals.id)) return void res.sendStatus(403)
+    const updated = push.save(res.locals.id, parsed.data)
+    if (!updated) return void res.sendStatus(400)
+    res.json(updated)
   })
   routes.get('/session', async (_req, res) => {
     if (clientBuild) res.set('X-Sift-Build', clientBuild)

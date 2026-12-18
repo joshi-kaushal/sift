@@ -68,6 +68,12 @@ Profile thumbnails are separate from message attachments. An authenticated brows
 - Authorize attachment access per session and conversation. Resolve opaque IDs server-side. Validate file signatures, MIME types and size. Generate storage names, reject path traversal and arbitrary fetch URLs, and clean partial transfers. Serve risky formats as downloads.
 - Keep notifications off initially. Require opt-in and reliable unmuted state. Do not assume a background WebSocket survives. [Persistent browser notifications](https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API) use service workers. Test permission, installed PWA and closed-app behavior on target browsers before promising delivery.
 
+## Web Push privacy
+
+Only an authenticated linked browser can register for alerts. Require an explicit permission action. The push subscription includes a private endpoint and encryption material. Keep it in server memory for that login and never echo it to clients or logs. Remove it on sign-out, expiry, unlink, account change or permanent provider rejection. Turning off both categories also asks the browser to unsubscribe. Protect the persistent VAPID signing key in the owner volume. Avoid changing it during normal upgrades.
+
+The [Web Push library](https://github.com/web-push-libs/web-push) encrypts payloads and signs requests. Allow only known browser provider HTTPS hosts and validated keys. Providers can observe the server contact URI, endpoint and delivery metadata. A device can retain notifications, including opted-in preview text, outside Sift. Never include media, session data, chat routes or message IDs in an alert. Preserve explicit local opt-in and suppress delivery when Sift cannot read its mute preferences. The gateway does not synchronize WhatsApp mutes.
+
 ## Private Railway design to test
 
 [Railway private networking](https://docs.railway.com/networking/private-networking/how-it-works) connects services in one environment. Browser access needs its own private route. [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) proxies HTTP to loopback. One candidate is to serve the built web app and Express together with a co-located [userspace Tailscale process](https://tailscale.com/docs/features/containers/docker/docker-params). Keep internal webhooks reachable only on the private service network. Expose neither a public Railway domain nor Funnel.

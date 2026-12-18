@@ -251,6 +251,12 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [ ] Before deployment, confirm the always-on host, private phone route, setup access, gateway address and separate persistent storage. Keep the development PC out of the production path. Deployment requires separate approval.
 - [ ] Verify mobile installation and access with the development PC off. Confirm that the gateway remains private and that restarting the app preserves the linked account.
 
+### 5H · Optional Web Push
+
+- [x] Add independent personal and group switches, default-off previews and explicit browser permission. Use Sift mute and archive choices. Stop delivery after browser sign-out, expiry, unlink or Sift restart.
+- [x] Check duplicate and stale events, outgoing messages, mute and archive, expired sessions, independent controls and permission refusal with fictional data. Exercise the service worker with a simulated push at the browser level.
+- [ ] Verify delivery on a real opted-in browser after closing the app, including preview redaction, notification clicks, quiet chats, permission changes and sign-out. Repeat on installed mobile clients once hosted.
+
 ### Read receipt launch checklist
 
 - [x] Explain both defaults, who can see a read and how to opt out in the [GitHub README](README.md#project-status), onboarding, Settings and Unreleased notes.

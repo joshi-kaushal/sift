@@ -9,7 +9,7 @@ import WebSocket from 'ws'
 import { z } from 'zod'
 import { attachmentLabel, personalId, groupId, type Message, type ReplyRequest } from '@sift/shared'
 import { gateway } from './device.js'
-import { activity, deliveryOf, reactionTarget } from './activity.js'
+import { activity, deliveryOf, incomingId, reactionTarget } from './activity.js'
 import type { ReactionRequest, Viewed } from '@sift/shared'
 
 const eventSchema = z.object({
@@ -174,7 +174,12 @@ export function createLive(
       preferences.bind(id)
     },
     group: (chatId: string) => groupInfo(call, chatId, account),
-    subscribe: (notify: Parameters<typeof subscribe>[1], closed: () => void, groups = false) =>
+    subscribe: (
+      notify: Parameters<typeof subscribe>[1],
+      closed: () => void,
+      groups = false,
+      arrival?: (id: string, peer: string, timestamp: number) => void,
+    ) =>
       subscribe(
         key,
         notify,
@@ -185,6 +190,17 @@ export function createLive(
             if (revoked) state.revoke(revoked)
           }
           const change = state.observe(event, payload)
+          const { id, from, timestamp } = payload
+          if (
+            arrival &&
+            event === 'message.any' &&
+            payload.fromMe === false &&
+            id &&
+            from &&
+            timestamp &&
+            (incomingId(id) === from || (groups && groupKey(id, from)?.mine === false))
+          )
+            arrival(id, from, timestamp)
           if (!change) return
           void lookup(change.peer)
             .then((alias) => {

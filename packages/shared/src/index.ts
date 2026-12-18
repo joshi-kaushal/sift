@@ -47,6 +47,31 @@ export function containsMention(text: string, id: string) {
 }
 export const readSettings = z.strictObject({ personal: z.boolean(), group: z.boolean() })
 export type ReadSettings = z.infer<typeof readSettings>
+export const notificationSettings = z.strictObject({
+  personal: z.boolean(),
+  group: z.boolean(),
+  preview: z.boolean(),
+})
+export type NotificationSettings = z.infer<typeof notificationSettings>
+export const notificationStatus = notificationSettings.extend({
+  publicKey: z
+    .string()
+    .regex(/^[\w-]{87}$/)
+    .nullable(),
+  failed: z.boolean(),
+})
+export const notificationRequest = notificationSettings.extend({
+  subscription: z
+    .strictObject({
+      endpoint: z.string().max(2048),
+      keys: z.strictObject({
+        p256dh: z.string().regex(/^[\w-]{87}$/),
+        auth: z.string().regex(/^[\w-]{22}$/),
+      }),
+    })
+    .optional(),
+})
+export type NotificationRequest = z.infer<typeof notificationRequest>
 export const readChange = z.strictObject({
   kind: z.enum(['personal', 'group']),
   enabled: z.boolean(),

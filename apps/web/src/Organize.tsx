@@ -161,7 +161,7 @@ export function Organize({
                 ? 'Applies when you return this chat to the inbox'
                 : muted
                   ? 'Count new messages in the inbox again'
-                  : 'Keep new messages out of the tab count'}
+                  : 'Skip notifications and the tab count in Sift'}
             </small>
           </span>
         </button>

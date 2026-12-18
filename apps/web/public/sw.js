@@ -1,5 +1,40 @@
 /* global self, URL, fetch, Response */
+self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()))
 // Only the launch page gets a fallback. No cache, API interception or background sync.
+self.addEventListener('push', (event) => {
+  let data
+  try {
+    data = event.data?.json()
+  } catch {
+    return
+  }
+  if (
+    !['personal', 'group'].includes(data?.kind) ||
+    typeof data.title !== 'string' ||
+    typeof data.body !== 'string'
+  )
+    return
+  event.waitUntil(
+    self.registration.showNotification(data.title.slice(0, 120) || 'Sift', {
+      body: data.body.slice(0, 240),
+      icon: '/sift-192.png',
+      tag: 'sift-' + data.kind,
+      silent: true,
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const existing = windows.find((client) => new URL(client.url).pathname === '/')
+      if (existing) await existing.focus()
+      else await self.clients.openWindow('/')
+    })(),
+  )
+})
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET' || request.mode !== 'navigate') return
