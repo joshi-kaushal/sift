@@ -141,3 +141,15 @@
   width: 100%;
   image-rendering: pixelated;
 }
+.phone-code {
+  margin-block: 14px;
+  padding: 16px 4px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: var(--selection);
+  font:
+    600 clamp(20px, 6vw, 28px) ui-monospace,
+    monospace;
+  text-align: center;
+  letter-spacing: 0.08em;
+}

@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — [Install Sift](README.md#install-sift) is available on the local preview. Mobile access still needs private HTTPS. The owner will test group behavior together later using the [group checklist](#group-phone-checks). The owner received the reminder about **Mark texts as read**. Keep the current per-chat behavior. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 18 December 2026** — [Link by number or QR](README.md#local-pairing-preview) in the local preview. Verify number pairing with the spare account. Mobile access still needs private HTTPS. The owner will run the [group checklist](#group-phone-checks) later. Keep the per-chat read option off by default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -219,7 +219,12 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Inspect the pinned phone-number pairing schema and simulate the installed method with a fake client. Verify suppression at the Node logger without contacting WhatsApp.
 - [ ] Install in a regular desktop browser and launch from the operating system. Verify login, Personal, window sizing and relaunch. Do not change the existing WhatsApp link.
 - [ ] With approved private HTTPS access, test installation, safe areas, keyboard, app switching and return from offline on iOS and Android. Verify the same spare-account link works with a new Sift sign-in.
-- [ ] Investigate [phone-number pairing](docs/PHASE-0.md#phone-number-pairing) separately. Keep the current QR flow until sensitive output and temporary-code handling are verified.
+
+### 5C · Pair without a second screen
+
+- [x] Offer **Retry connection** for a failed gateway session. Test that only the owner’s action restarts it and no logout occurs.
+- [x] Offer phone pairing and QR separately. Verify the pinned API, validation, throttling, code clearing and app switching with simulated data. Pass 86 offline tests, 44 Chrome tests, type checks, lint, formatting and both builds.
+- [ ] Verify a real code with the spare account and compare linked status on the phone and in Sift. Check recovery after a restart separately.
 
 ### Group phone checks
 

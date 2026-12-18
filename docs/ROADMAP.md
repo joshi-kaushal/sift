@@ -32,7 +32,7 @@ The first usable release is **personal text**. The mock build is a development c
 - **Reopening sent audio · deferred.** The owner could reopen a sent PDF but could not open an audio file. Reproduce with a named audio attachment and check retrieval, type validation and browser playback separately. The cause is unknown. Track this separately from microphone voice notes.
 - **Sent attachments after expiry · post-MVP, low priority.** Decide separately whether access after expiry warrants retaining a private copy.
 - **Read receipts.** The owner received the Settings reminder. Keep **Mark texts as read** per chat and off by default unless the owner requests a persistent preference.
-- **Phone-only linking.** Existing linked servers only need a Sift sign-in. For first-time linking without a second screen, verify phone-number pairing and [gateway log suppression](PHASE-0.md#phone-number-pairing) before adding it. Keep the spare-account restriction.
+- **Phone-number pairing.** Enter the spare account number to request a code or choose QR. Verify the [simulated behavior](PHASE-0.md#phone-number-pairing) on the spare account, including returning from WhatsApp. Physical phone access to Sift still requires private HTTPS.
 - **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
 
 ## Design throughout

@@ -4,13 +4,13 @@ import {
   CheckCircle2,
   LockKeyhole,
   LogOut,
-  QrCode,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react'
 import { linkSchema, ownerSchema, type LinkState } from '@sift/shared'
 import { Modal } from './ui'
 import { InstallButton } from './Install'
+import { PhoneLink } from './PhoneLink'
 import './pairing.css'
 
 import { linkRequest as request } from './linkRequest'
@@ -111,7 +111,7 @@ export function Pairing() {
     try {
       await request(path, data)
       if (path === 'login') account({ setup: false, signedIn: true })
-      else if (path === 'start') show(true)
+      else if (path === 'start') show(false)
       else {
         clearReplies()
         account(undefined)
@@ -223,7 +223,21 @@ export function Pairing() {
                 <p>
                   Switch to your spare number in WhatsApp first. Keep your primary account unlinked.
                 </p>
-                {state === 'unlinked' || state === 'stopped' ? (
+                {state === 'failed' ? (
+                  <>
+                    <p className="pair-note">
+                      The connection failed. Check WhatsApp for restrictions first. You can restart
+                      this session without unlinking the device.
+                    </p>
+                    <button
+                      className="pair-action"
+                      disabled={busy}
+                      onClick={() => act('start', { spareAccount: true })}
+                    >
+                      <Smartphone size={20} /> {busy ? 'Restarting…' : 'Retry connection'}
+                    </button>
+                  </>
+                ) : state === 'unlinked' || state === 'stopped' ? (
                   <>
                     <div className="pair-note">
                       <ShieldCheck />
@@ -233,16 +247,13 @@ export function Pairing() {
                         effort.
                       </p>
                     </div>
-                    <p className="mt-4">
-                      Display the QR on this computer and scan it with your phone. You only need to
-                      do this when linking the server. Signing in again uses your Sift passphrase.
-                    </p>
+                    <p className="mt-4">Continue to link by phone number or QR code.</p>
                     <button
                       className="pair-action"
                       disabled={busy}
                       onClick={() => act('start', { spareAccount: true })}
                     >
-                      <QrCode size={20} />
+                      <Smartphone size={20} />
                       Link spare account
                     </button>
                   </>
@@ -269,14 +280,11 @@ export function Pairing() {
                             image(undefined)
                           }}
                         >
-                          Hide QR
+                          Use phone number instead
                         </button>
                       </>
                     ) : (
-                      <button className="pair-action" onClick={() => show(true)}>
-                        <QrCode />
-                        Show QR for spare account
-                      </button>
+                      <PhoneLink showQR={() => show(true)} />
                     )}
                   </>
                 ) : (
@@ -286,9 +294,7 @@ export function Pairing() {
                       ? 'Starting the linked device…'
                       : state === 'attention'
                         ? 'Check the spare phone for a confirmation request.'
-                        : state === 'failed'
-                          ? 'The gateway reported a failure. Check the spare phone for restrictions before reconnecting.'
-                          : 'Checking gateway connection…'}
+                        : 'Checking gateway connection…'}
                   </p>
                 )}
               </>

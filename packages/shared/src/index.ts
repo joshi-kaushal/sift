@@ -49,6 +49,16 @@ export const linkSchema = z.object({
   state: z.enum(['unlinked', 'starting', 'scan', 'connected', 'failed', 'attention', 'stopped']),
 })
 export type LinkState = z.infer<typeof linkSchema>['state']
+export const phoneLinkSchema = z.strictObject({
+  phoneNumber: z.string().regex(/^[1-9][0-9]{6,14}$/),
+  spareAccount: z.literal(true),
+})
+export const phoneCodeSchema = z.strictObject({
+  code: z
+    .string()
+    .regex(/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i)
+    .transform((value) => value.replace('-', '').toUpperCase()),
+})
 export const ownerSchema = z.object({ setup: z.boolean(), signedIn: z.boolean() })
 export const loginSchema = z.strictObject({
   passphrase: z.string().min(14).max(256),

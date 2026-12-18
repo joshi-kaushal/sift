@@ -153,3 +153,7 @@ On 2026-12-18 share the existing theme preference between Settings and the sign-
 On 2026-12-18 make the web client installable with a same-origin manifest. The existing gateway link belongs to the server. Every browser or installed app still needs a valid Sift login. Do not embed account state, pairing material or a chat route in launch URLs. Keep access restricted to loopback pending a separate private HTTPS setup.
 
 Use a small service worker in built previews. It can replace a failed network request for the root navigation with a static retry page. Do not store responses, intercept API requests, send in the background or request notification permission. Use native browser prompts only after an explicit action in Sift.
+
+## D32 · Linking on one screen
+
+On 2026-12-18 offer phone pairing first when the gateway awaits authentication. Keep QR available separately. Allow a short return from WhatsApp without automatically revealing or requesting a code. Sift’s 90-second display limit is independent of WhatsApp’s expiry.

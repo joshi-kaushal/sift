@@ -1,10 +1,11 @@
-import { personalId, type LinkState } from '@sift/shared'
+import { personalId, phoneCodeSchema, type LinkState } from '@sift/shared'
 import { z } from 'zod'
 
 export interface Device {
   status(): Promise<LinkState>
   start(): Promise<void>
   qr(): Promise<Uint8Array | null>
+  phoneCode?(phoneNumber: string): Promise<string | null>
   unlink(): Promise<void>
 }
 
@@ -71,11 +72,11 @@ export function createDevice(
     return state
   }
   let changing = false
-  async function change(action: () => Promise<void>) {
+  async function change<T>(action: () => Promise<T>) {
     if (changing) throw Error('Device operation in progress')
     changing = true
     try {
-      await action()
+      return await action()
     } finally {
       changing = false
     }
@@ -92,6 +93,13 @@ export function createDevice(
             config: { debug: false, ignore: { status: true, channels: true } },
           })
         } else if (state === 'stopped') await call('sessions/default/start', {})
+        else if (state === 'failed') await call('sessions/default/restart', {})
+      }),
+    phoneCode: (phoneNumber) =>
+      change(async () => {
+        if ((await status()) !== 'scan') return null
+        const response = await call('default/auth/request-code', { phoneNumber })
+        return phoneCodeSchema.parse(await response.json()).code
       }),
     async qr() {
       if ((await status()) !== 'scan') return null

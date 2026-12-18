@@ -15,6 +15,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Link the spare WhatsApp account with a temporary phone-number pairing code. Keep QR available on request. Hide the code when switching apps and clear it after 90 seconds.
+
 - Install Sift from the device screen or Settings in supporting browsers. Launch in a standalone window with branded icons. Show a retry page for offline launches without caching chat data.
 
 - Open Settings in the linked inbox. Choose a browser theme and review known issues with reactions, audio, counts, delivery ticks and history. The theme also applies to sign-in and device management.

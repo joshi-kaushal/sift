@@ -16,6 +16,44 @@ const device = () => ({
 const owner = { setup: async () => false, authenticate: async () => true }
 const headers = { Host: 'localhost:3120', Origin: 'http://localhost:3120', 'X-Sift': 'pairing' }
 const passphrase = 'fictional local test passphrase'
+it('allows only a signed-in owner to request a temporary web pairing code while waiting for a link', async () => {
+  let phase = 'WORKING'
+  let now = 0
+  let writes = 0
+  const phoneNumber = '12025550123'
+  const code = randomBytes(4).toString('hex').toUpperCase()
+  const gateway = createDevice('fictional', async (url, init) => {
+    if (String(url).endsWith('sessions?all=true'))
+      return Response.json([{ name: 'default', status: phase, me: null }])
+    writes++
+    expect(String(url)).toBe('http://sift-gateway:3000/api/default/auth/request-code')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({ phoneNumber })
+    return Response.json({ code: writes === 1 ? code : 'invalid' }, { status: 201 })
+  })
+  const app = request(createLinkApp(gateway, owner, () => now))
+  const input = { phoneNumber, spareAccount: true }
+  const path = '/api/link/phone-code'
+  await app.post(path).set(headers).send(input).expect(401)
+  const login = await app.post('/api/link/login').set(headers).send({ passphrase }).expect(200)
+  const auth = { ...headers, Cookie: login.headers['set-cookie'][0].split(';')[0] }
+  const send = (data: object) => app.post(path).set(auth).send(data)
+  await send({ phoneNumber }).expect(400)
+  await send({ ...input, method: 'sms' }).expect(400)
+  await send({ ...input, phoneNumber: '000' }).expect(400)
+  await send(input).expect(409)
+  expect(writes).toBe(0)
+  phase = 'SCAN_QR_CODE'
+  const response = await send(input).expect('Cache-Control', 'no-store').expect(200)
+  expect(response.body.code === code).toBe(true)
+  expect(response.text.includes(phoneNumber)).toBe(false)
+  await send(input).expect(429)
+  expect(writes).toBe(1)
+  now += 61000
+  await send(input).expect(502)
+  expect(writes).toBe(2)
+})
+
 describe('owner access', () => {
   it('requires the one-time code, persists a salted hash and accepts only the chosen passphrase later', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'sift-unit-'))
@@ -115,6 +153,12 @@ describe('WAHA device contract with synthetic responses', () => {
     expect(await d.status()).toBe('connected')
     expect(await d.qr()).toBeNull()
     expect(calls.filter((c) => c === 'POST sessions')).toHaveLength(1)
+    phase = 'FAILED'
+    expect(await d.status()).toBe('failed')
+    expect(calls).not.toContain('POST sessions/default/restart')
+    await d.start()
+    expect(calls.filter((c) => c.includes('restart'))).toEqual(['POST sessions/default/restart'])
+    expect(calls).not.toContain('POST sessions/default/logout')
     await d.unlink()
     expect(calls.slice(-2)).toEqual(['POST sessions/default/stop', 'POST sessions/default/logout'])
   })

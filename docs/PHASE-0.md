@@ -149,8 +149,10 @@ Only with explicit approval and a secondary test account. Record version, case, 
 
 ## Phone-number pairing
 
+The preview returned to scan after a gateway restart and later reported FAILED. Its cause is unknown. The installed OpenAPI documents `POST /api/sessions/{session}/restart`. The installed manager assigns, stops and starts the existing session under a lock. No logout or deletion is requested. Sift offers manual retry only for a failed session. Recovery was tested with a fake gateway.
+
 **2026-12-18 · Installed code inspection only.** [WhatsApp describes an eight-character pairing flow](https://faq.whatsapp.com/1324084875126592). In the installed GOWS image, the auth controller exposes POST request-code. The implementation in dist/core/engines/gows/session.gows.core.js requires SCAN_QR_CODE and passes the supplied number to its pairing client. It also passes the returned code to an info-level logger. The local Compose configuration sets gateway and HTTP logging to error and disables container log collection. No pairing code was requested or observed.
 
 **Simulated gateway check.** The pinned OpenAPI specifies `POST /api/{session}/auth/request-code`, an international phoneNumber string, an optional method and a 201 response without a documented body schema. Omit method for web pairing. The installed GOWS method returned a code object when exercised with a synthetic session and a fake gRPC client. Its Pino logger wrote zero entries to an in-memory counter at the configured error level and one entry at info level. This check did not exercise HTTP request logging, the separate Go process or real pairing.
 
-Before enabling a Sift route, test end-to-end output suppression with fictional data and check expiry, failed requests and app switching. Never persist the number or code. Keep this separate from the one-time Sift owner setup code. Use the existing QR flow for the approved spare account in the meantime.
+**Preview verification.** The running gateway has error-only WAHA and HTTP logging with Docker log collection disabled. Synthetic API and browser tests cover timing, app switching, validation, rate limits and explicit requests. The cause of the observed return to scan after a gateway restart is unknown. A health check alone cannot establish an active link. No real code was requested by the agent.

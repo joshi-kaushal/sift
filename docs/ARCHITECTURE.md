@@ -132,3 +132,7 @@ Model Chat, Contact, Message, MessageStatus, MessageType, Attachment, GroupParti
 | Page offsets shift while scrolling up | Merge overlapping results, preserve the visible anchor and check the boundary again. Treat missing history separately from request failure. |
 | An edit or delete precedes its target | Resolve by target ID or refetch. A stale page cannot resurrect deleted content. |
 | A group Status is the latest item in an overview | Use the last eligible message when available. Omit unknown preview or activity rather than revealing the post or moving the chat to the top. |
+
+## Phone pairing
+
+The owner-only same-origin `POST /api/link/phone-code` accepts international digits and a required spare-account acknowledgement. Check for scan state inside the device change lock before calling `POST /api/default/auth/request-code` with phoneNumber alone. Never request SMS, voice or an automatic retry. Limit attempts in memory across logins to one per minute and three in 15 minutes. Recheck authorization before returning eight validated characters with no-store. The session poll detects successful linking.

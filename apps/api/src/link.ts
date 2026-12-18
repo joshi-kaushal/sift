@@ -5,6 +5,8 @@ import {
   fileLimit,
   contactChoice,
   loginSchema,
+  phoneLinkSchema,
+  phoneCodeSchema,
   type Message,
   personalQuery,
   replySchema,
@@ -690,6 +692,37 @@ export function createLinkApp(
     }
     await device.start()
     res.json({ ok: true })
+  })
+  // Limit requests across all owner sessions without keeping phone numbers.
+  let codeAttempts: number[] = []
+  routes.post('/phone-code', async (req, res) => {
+    const input = phoneLinkSchema.safeParse(req.body)
+    if (!input.success) {
+      res.sendStatus(400)
+      return
+    }
+    if (!device.phoneCode) {
+      res.sendStatus(501)
+      return
+    }
+    const now = clock()
+    codeAttempts = codeAttempts.filter((time) => now - time < 15 * 60_000)
+    if (codeAttempts.length >= 3 || codeAttempts.some((time) => now - time < 60_000)) {
+      res.sendStatus(429)
+      return
+    }
+    codeAttempts.push(now)
+    const code = await device.phoneCode(input.data.phoneNumber)
+    if (code === null) {
+      codeAttempts = codeAttempts.filter((time) => time !== now)
+      res.sendStatus(409)
+      return
+    }
+    if ((signedIn.get(res.locals.id) ?? 0) <= clock()) {
+      res.sendStatus(401)
+      return
+    }
+    res.json(phoneCodeSchema.parse({ code }))
   })
   routes.get('/qr', async (_req, res) => {
     const qr = await device.qr()

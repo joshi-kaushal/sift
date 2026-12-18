@@ -53,10 +53,10 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
 
 1. Open [Sift pairing](http://localhost:3120/) in Chrome on this computer. Use the exact hostname and port shown.
 2. Copy the code from `.local/pairing/setup-code.txt` into the setup form. Choose a unique passphrase of at least 14 characters and save it securely. Subsequent sign-ins use only the passphrase.
-3. Switch WhatsApp to the spare number first. Click **Link spare account** in Sift. On the phone choose **Linked devices → Link a device** and scan the private QR. Keep the code and QR out of chat, logs and screenshots.
+3. Switch WhatsApp to the spare number first. Choose **Link spare account** if shown. If a session failed, check WhatsApp for restrictions before choosing **Retry connection**. Enter the spare number with its country code and choose **Get pairing code**. In WhatsApp choose **Linked devices → Link a device → Link with phone number instead**. Verify the device and enter the eight characters shown in Sift. Keep the code private. For a second screen choose **Use QR code instead**.
 4. Wait for **Spare account connected** and verify the device on the phone. Signing out leaves the phone link active. To revoke it, use **Unlink device** and verify removal on the phone. Revoke on the phone directly if needed.
 
-Stop both services with `docker compose --env-file .local/pairing/link.env -f compose.link.yaml stop`. Stopping preserves volumes and the device link. Keep the preview on loopback.
+Stop both services with `docker compose --env-file .local/pairing/link.env -f compose.link.yaml stop`. Stopping preserves volumes. Check link status after restarting. Keep the preview on loopback.
 
 ### Browse the spare account
 
@@ -72,7 +72,7 @@ On this computer open [the local preview](http://localhost:3120/) in a regular b
 
 **Phone access is pending.** The current preview listens on computer loopback only. A phone’s localhost points to the phone itself. A future private HTTPS address needs the server’s trusted host and origin checks configured for that address. Keep the gateway private. Once that access is available, use [Safari’s Share → Add to Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) on iPhone or the [install option in Chrome’s menu](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid) on Android.
 
-**Linking on the same phone.** The gateway holds the WhatsApp link. To link for the first time, show the private QR on your computer and scan it from the spare account on your phone. Once linked, other browsers reaching that Sift server sign in with the Sift passphrase. Reinstalling the app does not require unlinking WhatsApp. [WhatsApp’s phone-number pairing flow](https://faq.whatsapp.com/1324084875126592) could remove the second-screen requirement later. Sift currently supports QR pairing only.
+**Linking on the same phone.** Sift offers [phone-number pairing](https://faq.whatsapp.com/1324084875126592) while the gateway is waiting to link. Sift hides the code when you switch away. Return and select **Show code again** if needed. Sift clears the display after 90 seconds. WhatsApp controls actual validity. Once connected, other browsers on that server just need the Sift passphrase.
 
 ### Settings and known issues
 
