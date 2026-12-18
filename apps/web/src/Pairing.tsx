@@ -30,6 +30,7 @@ export function Pairing() {
   const [busy, working] = useState(false)
   const [confirm, confirmUnlink] = useState(false)
   const [browsing, browse] = useState(false)
+  const [updateAvailable, setUpdateAvailable] = useState(false)
   const [attempt, retry] = useState(0)
   const signedIn = owner?.signedIn
   useEffect(() => {
@@ -50,12 +51,17 @@ export function Pairing() {
         return
       }
       try {
+        const response = await request(signedIn ? 'session' : 'owner')
+        if (stopped) return
+        const serving = response.headers.get('X-Sift-Build')
+        const loaded = document.documentElement.dataset.build
+        if (serving && loaded) setUpdateAvailable(serving !== loaded)
         if (!signedIn) {
-          const result = ownerSchema.parse(await (await request('owner')).json())
+          const result = ownerSchema.parse(await response.json())
           if (!stopped) account(result)
           return
         }
-        const result = linkSchema.parse(await (await request('session')).json())
+        const result = linkSchema.parse(await response.json())
         if (stopped) return
         update(result.state)
         reach(true)
@@ -158,6 +164,17 @@ export function Pairing() {
           <img src="/sift.svg" alt="" width="32" />
           Sift <span>Test device</span>
         </div>
+        {updateAvailable && (
+          <div className="pair-note mb-5" role="status">
+            <div>
+              <strong>A Sift update is ready</strong>
+              <p>Reload to use the latest features. Copy any unsent drafts first.</p>
+              <button className="pair-secondary" onClick={() => window.location.reload()}>
+                Reload Sift
+              </button>
+            </div>
+          </div>
+        )}
         {!owner ? (
           <>
             <h1>Owner access</h1>

@@ -136,3 +136,7 @@ Model Chat, Contact, Message, MessageStatus, MessageType, Attachment, GroupParti
 ## Phone pairing
 
 The owner-only same-origin `POST /api/link/phone-code` accepts international digits and a required spare-account acknowledgement. Check for scan state inside the device change lock before calling `POST /api/default/auth/request-code` with phoneNumber alone. Never request SMS, voice or an automatic retry. Limit attempts in memory across logins to one per minute and three in 15 minutes. Recheck authorization before returning eight validated characters with no-store. The session poll detects successful linking.
+
+## Client updates
+
+The linked server hashes the public entry HTML containing Vite’s asset names. The page and the owner and session responses carry the same build identifier. A mismatch shows a manual reload notice on the sign-in and device screens. This check uses no account data, adds no requests and never reloads the window automatically.

@@ -1,5 +1,52 @@
 import { test, expect } from '@playwright/test'
 
+for (const width of [390, 1366]) {
+  test(
+    'an older linked window offers a manual reload after a server update at ' + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 760 })
+      let launches = 0
+      await page.context().route('http://127.0.0.1:3199/', async (route) => {
+        const response = await route.fetch()
+        const build = ++launches === 1 ? 'old' : 'new'
+        await route.fulfill({
+          response,
+          body: (await response.text()).replace(
+            '<html ',
+            '<html data-pairing="true" data-build="' + build + '" ',
+          ),
+        })
+      })
+      let restarted = false
+      await page.route('**/api/link/owner', (route) =>
+        route.fulfill({
+          headers: { 'X-Sift-Build': restarted ? 'new' : 'old' },
+          json: { setup: false, signedIn: !restarted },
+        }),
+      )
+      await page.route('**/api/link/session', (route) =>
+        restarted
+          ? route.fulfill({ status: 401 })
+          : route.fulfill({ headers: { 'X-Sift-Build': 'old' }, json: { state: 'connected' } }),
+      )
+      await page.clock.install()
+      await page.goto('/')
+      const reload = page.getByRole('button', { name: 'Reload Sift' })
+      await expect(page.getByText('Open personal chats')).toBeVisible()
+      await expect(reload).toHaveCount(0)
+      restarted = true
+      await page.clock.fastForward(4000)
+      await expect(reload).toBeVisible()
+      await expect(page.getByText('Welcome back')).toBeVisible()
+      expect(launches).toBe(1)
+      await reload.click()
+      await expect(page.locator('html')).toHaveAttribute('data-build', 'new')
+      await expect(page.getByText('Welcome back')).toBeVisible()
+      await expect(reload).toHaveCount(0)
+    },
+  )
+}
+
 test('Chrome reads the standalone manifest and decodes the launcher icons', async ({ page }) => {
   await page.goto('/')
   const client = await page.context().newCDPSession(page)

@@ -81,6 +81,7 @@ export function createLinkApp(
   inbox?: Inbox,
   live?: Live,
   directory?: Contacts,
+  clientBuild?: string,
 ) {
   const app = express()
   app.disable('x-powered-by')
@@ -163,6 +164,7 @@ export function createLinkApp(
     express.json({ limit: '32kb' }),
   )
   routes.get('/owner', async (_req, res) => {
+    if (clientBuild) res.set('X-Sift-Build', clientBuild)
     res.json({ setup: await owner.setup(), signedIn: signedIn.has(res.locals.id) })
   })
   routes.post('/login', async (req, res) => {
@@ -210,6 +212,7 @@ export function createLinkApp(
     res.clearCookie(cookie, flags).json({ ok: true })
   })
   routes.get('/session', async (_req, res) => {
+    if (clientBuild) res.set('X-Sift-Build', clientBuild)
     res.json({ state: await device.status() })
   })
   if (inbox) {

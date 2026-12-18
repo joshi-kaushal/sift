@@ -68,6 +68,8 @@ While the inbox is open, incoming changes trigger a refresh of recent chats and 
 
 ### Install Sift
 
+An open window can still be using the previous app after an update. If the sign-in or device screen offers **Reload Sift**, copy any drafts you want to keep and reload. Older windows without this notice can be refreshed manually. For example, an outdated window can show **View photo** for a sticker and fail to display it.
+
 On this computer open [the local preview](http://localhost:3120/) in a regular browser window. Choose **Install Sift** on the sign-in or device screen, or open **Settings → Install Sift** in the inbox. The button opens the browser’s install prompt when available. Otherwise it shows manual steps. The installed app opens in its own window and still needs the Sift server. If a launch fails after the app has been online, supported browsers can show a retry screen. No messages or media are cached for offline use.
 
 **Phone access is pending.** The current preview listens on computer loopback only. A phone’s localhost points to the phone itself. A future private HTTPS address needs the server’s trusted host and origin checks configured for that address. Keep the gateway private. Once that access is available, use [Safari’s Share → Add to Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) on iPhone or the [install option in Chrome’s menu](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid) on Android.

@@ -6,6 +6,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Offer **Reload Sift** on the sign-in and device screens when an open window is running an older client. Leave reload timing to the owner.
 - Keep sent group messages visible after switching chats by matching the group address in gateway history. Apply the same rule to live updates, reactions and edits.
 - Show eligible WebP stickers inline in personal chats and groups when they enter the visible area. Keep full photos and files on demand.
 

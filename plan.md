@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — Verify group history and [inline WebP stickers](README.md#photos-and-reactions) on the spare account. The owner confirmed phone-number pairing. Mobile access still needs private HTTPS. Keep the per-chat read option off by default.
+**Current checkpoint · 18 December 2026** — The owner confirmed [inline group stickers](README.md#photos-and-reactions) after reloading. Verify older sent group messages and personal stickers on the spare account. Mobile access still needs private HTTPS. Keep the per-chat read option off by default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -232,7 +232,13 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Reproduce missing outgoing history using the installed gateway’s field layout. Verify the group, direction and serialized key. Check that a sent row survives reopening without duplication.
 - [x] Fetch eligible WebP stickers as they become visible. Check both layouts, offscreen behavior, media integrity and rejection of unsupported or oversized data. Pass 88 offline tests, 44 Chrome tests, type checks, lint, formatting and both builds.
 - [x] Verify the local preview serves the tested assets. The spare account remained connected across the app restart.
-- [ ] Reopen the affected group on the spare account. Compare a previously missing sent text against the phone. Check a recent WebP sticker in a personal chat and a group.
+- [x] The owner confirmed group stickers display after a reload. Sift correctly recognized the sampled stickers and validated both sample downloads.
+- [ ] Compare a previously missing sent group text against the phone and check a recent personal sticker.
+
+### 5E · Detect outdated windows
+
+- [x] Compare the running client with the current public app build on existing owner and session requests. Offer a manual reload on the sign-in and device screens. Verify matching and changed builds at 390 and 1366 pixels, including the signed-out transition after an update.
+- [x] Pass 88 offline tests, 46 Chrome tests, type checks, lint, formatting and both builds. Confirm the packaged app serves matching build identifiers in isolation.
 
 ### Group phone checks
 
