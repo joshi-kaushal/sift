@@ -200,6 +200,54 @@ for (const width of [390, 1366]) {
       await page.getByRole('button', { name: 'Personal', exact: true }).click()
       await expect(page.getByText('Alex Green')).toBeVisible()
       await expect(page.getByText('Book club')).toHaveCount(0)
+      // Reopen with only history available. The original row must survive exactly once.
+      const webp = await page.evaluate(() => {
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 64
+        canvas.getContext('2d')!.fillRect(0, 0, 32, 32)
+        return canvas.toDataURL('image/webp').split(',')[1]
+      })
+      const sticker = {
+        chatId: club.id,
+        type: 'attachment',
+        from: 'them',
+        text: 'Sticker',
+        sticker: true,
+        canViewPhoto: true,
+      }
+      messages.unshift(
+        { ...sticker, id: 'old', at: last.at - 60000 },
+        ...Array.from({ length: 20 }, (_, i) => ({
+          chatId: club.id,
+          type: 'text',
+          from: 'them',
+          id: 'earlier' + i,
+          text: 'Previous chapter',
+          at: last.at - 50000 + i * 1000,
+        })),
+      )
+      messages.push({ ...sticker, id: 'new', at: last.at + 2000 })
+      const fetched: string[] = []
+      await page.route('**/api/link/photo', (route) => {
+        fetched.push(route.request().postDataJSON().messageId)
+        return route.fulfill({ body: Buffer.from(webp, 'base64'), contentType: 'image/webp' })
+      })
+      await groups.click()
+      await page.locator('.chat-row').first().click()
+      await expect(own).toHaveCount(1)
+      await expect(own).toContainText('Chapter two 📚')
+      const stickers = page.locator('.sticker img')
+      await expect(stickers).toHaveCount(1)
+      await expect
+        .poll(() => stickers.last().evaluate((el) => (el as HTMLImageElement).naturalWidth))
+        .toBe(64)
+      expect(fetched).toEqual(['new'])
+      await page.locator('.log').evaluate((el) => {
+        el.scrollTop = 0
+      })
+      await expect(stickers).toHaveCount(2)
+      expect(fetched).toEqual(['new', 'old'])
+      expect(sends).toHaveLength(1)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     },
   )

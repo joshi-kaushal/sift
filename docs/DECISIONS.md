@@ -157,3 +157,7 @@ Use a small service worker in built previews. It can replace a failed network re
 ## D32 · Linking on one screen
 
 On 2026-12-18 offer phone pairing first when the gateway awaits authentication. Keep QR available separately. Allow a short return from WhatsApp without automatically revealing or requesting a code. Sift’s 90-second display limit is independent of WhatsApp’s expiry.
+
+## D33 · Visible stickers
+
+On 2026-12-18 the owner chose automatic loading for visible stickers. Make a narrow exception to D05 and D19 for verified WebP stickers up to 1 MiB with a canvas up to 512 pixels per side. Keep history requests free of media downloads. Ordinary photos, audio, documents and video still require explicit requests for originals.

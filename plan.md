@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — The owner confirmed [phone-number pairing](README.md#local-pairing-preview) with the spare account. Mobile access still needs private HTTPS. The owner will run the [group checklist](#group-phone-checks) later. Keep the per-chat read option off by default.
+**Current checkpoint · 18 December 2026** — Verify group history and [inline WebP stickers](README.md#photos-and-reactions) on the spare account. The owner confirmed phone-number pairing. Mobile access still needs private HTTPS. Keep the per-chat read option off by default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -226,6 +226,13 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Offer phone pairing and QR separately. Verify the pinned API, validation, throttling, code clearing and app switching with simulated data. Pass 86 offline tests, 44 Chrome tests, type checks, lint, formatting and both builds.
 - [x] The owner confirmed that pairing by phone number worked on the spare account.
 - [ ] Check recovery after a gateway restart and compare linked status on the phone and in Sift.
+
+### 5D · Sent group history and stickers
+
+- [x] Reproduce missing outgoing history using the installed gateway’s field layout. Verify the group, direction and serialized key. Check that a sent row survives reopening without duplication.
+- [x] Fetch eligible WebP stickers as they become visible. Check both layouts, offscreen behavior, media integrity and rejection of unsupported or oversized data. Pass 88 offline tests, 44 Chrome tests, type checks, lint, formatting and both builds.
+- [x] Verify the local preview serves the tested assets. The spare account remained connected across the app restart.
+- [ ] Reopen the affected group on the spare account. Compare a previously missing sent text against the phone. Check a recent WebP sticker in a personal chat and a group.
 
 ### Group phone checks
 

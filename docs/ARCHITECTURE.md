@@ -34,7 +34,7 @@ After opening a listed group, POST its ID to `/api/link/group`. Validate the exa
 
 Recheck membership and posting rules before dispatch. A group text may include up to 20 unique, selected other members with corresponding visible @number tokens. Keep the selection with the in-memory chat draft and pending text. Resolve supported incoming mention metadata against the directory. Group media uses the existing on-demand loaders and upload limits.
 
-A group history key includes direction, group, token and participant. Require a group send acknowledgement to match the outgoing direction, exact destination and reserved token, with a valid participant. Reconcile a lost response using the same group and outgoing token. For a group quote, also require any supplied participant to match the original before attributing the excerpt. A missing match leaves the author unknown.
+A group history key includes direction, group, token and participant. GOWS puts the group in `from` and the participant in `to` even on outgoing messages. Resolve this consistently for previews, history and live events. Confirm the serialized outgoing group key before displaying a sent group row. Require a group send acknowledgement to match the outgoing direction, exact destination and reserved token, with a valid participant. Reconcile a lost response using the same group and outgoing token. For a group quote, also require any supplied participant to match the original before attributing the excerpt. A missing match leaves the author unknown.
 
 ## New arrivals and acknowledgements
 

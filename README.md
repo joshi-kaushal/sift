@@ -148,6 +148,8 @@ Tap a synced **Voice note** button to fetch the clip, then press play. Playback 
 
 ### Photos and reactions
 
+Small WebP stickers load automatically when visible in an open personal or group chat. Sift displays static and animated WebP in the browser. Select **Retry sticker** if a download fails. Unsupported formats, view-once content, stickers over 1 MiB or 512 pixels per side, and missing or expired files may be unavailable. Sticker sending is outside this preview.
+
 - In personal and group chats, photos with a synced thumbnail appear directly in the conversation. The small preview can look soft. Tap it to open the original JPEG or PNG up to 8 MiB. If there’s no usable preview, select **View photo**. Sift skips view-once messages, photos quoting other media and files without verifiable metadata. If WhatsApp can no longer supply the file, check your phone.
 - Keep the inbox open to receive new reactions on personal and group messages. Your reaction is labeled **You**. Sift remembers observed reactions and removals across refreshes and app restarts for up to 30 days in a [bounded encrypted cache](docs/SECURITY.md#data-handling). Unlinking clears it. The gateway omits reactions from history, so earlier losses and changes missed while disconnected cannot be recovered. A missed removal can leave a stale reaction visible.
 - Hover over the message row or tap it on a touchscreen to reveal the **smile-plus**. Check the preview and pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer inserts an emoji into your draft. If Sift cannot confirm a reaction, check WhatsApp before trying again.

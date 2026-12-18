@@ -34,6 +34,87 @@ const loaded = { ...photo, media: { mimetype, url: 'http://localhost:3000/api/' 
 const file = (data = bytes, type = mimetype) =>
   new Response(data, { headers: { 'Content-Type': type } })
 
+it('loads only verified WebP stickers from the matching group history row', async () => {
+  const group = '321@g.us'
+  const type = 'image/webp'
+  const webp = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64')
+  const stickerMessage = {
+    mimetype: type,
+    fileLength: webp.length,
+    fileSHA256: createHash('sha256').update(webp).digest('base64'),
+  }
+  const row = {
+    ...photo,
+    id: 'true_321@g.us_ABC_123@lid',
+    fromMe: true,
+    from: group,
+    to: '123@lid',
+    body: '',
+    media: { mimetype: type },
+    _data: { ...photo._data, Message: { stickerMessage } },
+  }
+  const original = {
+    ...row,
+    media: { ...row.media, url: 'http://localhost:3000/api/files/default/ABC.webp' },
+  }
+  let downloads = 0
+  const inbox = createInbox('fixture', async (url) => {
+    if (String(url).endsWith('downloadMedia=true')) return Response.json(original)
+    if (String(url).endsWith('ABC.webp')) {
+      downloads++
+      return file(webp, type)
+    }
+    return Response.json([row])
+  })
+  const register = vi.fn()
+  const page = await inbox.history({ chatId: group }, true, register)
+  expect(page.messages[0]).toMatchObject({
+    text: 'Sticker',
+    sticker: true,
+    canViewPhoto: true,
+    from: 'me',
+  })
+  expect(downloads).toBe(0)
+  expect(await register.mock.calls[0][1](() => true)).toEqual({ bytes: webp, type })
+  expect(downloads).toBe(1)
+  const call = gateway('fixture', vi.fn())
+  for (const bad of [
+    { ...row, _data: { ...row._data, IsViewOnce: true } },
+    { ...row, replyTo: { hasMedia: true } },
+    { ...row, media: { mimetype: 'image/jpeg' } },
+    ...[{ viewOnce: true }, { fileLength: 1048577 }, { mimetype: 'application/was' }].map(
+      (extra) => ({
+        ...row,
+        _data: { ...row._data, Message: { stickerMessage: { ...stickerMessage, ...extra } } },
+      }),
+    ),
+  ])
+    expect(photoLoader(call, group, bad)).toBeUndefined()
+  expect(photoLoader(call, '999@g.us', row)).toBeUndefined()
+  for (const variant of ['oversize', 'invalid', 'bad hash']) {
+    const data = Buffer.from(webp)
+    if (variant === 'oversize') data.writeUInt16LE(513, 26)
+    else data.fill(0, 0, 4)
+    const metadata = {
+      ...stickerMessage,
+      fileSHA256:
+        variant === 'bad hash'
+          ? stickerMessage.fileSHA256
+          : createHash('sha256').update(data).digest('base64'),
+    }
+    const record = {
+      ...original,
+      _data: { ...row._data, Message: { stickerMessage: metadata } },
+    }
+    const source = gateway('fixture', async (url) =>
+      String(url).endsWith('.webp') ? file(data, type) : Response.json(record),
+    )
+    const load = photoLoader(source, group, record)
+    expect(load).toBeDefined()
+    expect(await load!(() => true)).toBeUndefined()
+  }
+})
+
 it('limits photo access to the browser, conversation and history item and rechecks revocation', async () => {
   const device = {
     status: async () => 'connected' as const,

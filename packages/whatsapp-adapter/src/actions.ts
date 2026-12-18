@@ -9,7 +9,7 @@ import {
 } from '@sift/shared'
 import type { gateway } from './device.js'
 import { actionSource } from './inbox.js'
-import { address, groupKey } from './groups.js'
+import { address, groupKey, messagePeer } from './groups.js'
 import { personalKey } from './reactions.js'
 import { personalAlias } from './contacts.js'
 
@@ -48,7 +48,7 @@ export function messageChanges() {
     const source = edited ?? removed?.after
     const original = edited?.editedMessageId ?? removed?.revokedMessageId
     if (!source || !original) return
-    const peer = source.fromMe ? (source.to ?? source.from) : source.from
+    const peer = messagePeer(source) ?? source.from
     if (!peer) return
     const key = groupKey(source.id, peer) ?? personalKey(source.id)
     if (!key || key.mine !== source.fromMe || ('peer' in key && key.peer !== peer)) return

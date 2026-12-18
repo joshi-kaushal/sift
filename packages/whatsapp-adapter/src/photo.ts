@@ -6,30 +6,45 @@ import type { gateway } from './device.js'
 
 type Call = ReturnType<typeof gateway>
 const mime = z.enum(['image/jpeg', 'image/png'])
+const integrity = z.object({
+  viewOnce: z.literal(false).optional(),
+  fileSHA256: z.string().regex(/^[A-Za-z0-9+/]{43}=$/),
+})
+const imageMessage = integrity.extend({
+  JPEGThumbnail: z.string().max(43692).optional().catch(undefined),
+  mimetype: mime,
+  fileLength: z
+    .number()
+    .int()
+    .positive()
+    .max(8 * 1024 * 1024),
+})
+const stickerMessage = integrity.extend({
+  mimetype: z.literal('image/webp'),
+  fileLength: z
+    .number()
+    .int()
+    .positive()
+    .max(1024 * 1024),
+})
 const photo = z.object({
   id: z.string().max(256),
   fromMe: z.boolean(),
   isGroupStatus: z.literal(false).nullish(),
   hasMedia: z.literal(true),
   replyTo: z.object({ hasMedia: z.literal(false) }).nullish(),
-  media: z.object({ mimetype: mime, url: z.string().nullish() }),
+  media: z.object({ mimetype: z.string(), url: z.string().nullish() }),
   _data: z.object({
     Info: z.object({ ID: z.string().regex(/^[a-zA-Z0-9-]{1,128}$/) }),
     IsViewOnce: z.literal(false),
     IsViewOnceV2: z.literal(false).optional(),
     IsViewOnceV2Extension: z.literal(false).optional(),
     Message: z.object({
-      imageMessage: z.object({
-        JPEGThumbnail: z.string().max(43692).optional().catch(undefined),
-        viewOnce: z.literal(false).optional(),
-        mimetype: mime,
-        fileLength: z
-          .number()
-          .int()
-          .positive()
-          .max(8 * 1024 * 1024),
-        fileSHA256: z.string().regex(/^[A-Za-z0-9+/]{43}=$/),
-      }),
+      imageMessage: imageMessage.optional(),
+      stickerMessage: stickerMessage.optional(),
+      viewOnceMessage: z.never().nullish(),
+      viewOnceMessageV2: z.never().nullish(),
+      viewOnceMessageV2Extension: z.never().nullish(),
     }),
   }),
 })
@@ -39,8 +54,10 @@ function identify(raw: unknown, chatId: string) {
   if (!parsed.success) return
   const { id, fromMe, media, _data } = parsed.data
   const token = mediaToken(id, chatId, fromMe)
-  const image = _data.Message.imageMessage
-  if (token !== _data.Info.ID || media.mimetype !== image.mimetype) return
+  const { imageMessage, stickerMessage } = _data.Message
+  if (imageMessage && stickerMessage) return
+  const image = imageMessage ?? stickerMessage
+  if (!image || token !== _data.Info.ID || media.mimetype !== image.mimetype) return
   return { id, token, image, url: media.url }
 }
 
@@ -54,12 +71,12 @@ export function photoLoader(
 ) {
   const info = identify(raw, chatId)
   if (!info) return
-  const { JPEGThumbnail, ...image } = info.image
-  if (preview && JPEGThumbnail) {
-    const thumbnail = embeddedJpeg(JPEGThumbnail)
+  const { mimetype, fileLength, fileSHA256 } = info.image
+  if (preview && 'JPEGThumbnail' in info.image && info.image.JPEGThumbnail) {
+    const thumbnail = embeddedJpeg(info.image.JPEGThumbnail)
     if (thumbnail) preview(thumbnail)
   }
-  return load(call, chatId, info.id, info.token, image)
+  return load(call, chatId, info.id, info.token, { mimetype, fileLength, fileSHA256 })
 }
 export type PhotoLoader = (
   allowed: () => boolean,
@@ -114,7 +131,7 @@ function load(
       return
     // Never follow a gateway-provided URL. Only fetch this message's private file.
     const file = 'files/default/' + token
-    const ext = type === 'image/jpeg' ? ['jpg', 'jpeg'] : ['png']
+    const ext = type === 'image/jpeg' ? ['jpg', 'jpeg'] : type === 'image/webp' ? ['webp'] : ['png']
     const suffix = ext.find((s) => current.url === 'http://localhost:3000/api/' + file + '.' + s)
     if (!suffix) return
     const bytes = await privateBytes(
@@ -126,9 +143,40 @@ function load(
       allowed,
     )
     if (!bytes) return
+    if (type === 'image/webp') return smallWebP(bytes) ? { type, bytes } : undefined
     const signature = type === 'image/jpeg' ? 'ffd8ff' : '89504e470d0a1a0a'
     if (bytes.toString('hex', 0, signature.length / 2) !== signature) return
     return { type, bytes }
+  }
+}
+
+// Bound the canvas before handing a static or animated WebP to the browser decoder.
+function smallWebP(bytes: Buffer) {
+  if (
+    bytes.length < 26 ||
+    bytes.toString('latin1', 0, 4) !== 'RIFF' ||
+    bytes.readUInt32LE(4) !== bytes.length - 8 ||
+    bytes.toString('latin1', 8, 12) !== 'WEBP'
+  )
+    return false
+  const chunk = bytes.readUInt32LE(16)
+  if (chunk > bytes.length - 20) return false
+  switch (bytes.toString('latin1', 12, 16)) {
+    case 'VP8X':
+      return chunk === 10 && bytes.readUIntLE(24, 3) < 512 && bytes.readUIntLE(27, 3) < 512
+    case 'VP8L': {
+      if (chunk < 5 || bytes[20] !== 0x2f) return false
+      const dimensions = bytes.readUInt32LE(21)
+      return (dimensions & 0x3fff) < 512 && ((dimensions >>> 14) & 0x3fff) < 512
+    }
+    case 'VP8 ': {
+      if (chunk < 10 || bytes.readUIntBE(23, 3) !== 0x9d012a) return false
+      const width = bytes.readUInt16LE(26) & 0x3fff
+      const height = bytes.readUInt16LE(28) & 0x3fff
+      return width > 0 && width <= 512 && height > 0 && height <= 512
+    }
+    default:
+      return false
   }
 }
 

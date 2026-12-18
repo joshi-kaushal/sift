@@ -14,7 +14,7 @@ import {
 import { gateway } from './device.js'
 import { photoLoader, type PhotoLoader } from './photo.js'
 import { deliveryOf, incomingId } from './activity.js'
-import { address, groupKey } from './groups.js'
+import { address, groupKey, messagePeer } from './groups.js'
 import type { Organization } from './organization.js'
 
 const summary = z.object({
@@ -48,6 +48,7 @@ const entry = z.object({
       Info: z.object({ PushName: z.string().nullish() }).nullish(),
       Message: z
         .object({
+          stickerMessage: z.unknown().optional(),
           audioMessage: z
             .object({ PTT: z.boolean().optional(), ptt: z.boolean().optional() })
             .nullish(),
@@ -80,10 +81,12 @@ function fallbackName(id: string) {
   return id.endsWith('@lid') ? 'Contact · ' + part.slice(-4) : '+' + part
 }
 function normalize(item: Entry, chatId: string): Message | null {
-  const peer = item.fromMe ? item.to : item.from
+  const peer = messagePeer(item)
   const group = groupId.safeParse(chatId).success
   if (
     item.isGroupStatus ||
+    (group && item.fromMe && !groupKey(item.id, chatId)?.mine) ||
+    (group && groupId.safeParse(item.to).success && item.to !== chatId) ||
     (peer && (group ? peer !== chatId : !personalId.safeParse(peer).success))
   )
     return null
@@ -128,6 +131,8 @@ function normalize(item: Entry, chatId: string): Message | null {
   }
   const body = item.body?.trim()
   if (item.hasMedia) {
+    if (item._data?.Message?.stickerMessage)
+      return { ...base, type: 'attachment', text: 'Sticker', sticker: true }
     const audio = item._data?.Message?.audioMessage
     if (audio?.PTT || audio?.ptt)
       return { ...base, type: 'attachment', text: 'Voice note', voice: true }

@@ -3,6 +3,16 @@ import { groupId, groupInfoSchema, personalId, type GroupMember } from '@sift/sh
 import type { gateway } from './device.js'
 import { personalAlias } from './contacts.js'
 
+// GOWS puts the group in "from" and the participant in "to" in both directions.
+export function messagePeer(item: {
+  from?: string | null
+  to?: string | null
+  fromMe?: boolean | null
+}) {
+  if (groupId.safeParse(item.from).success) return item.from
+  return item.fromMe ? item.to : item.from
+}
+
 // The pinned GOWS serializer appends the individual sender for groups.
 export function groupKey(id: string, chatId: string) {
   const [direction, chat, token, participant, ...extra] = id.split('_')

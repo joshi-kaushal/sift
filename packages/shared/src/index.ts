@@ -121,6 +121,7 @@ export const messageSchema = z.discriminatedUnion('type', [
   base.extend({
     type: z.literal('attachment'),
     voice: z.literal(true).optional(),
+    sticker: z.literal(true).optional(),
     text: z.string(),
     art: z.enum(['alpine', 'beach']).optional(),
     file: z

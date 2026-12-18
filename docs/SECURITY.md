@@ -75,6 +75,10 @@ Turn these procedures into tested commands once service names, mounts and backup
 5. **Unlink.** Confirm intent separately. Stop new sends and use the verified [session logout operation](https://waha.devlike.pro/docs/how-to/sessions/). Verify removal under Linked Devices on the phone and revoke there if needed. Invalidate outstanding access and pairing material.
 6. **Erase local data.** Obtain explicit destructive approval for named targets. Stop writers, inventory and remove only the chosen session, app database, media, browser storage and authorized backup copies. Document retained provider snapshots and their expiry. Verify a clean startup has no old session or history.
 
+## Visible stickers
+
+Only auto-load WebP attachments identified as stickers. Use the authenticated photo route and its session, message ID, URL, length and SHA-256 checks. Reject view-once content, quoted media, mixed image types and stickers over 1 MiB. Check the [WebP header and canvas](https://developers.google.com/speed/webp/docs/riff_container) before serving. Limit each side to 512 pixels. Release object URLs when leaving the thread.
+
 ## Phone pairing
 
 Treat the code like the QR. Never persist the number or code in Sift. Keep both out of URLs, logs and telemetry. The [pinned handler](PHASE-0.md#phone-number-pairing) can log codes at info level. Keep WAHA and HTTP at error with gateway log collection disabled. Recheck before changing images or hosting. Suppress request and response bodies at any future proxy. Clearing the display does not revoke a code at WhatsApp.

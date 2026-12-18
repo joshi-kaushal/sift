@@ -2,7 +2,7 @@ import { personalAlias } from './contacts.js'
 import { messageChanges, performAction } from './actions.js'
 import type { MessageAction } from '@sift/shared'
 import { organization } from './organization.js'
-import { address, groupInfo, groupKey } from './groups.js'
+import { address, groupInfo, groupKey, messagePeer } from './groups.js'
 import type { Upload } from './upload.js'
 import { personalKey, reactionCache } from './reactions.js'
 import WebSocket from 'ws'
@@ -60,7 +60,7 @@ function changeSignal(
     const { payload, event } = result.data
     if (payload.isGroupStatus) return false
     observe?.(event, payload)
-    const peer = payload.fromMe ? payload.to : payload.from
+    const peer = messagePeer(payload)
     if (peer)
       return personalId.safeParse(peer).success || (groups && groupId.safeParse(peer).success)
         ? 'refresh'

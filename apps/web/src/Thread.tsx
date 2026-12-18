@@ -19,6 +19,7 @@ import {
 import { DeliveryMark } from './DeliveryMark'
 import { PhotoViewer } from './PhotoViewer'
 import { PhotoButton } from './PhotoButton'
+import { Sticker } from './Sticker'
 import { ReactionPicker } from './ReactionPicker'
 import { MessageActions } from './MessageActions'
 import { useViewed } from './useViewed'
@@ -613,6 +614,8 @@ export function Thread(props: Props) {
                             <span>{message.text.slice(message.text.indexOf(' · ') + 3)}</span>
                           )}
                       </>
+                    ) : live && message.sticker && message.canViewPhoto ? (
+                      <Sticker chatId={id} messageId={message.id} />
                     ) : live && message.canViewPhoto ? (
                       <>
                         <PhotoButton

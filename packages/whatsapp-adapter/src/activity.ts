@@ -1,5 +1,5 @@
 import { personalKey, reactionCache } from './reactions.js'
-import { address, groupKey } from './groups.js'
+import { address, groupKey, messagePeer } from './groups.js'
 import { groupId, personalId, type Delivery, type Message, type Chat } from '@sift/shared'
 
 const acknowledgements = [
@@ -96,7 +96,7 @@ export function activity(reactions = reactionCache(), linkedIds: () => string[] 
     if (!id || payload.isGroupStatus) return
     if (event === 'message.reaction') {
       const { reaction, timestamp } = payload
-      const group = fromMe ? (payload.to ?? from) : from
+      const group = messagePeer(payload) ?? from
       if (group && groupId.safeParse(group).success) {
         const actor = groupKey(id, group)
         if (

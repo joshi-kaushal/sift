@@ -16,6 +16,35 @@ const group = {
   hasMedia: false,
 }
 const status = { ...group, id: 'post', body: 'Hidden post', isGroupStatus: true }
+it('keeps the owner’s GOWS group rows when reopening history and excludes other groups', async () => {
+  const mine = {
+    ...group,
+    fromMe: true,
+    to: '555@c.us',
+    participant: '555@c.us',
+    id: 'true_' + id + '_OWN_555@c.us',
+  }
+  const rows = [
+    mine,
+    { ...mine, from: '222@g.us' },
+    { ...mine, id: 'true_222@g.us_OWN_555@c.us' },
+    { ...mine, isGroupStatus: true },
+    { ...mine, id: 'false_' + id + '_BAD_555@c.us' },
+  ]
+  const source = createInbox('fixture', async (url) =>
+    Response.json(String(url).includes('overview') ? [{ id, lastMessage: mine }] : rows),
+  )
+  expect((await source.overview(0, 'Groups')).chats[0].last?.id).toBe(mine.id)
+  for (let visit = 0; visit < 2; visit++) {
+    const { messages } = await source.history({ chatId: id }, true)
+    expect(messages.map((m) => m.id)).toEqual([mine.id])
+    expect(messages[0]).toMatchObject({ from: 'me', canQuote: true })
+  }
+  expect((await source.history({ chatId: '555@c.us' })).messages).toEqual([])
+  const event = JSON.stringify({ event: 'message.any', session: 'default', payload: mine })
+  expect(personalChange(event)).toBe(false)
+  expect(personalChange(event, true)).toBe(true)
+})
 const chats = [
   { id, name: 'Book club', lastMessage: group },
   {
@@ -275,7 +304,7 @@ it('accepts only the exact group and reserved token, then reconciles an uncertai
     ...group,
     id: 'true_' + id + '_TESTGROUP_777@lid',
     fromMe: true,
-    to: id,
+    to: '777@lid',
     participant: '777@lid',
     ack: 3,
     replyTo: { id: 'ORIGINAL', body: group.body, hasMedia: false, participant: group.participant },

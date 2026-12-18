@@ -147,6 +147,10 @@ Only with explicit approval and a secondary test account. Record version, case, 
 - Round-trip captioned images, video, documents and voice. Check conversion, playback, delayed downloads, expired content and temporary-file cleanup.
 - Exercise disconnection, recovery, phone-side revocation and explicit unlink. Confirm browser logout leaves the linked device intact. Stop on account restrictions.
 
+## Group history and sticker checks
+
+On 2026-12-18 two fictional messages passed through the installed GOWS serializer. For both directions, `from` was the group and `to` was the participant. The serialized ID matched the direction, group, token and sender. The media processor recognized `stickerMessage` as WebP. The download still uses the existing single-message endpoint. File download and switching conversations were tested with fictional data.
+
 ## Phone-number pairing
 
 **Owner verification · 2026-12-18.** The owner reported successful phone-number pairing on the spare account. Recovery after a gateway restart remains unverified.
