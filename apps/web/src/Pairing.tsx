@@ -1,12 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import {
-  ArrowRight,
-  CheckCircle2,
-  LockKeyhole,
-  LogOut,
-  ShieldCheck,
-  Smartphone,
-} from 'lucide-react'
+import { ArrowRight, CheckCircle2, LogOut, ShieldCheck, Smartphone } from 'lucide-react'
 import { linkSchema, ownerSchema, type LinkState } from '@sift/shared'
 import { Modal } from './ui'
 import { InstallButton } from './Install'
@@ -171,7 +164,7 @@ export function Pairing() {
       <section className="pair-card">
         <div className="pair-brand">
           <img src="/sift.svg" alt="" width="32" />
-          Sift <span>Test device</span>
+          Sift
         </div>
         {updateAvailable && (
           <div className="pair-note mb-5" role="status">
@@ -197,7 +190,7 @@ export function Pairing() {
             <p>
               {owner.setup
                 ? 'Use the one-time code on this computer and choose a new passphrase for Sift.'
-                : 'Sign in to manage your spare WhatsApp account.'}
+                : 'Enter your passphrase to open Sift.'}
             </p>
             {owner.setup && (
               <label>
@@ -229,26 +222,19 @@ export function Pairing() {
             {connected ? (
               <>
                 <CheckCircle2 className="pair-icon" />
-                <h1>Spare account connected</h1>
+                <h1>WhatsApp connected</h1>
                 <p>
-                  Messages go to WhatsApp from your spare account. Read receipts start on for
-                  personal and group chats. Senders may see when you read their texts. Review
-                  Settings → Privacy before opening a conversation.
+                  Read receipts start on for personal and group chats. Senders may see when you read
+                  their texts. Review Settings → Privacy before opening a conversation.
                 </p>
-                <p>
-                  Tab badges count chats with new messages observed in Sift. Your phone’s unread
-                  count may differ.
-                </p>
+                <p>Sift’s unread counts may differ from your phone’s.</p>
                 <button className="pair-action" onClick={() => browse(true)}>
                   Open personal chats <ArrowRight size={19} />
                 </button>
               </>
             ) : (
               <>
-                <h1>Link your spare account</h1>
-                <p>
-                  Switch to your spare number in WhatsApp first. Keep your primary account unlinked.
-                </p>
+                <h1>Link WhatsApp</h1>
                 {state === 'failed' ? (
                   <>
                     <p className="pair-note">
@@ -268,9 +254,9 @@ export function Pairing() {
                     <div className="pair-note">
                       <ShieldCheck />
                       <p>
-                        This unofficial integration can lead to account restrictions. The local
-                        gateway can read and store decrypted messages. History limits are best
-                        effort.
+                        This unofficial integration can lead to account restrictions. Keep your
+                        primary account unlinked. The server can read and store decrypted messages.
+                        History limits are best effort.
                       </p>
                     </div>
                     <p className="mt-4">Continue to link by phone number or QR code.</p>
@@ -280,7 +266,7 @@ export function Pairing() {
                       onClick={() => act('start', { spareAccount: true })}
                     >
                       <Smartphone size={20} />
-                      Link spare account
+                      Link account
                     </button>
                   </>
                 ) : state === 'scan' ? (
@@ -289,7 +275,7 @@ export function Pairing() {
                       <>
                         <div className="qr">
                           {qr ? (
-                            <img alt="Scan from the spare WhatsApp account" src={qr} />
+                            <img alt="Scan with WhatsApp to link this device" src={qr} />
                           ) : (
                             <span>Preparing QR code…</span>
                           )}
@@ -319,7 +305,7 @@ export function Pairing() {
                     {state === 'starting'
                       ? 'Starting the linked device…'
                       : state === 'attention'
-                        ? 'Check the spare phone for a confirmation request.'
+                        ? 'Check your phone for a confirmation request.'
                         : 'Checking gateway connection…'}
                   </p>
                 )}
@@ -330,6 +316,7 @@ export function Pairing() {
                 <LogOut size={16} />
                 Sign out
               </button>
+              {!sharing && !confirm && <InstallButton compact />}
               {state && state !== 'unlinked' && state !== 'stopped' && (
                 <button className="pair-secondary" onClick={() => confirmUnlink(true)}>
                   Unlink device
@@ -339,11 +326,7 @@ export function Pairing() {
           </>
         )}
         {warning && <p role="alert">{warning}</p>}
-        {owner && !sharing && !confirm && <InstallButton compact />}
-        <div className="pair-local">
-          <LockKeyhole size={14} />
-          Local access only
-        </div>
+        {owner && !signedIn && <InstallButton compact />}
       </section>
       {confirm && signedIn && (
         <Modal title="Unlink this device?" onClose={() => confirmUnlink(false)}>

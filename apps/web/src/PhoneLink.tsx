@@ -60,7 +60,7 @@ export function PhoneLink({ showQR }: { showQR: () => void }) {
             ? 'Please wait between requests. Sift allows one per minute and three in 15 minutes.'
             : error === 409
               ? 'The device is no longer waiting for a code. Check the connection status.'
-              : 'Couldn’t get a code. Check the spare number and WhatsApp before trying again.',
+              : 'Couldn’t get a code. Check your WhatsApp number and try again.',
         )
     } finally {
       request.current = undefined
@@ -81,8 +81,9 @@ export function PhoneLink({ showQR }: { showQR: () => void }) {
           </div>
         )}
         <p>
-          Open <strong>Linked devices → Link a device → Link with phone number instead</strong> on
-          your spare account. Check the device details before you enter the code.
+          In WhatsApp, open{' '}
+          <strong>Linked devices → Link a device → Link with phone number instead</strong>. Check
+          the device details before you enter the code.
         </p>
         <p className="mt-3">Keep the code private. Sift clears it after 90 seconds.</p>
         <button className="pair-secondary mt-2" onClick={() => display(undefined)}>
@@ -93,7 +94,7 @@ export function PhoneLink({ showQR }: { showQR: () => void }) {
   return (
     <form onSubmit={submit} autoComplete="off">
       <label>
-        Spare WhatsApp number
+        WhatsApp number
         <input
           type="tel"
           dir="ltr"

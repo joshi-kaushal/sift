@@ -257,6 +257,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Check duplicate and stale events, outgoing messages, mute and archive, expired sessions, independent controls and permission refusal with fictional data. Exercise the service worker with a simulated push at the browser level.
 - [ ] Verify delivery on a real opted-in browser after closing the app, including preview redaction, notification clicks, quiet chats, permission changes and sign-out. Repeat on installed mobile clients once hosted.
 
+### 5I · Simplify the linked screens
+
+- [x] Remove temporary account labels and the sidebar footer. Show “Select a chat” across filters and keep the install action alongside sign-out and unlink. Retain the read disclosure and show connectivity warnings only when needed.
+
 ### Read receipt launch checklist
 
 - [x] Explain both defaults, who can see a read and how to opt out in the [GitHub README](README.md#project-status), onboarding, Settings and Unreleased notes.

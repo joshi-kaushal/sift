@@ -88,7 +88,7 @@ for (const width of [390, 1366]) {
       const signal = () => page.evaluate(() => window.dispatchEvent(new Event('simulated-change')))
       await page.goto('/')
       await page.getByText('Open personal chats').click()
-      await expect(page.getByText('Live updates')).toBeVisible()
+      await expect(page.locator('.sidebar .foot')).toHaveCount(0)
       await page.getByText('Taylor').click()
       const composer = page.getByLabel('Message', { exact: true })
       const send = page.getByRole('button', { name: 'Send message' })

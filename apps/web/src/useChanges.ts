@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react'
 export function useChanges(groups = false) {
   const [revision, revise] = useState(0)
   const [groupRevision, updateGroup] = useState(0)
-  const [streaming, stream] = useState(false)
   const [online, connect] = useState(navigator.onLine)
   useEffect(() => {
     let stopped = false
@@ -49,7 +48,6 @@ export function useChanges(groups = false) {
           for (const line of lines) {
             if (line === 'ready') {
               groupChanged = true
-              stream(true)
               changed()
             }
             if (line === 'refresh') changed()
@@ -64,14 +62,12 @@ export function useChanges(groups = false) {
       } finally {
         if (!stopped && current === controller) {
           clearTimeout(timeout)
-          stream(false)
           retry = window.setTimeout(listen, 5000)
         }
       }
     }
     function network() {
       connect(navigator.onLine)
-      stream(false)
       clearTimeout(retry)
       clearTimeout(timeout)
       controller?.abort()
@@ -99,5 +95,5 @@ export function useChanges(groups = false) {
       window.removeEventListener('offline', network)
     }
   }, [groups])
-  return { revision, groupRevision, streaming, online }
+  return { revision, groupRevision, online }
 }

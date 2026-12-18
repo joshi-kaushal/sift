@@ -300,7 +300,7 @@ export function App() {
       ) : (
         <section className="welcome">
           <img width="44" src="/sift.svg" alt="" />
-          Select a chat to get started
+          Select a chat
         </section>
       )}
     </main>

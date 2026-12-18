@@ -268,9 +268,8 @@ export function MessageActions({
                 </div>
                 <p>
                   {recipient.kind === 'group'
-                    ? 'Forward to everyone in this group'
-                    : 'Forward to this person'}{' '}
-                  from your spare WhatsApp account?
+                    ? 'Forward to everyone in this group?'
+                    : 'Forward to this person?'}
                 </p>
               </>
             )

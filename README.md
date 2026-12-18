@@ -10,7 +10,7 @@ The official app stays on your phone. Sift will use an unofficial linked device 
 
 The Phase 1 mock inbox runs locally with fictional conversations. It has no WhatsApp connection or owner authentication. Keep it on loopback and use fictional messages only. All browsers of one server share the same in-memory data. Restarting the API resets it. Reloading clears drafts.
 
-The separate [local pairing preview](#local-pairing-preview) supports live messaging for one spare account. This is an experimental build.
+The separate [local pairing preview](#local-pairing-preview) supports live messaging for one linked WhatsApp account. This is an experimental build.
 
 > **Before opening your first chat**
 >
@@ -47,7 +47,7 @@ The default Compose configuration builds the web app into the API image. Run `do
 
 ## Local pairing preview
 
-Use only an approved spare WhatsApp account on a trusted computer. The local gateway can read and store decrypted history after linking. The requested 30 days and 100 initial messages per chat are best-effort settings. See [local access and storage](docs/SECURITY.md#local-pairing).
+For development, use only an approved secondary WhatsApp account on a trusted computer. The local gateway can read and store decrypted history after linking. The requested 30 days and 100 initial messages per chat are best-effort settings. See [local access and storage](docs/SECURITY.md#local-pairing).
 
 On first install only, run `node scripts/setup-link.mjs` from the project root. Keep the generated files under `.local/pairing` private. Start or rebuild with Docker Desktop running.
 
@@ -57,12 +57,12 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
 
 1. Open [Sift pairing](http://localhost:3120/) in Chrome on this computer. Use the exact hostname and port shown.
 2. Copy the code from `.local/pairing/setup-code.txt` into the setup form. Choose a unique passphrase of at least 14 characters and save it securely. Subsequent sign-ins use only the passphrase.
-3. Switch WhatsApp to the spare number first. Choose **Link spare account** if shown. If a session failed, check WhatsApp for restrictions before choosing **Retry connection**. Enter the spare number with its country code and choose **Get pairing code**. In WhatsApp choose **Linked devices → Link a device → Link with phone number instead**. Verify the device and enter the eight characters shown in Sift. Keep the code private. For a second screen choose **Use QR code instead**.
-4. Wait for **Spare account connected** and verify the device on the phone. Signing out leaves the phone link active. To revoke it, use **Unlink device** and verify removal on the phone. Revoke on the phone directly if needed.
+3. Switch WhatsApp to the approved number first. Choose **Link account** if shown. If a session failed, check WhatsApp for restrictions before choosing **Retry connection**. Enter that number with its country code and choose **Get pairing code**. In WhatsApp choose **Linked devices → Link a device → Link with phone number instead**. Verify the device and enter the eight characters shown in Sift. Keep the code private. For a second screen choose **Use QR code instead**.
+4. Wait for **WhatsApp connected** and verify the device on the phone. Signing out leaves the phone link active. To revoke it, use **Unlink device** and verify removal on the phone. Revoke on the phone directly if needed.
 
 Stop both services with `docker compose --env-file .local/pairing/link.env -f compose.link.yaml stop`. Stopping preserves volumes. Check link status after restarting. Keep the preview on loopback.
 
-### Browse the spare account
+### Browse chats
 
 After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to open a group and send a text. Each page filters up to 30 recent gateway chats. Use **Load more chats** even if the current page has no matches. Search covers loaded conversations in the selected filter.
 
@@ -113,7 +113,7 @@ Sift stores encrypted preferences on the private server. Signing out or restarti
 
 Open an existing chat or choose **New chat** beside the refresh button. Search saved contacts by name or available phone number. Spaces, parentheses, dots and dashes in a phone number are fine. The picker uses named personal contacts synced to the linked device. For large directories, choose **Load more contacts** to extend the search.
 
-Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient before sending. The composer sends **real WhatsApp messages from the spare account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
+Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient before sending. The composer sends **real WhatsApp messages from your linked account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
 To quote a sent or received message, including a file, photo or voice note, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
 
@@ -133,7 +133,7 @@ The gateway can reject older or unavailable messages. If Sift cannot confirm a c
 
 Choose **Groups** or **All** and open an existing group. Check the group name above the composer. Send text or emoji with the arrow, or press Enter on desktop. Shift+Enter adds a line. Hover over a message row or tap it on a touchscreen to quote it, including your own messages. Each group keeps its own draft.
 
-Group messages go to the entire group from the spare account. A single tick indicates a send acknowledgement. Sift makes no claim that every member received or read the message. WhatsApp controls who can post. If a send is uncertain, check the phone before trying again.
+Group messages go to the entire group from your linked account. A single tick indicates a send acknowledgement. Sift makes no claim that every member received or read the message. WhatsApp controls who can post. If a send is uncertain, check the phone before trying again.
 
 Select the group title or **Group info** to see the picture, description, posting rules and searchable participants. Sift uses available names, numbers or a short member label. Changes to group details and membership refresh the open group. Use **Refresh group info** to check again. If Sift cannot confirm your posting rights, you can still browse the synced history.
 

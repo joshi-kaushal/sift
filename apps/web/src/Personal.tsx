@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { Archive, ArrowLeft, RefreshCw, Search, X, LockKeyhole, SquarePen } from 'lucide-react'
+import { Archive, ArrowLeft, RefreshCw, Search, X, SquarePen } from 'lucide-react'
 import { Organize, OrganizedRow } from './Organize'
 import {
   overviewSchema,
@@ -107,6 +107,7 @@ export function Personal({
           return [...rows.values()].sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0))
         })
         cursor(data.next)
+        delay(false)
         setStatus('ready')
       })
       .catch(() => {
@@ -214,6 +215,11 @@ export function Personal({
           <ChatFilters active={scope} choose={choose} chats={chats} counts={counts} />
         </div>
         <div className="list">
+          {(!online || delayed) && (
+            <p className="notice" role="status">
+              {online ? 'Updates delayed' : 'Offline'}
+            </p>
+          )}
           {archived && (
             <h2 className="archive-heading">
               <Archive size={16} />
@@ -267,19 +273,6 @@ export function Personal({
               )}
             </>
           )}
-        </div>
-        <div className="foot">
-          <LockKeyhole size={15} />
-          Spare account
-          <span className="ml-auto">
-            {!online
-              ? 'Offline'
-              : delayed
-                ? 'Updates delayed'
-                : updates.streaming
-                  ? 'Live updates'
-                  : 'Refreshing periodically'}
-          </span>
         </div>
       </aside>
       {organizing && (
@@ -347,11 +340,7 @@ export function Personal({
       ) : (
         <section className="welcome">
           <img src="/sift.svg" width="44" alt="" />
-          {scope === 'Personal'
-            ? 'Select a personal chat'
-            : scope === 'Groups'
-              ? 'Select a group'
-              : 'Select a chat'}
+          Select a chat
         </section>
       )}
     </main>

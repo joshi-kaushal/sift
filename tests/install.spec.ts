@@ -1,5 +1,49 @@
 import { test, expect } from '@playwright/test'
 
+test('connected device actions share a row and the chat list has no account footer', async ({
+  page,
+}) => {
+  await page.route('http://127.0.0.1:3199/', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
+    })
+  })
+  await page.route('**/api/**', (route) => {
+    const data: Record<string, unknown> = {
+      '/api/link/owner': { setup: false, signedIn: true },
+      '/api/link/session': { state: 'connected' },
+      '/api/link/personal': { chats: [], next: null },
+    }
+    const json = data[new URL(route.request().url()).pathname]
+    return json ? route.fulfill({ json }) : route.abort()
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'WhatsApp connected' })).toBeVisible()
+  await expect(page.locator('.pair-card')).not.toContainText(/spare|test device|local access/i)
+  const footer = page.locator('.pair-footer')
+  await expect(footer.getByRole('button')).toHaveText(['Sign out', 'Install Sift', 'Unlink device'])
+  for (const width of [320, 375, 390, 1366, 874]) {
+    await page.setViewportSize({ width, height: width === 874 ? 1079 : 740 })
+    const tops = await footer
+      .getByRole('button')
+      .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().top))
+    expect(new Set(tops).size).toBe(1)
+    expect(await footer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await footer.getByRole('button', { name: 'Install Sift' }).click()
+  await expect(page.getByRole('dialog', { name: 'Install Sift' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByText('Open personal chats').click()
+  for (const name of ['Personal', 'Groups', 'All']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(page.locator('.welcome')).toHaveText('Select a chat')
+    await expect(page.locator('.sidebar .foot')).toHaveCount(0)
+  }
+})
+
 for (const width of [390, 1366]) {
   test(
     'an older linked window offers a manual reload after a server update at ' + width,

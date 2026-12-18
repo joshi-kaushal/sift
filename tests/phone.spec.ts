@@ -48,7 +48,7 @@ for (const width of [390, 1366]) {
     })
     await page.goto('/')
     if (width === 390) await page.getByRole('button', { name: 'Retry connection' }).click()
-    const phone = page.getByLabel('Spare WhatsApp number')
+    const phone = page.getByLabel('WhatsApp number')
     const request = page.getByRole('button', { name: 'Get pairing code' })
     const shown = page.locator('.phone-code')
     await phone.fill('invalid')
@@ -91,7 +91,7 @@ for (const width of [390, 1366]) {
     } else {
       connected = true
       await page.clock.fastForward(4_000)
-      await expect(page.getByText('Spare account connected')).toBeVisible()
+      await expect(page.getByText('WhatsApp connected')).toBeVisible()
     }
     await expect(shown).toHaveCount(0)
   })

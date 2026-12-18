@@ -39,11 +39,7 @@ export function ReactionPicker({
       <blockquote className="reaction-preview">{message.text}</blockquote>
       {status === 'ready' ? (
         <>
-          <p>
-            {online
-              ? 'Choose an emoji to send from your spare account.'
-              : 'Offline. Reconnect to react.'}
-          </p>
+          <p>{online ? 'Choose an emoji to react.' : 'Offline. Reconnect to react.'}</p>
           <div className="reaction-options">
             {reactions.map((value) => (
               <button

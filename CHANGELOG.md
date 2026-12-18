@@ -6,6 +6,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Simplify account and chat wording, remove the linked inbox footer and place Install Sift alongside Sign out and Unlink device.
 - Add optional silent Web Push for personal and group messages, including when Sift is closed. Alerts and previews start off. Sift respects its own mute and archive settings. Phone mutes do not sync.
 
 - Allow an optional private HTTPS address for the linked app. Keep local setup on loopback and require an independent sign-in at each address.

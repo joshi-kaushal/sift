@@ -804,16 +804,10 @@ export function Thread(props: Props) {
         </div>
       ) : (
         <div className="composer-area">
-          {group ? (
+          {group && (
             <div className="truncate text-xs text-center pb-2 text-[var(--quiet)]">
-              Group message to <bdi className="font-semibold">{title}</bdi> · Spare account
+              Group message to <bdi className="font-semibold">{title}</bdi>
             </div>
-          ) : (
-            live && (
-              <div className="text-xs text-center pb-2 text-[var(--quiet)]">
-                Sending from your spare WhatsApp account
-              </div>
-            )
           )}
           {emoji && (
             <div className="emojis">
