@@ -149,6 +149,8 @@ Only with explicit approval and a secondary test account. Record version, case, 
 
 ## Phone-number pairing
 
+**Owner verification · 2026-12-18.** The owner reported successful phone-number pairing on the spare account. Recovery after a gateway restart remains unverified.
+
 The preview returned to scan after a gateway restart and later reported FAILED. Its cause is unknown. The installed OpenAPI documents `POST /api/sessions/{session}/restart`. The installed manager assigns, stops and starts the existing session under a lock. No logout or deletion is requested. Sift offers manual retry only for a failed session. Recovery was tested with a fake gateway.
 
 **2026-12-18 · Installed code inspection only.** [WhatsApp describes an eight-character pairing flow](https://faq.whatsapp.com/1324084875126592). In the installed GOWS image, the auth controller exposes POST request-code. The implementation in dist/core/engines/gows/session.gows.core.js requires SCAN_QR_CODE and passes the supplied number to its pairing client. It also passes the returned code to an info-level logger. The local Compose configuration sets gateway and HTTP logging to error and disables container log collection. No pairing code was requested or observed.

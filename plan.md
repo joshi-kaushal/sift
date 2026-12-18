@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — [Link by number or QR](README.md#local-pairing-preview) in the local preview. Verify number pairing with the spare account. Mobile access still needs private HTTPS. The owner will run the [group checklist](#group-phone-checks) later. Keep the per-chat read option off by default.
+**Current checkpoint · 18 December 2026** — The owner confirmed [phone-number pairing](README.md#local-pairing-preview) with the spare account. Mobile access still needs private HTTPS. The owner will run the [group checklist](#group-phone-checks) later. Keep the per-chat read option off by default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -224,7 +224,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 - [x] Offer **Retry connection** for a failed gateway session. Test that only the owner’s action restarts it and no logout occurs.
 - [x] Offer phone pairing and QR separately. Verify the pinned API, validation, throttling, code clearing and app switching with simulated data. Pass 86 offline tests, 44 Chrome tests, type checks, lint, formatting and both builds.
-- [ ] Verify a real code with the spare account and compare linked status on the phone and in Sift. Check recovery after a restart separately.
+- [x] The owner confirmed that pairing by phone number worked on the spare account.
+- [ ] Check recovery after a gateway restart and compare linked status on the phone and in Sift.
 
 ### Group phone checks
 
