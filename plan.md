@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — The owner confirmed [inline group stickers](README.md#photos-and-reactions) after reloading. Verify older sent group messages and personal stickers on the spare account. Mobile access still needs private HTTPS. Keep the per-chat read option off by default.
+**Current checkpoint · 18 December 2026** — The owner confirmed older sent group messages and [inline stickers](README.md#photos-and-reactions) in both group and personal chats on the spare account. Mobile access still needs private HTTPS. Keep the per-chat read option off by default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -233,7 +233,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Fetch eligible WebP stickers as they become visible. Check both layouts, offscreen behavior, media integrity and rejection of unsupported or oversized data. Pass 88 offline tests, 44 Chrome tests, type checks, lint, formatting and both builds.
 - [x] Verify the local preview serves the tested assets. The spare account remained connected across the app restart.
 - [x] The owner confirmed group stickers display after a reload. Sift correctly recognized the sampled stickers and validated both sample downloads.
-- [ ] Compare a previously missing sent group text against the phone and check a recent personal sticker.
+- [x] The owner confirmed that older sent messages are visible again in the group and stickers display in personal chats.
 
 ### 5E · Detect outdated windows
 
