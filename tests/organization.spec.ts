@@ -4,7 +4,7 @@ import type { ChatPreferences, OrganizeRequest } from '@sift/shared'
 for (const width of [390, 1366]) {
   test('organize without opening, reading or losing a chat at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    await page.route('http://127.0.0.1:3199/', async (route) => {
+    await page.context().route('http://127.0.0.1:3199/', async (route) => {
       const response = await route.fetch()
       await route.fulfill({
         response,

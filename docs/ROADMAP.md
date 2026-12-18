@@ -11,7 +11,7 @@ The first usable release is **personal text**. The mock build is a development c
 | 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Spare account linked. Personal previews match phone. Live incoming reply confirmed. Verify recovery, group browsing and deeper history against the phone. |
 | 3 · Messaging | Personal text milestone, then group text and richer actions | Owner confirmed two-way personal text. Delivery indicators, Sift arrival counts and opt-in read receipts implemented. Verify receipt propagation on the spare phone. The linked preview includes the group messaging features below. Verify against the [group checklist](../plan.md#group-phone-checks). |
 | 4 · Multimedia | Attachments and voice notes | Personal uploads, inline photo previews, voice recording and on-demand playback implemented in the linked preview. Verify native voice notes in both directions on a phone and check temporary file cleanup. |
-| 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | Both inboxes offer theme controls. Check keyboard access, accessibility, slow networks, reconnect and mobile keyboard behavior. |
+| 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | [Installable builds](../README.md#install-sift) and theme controls are available. Verify native installation on desktop, then phones over private HTTPS. Check shortcuts, accessibility, slow networks, reconnect and mobile keyboard behavior. |
 | 6 · Production | Private Railway deployment | Review [operations](SECURITY.md), rehearse restore and rollback, obtain explicit approval before deploying. |
 
 ## First usable release
@@ -32,6 +32,7 @@ The first usable release is **personal text**. The mock build is a development c
 - **Reopening sent audio · deferred.** The owner could reopen a sent PDF but could not open an audio file. Reproduce with a named audio attachment and check retrieval, type validation and browser playback separately. The cause is unknown. Track this separately from microphone voice notes.
 - **Sent attachments after expiry · post-MVP, low priority.** Decide separately whether access after expiry warrants retaining a private copy.
 - **Read receipts.** The owner received the Settings reminder. Keep **Mark texts as read** per chat and off by default unless the owner requests a persistent preference.
+- **Phone-only linking.** Existing linked servers only need a Sift sign-in. For first-time linking without a second screen, verify phone-number pairing and [gateway log suppression](PHASE-0.md#phone-number-pairing) before adding it. Keep the spare-account restriction.
 - **Notifications.** Opt in through Settings. Respect muted chats and suppress alerts when mute state is unknown. Document background limitations per browser before offering push.
 
 ## Design throughout

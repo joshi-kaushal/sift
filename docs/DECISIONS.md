@@ -147,3 +147,9 @@ Keep recent edits and deletion markers in bounded server memory to handle stale 
 ## D30 · Browser appearance and read controls
 
 On 2026-12-18 share the existing theme preference between Settings and the sign-in, device and chat screens on the same origin. Store only Light, Dark or System under the browser’s theme key. Default to System. A storage failure must leave the app usable. Show known issues without reading any chat data. Keep D03 in effect. Changing the theme never grants permission for a read receipt.
+
+## D31 · Install the client independently of linking WhatsApp
+
+On 2026-12-18 make the web client installable with a same-origin manifest. The existing gateway link belongs to the server. Every browser or installed app still needs a valid Sift login. Do not embed account state, pairing material or a chat route in launch URLs. Keep access restricted to loopback pending a separate private HTTPS setup.
+
+Use a small service worker in built previews. It can replace a failed network request for the root navigation with a static retry page. Do not store responses, intercept API requests, send in the background or request notification permission. Use native browser prompts only after an explicit action in Sift.

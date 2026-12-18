@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — [Settings and known issues](README.md#settings-and-known-issues) are in the linked inbox. The owner will test group behavior together later using the [group checklist](#group-phone-checks). The owner received the reminder about **Mark texts as read**. Keep the current per-chat behavior. The [mock inbox](README.md#run-locally) remains the default.
+**Current checkpoint · 18 December 2026** — [Install Sift](README.md#install-sift) is available on the local preview. Mobile access still needs private HTTPS. The owner will test group behavior together later using the [group checklist](#group-phone-checks). The owner received the reminder about **Mark texts as read**. Keep the current per-chat behavior. The [mock inbox](README.md#run-locally) remains the default.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -210,6 +210,16 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Explain read controls and known issues without changing WhatsApp settings. Keep the eye control in personal chats. Check disconnected reactions, sent audio, tab counts, gray ticks and older history in the help text.
 - [x] Check theme switching, persistence, system changes, blocked storage, keyboard return and navigation with fictional data. Inspect the layout at 320 pixels and run Chrome checks at 390 and 1366 pixels.
 - [x] Pass 85 offline tests, 37 Chrome tests, type checks, lint, formatting and both builds. Restart only Sift. Both services reported healthy, the served assets matched the tested files and signed-out inbox access returned 401. No live conversation was opened.
+
+### 5B · Installable app
+
+- [x] Serve a standalone manifest, standard and maskable icons and an Apple touch icon. Offer native installation on an explicit click, browser instructions as a fallback and no install control in standalone mode.
+- [x] Verify icon decoding, mock offline launch, retry and no Cache Storage entries. Check the isolated regular Chrome profile for manifest and installability errors. Simulate prompt dismissal, installation events and standalone mode.
+- [x] Pass 85 offline checks and 42 Chrome tests, type checks, lint and formatting. Confirm the packaged preview serves the tested assets, Chrome reports no installability errors, the worker is active, both services are healthy and the signed-out inbox returns 401.
+- [x] Inspect the pinned phone-number pairing schema and simulate the installed method with a fake client. Verify suppression at the Node logger without contacting WhatsApp.
+- [ ] Install in a regular desktop browser and launch from the operating system. Verify login, Personal, window sizing and relaunch. Do not change the existing WhatsApp link.
+- [ ] With approved private HTTPS access, test installation, safe areas, keyboard, app switching and return from offline on iOS and Android. Verify the same spare-account link works with a new Sift sign-in.
+- [ ] Investigate [phone-number pairing](docs/PHASE-0.md#phone-number-pairing) separately. Keep the current QR flow until sensitive output and temporary-code handling are verified.
 
 ### Group phone checks
 

@@ -6,7 +6,7 @@ for (const width of [390, 1366]) {
     'opens a private photo on demand and shows personal reactions at ' + width,
     async ({ page }) => {
       await page.setViewportSize({ width, height: 780 })
-      await page.route('http://127.0.0.1:3199/', async (route) => {
+      await page.context().route('http://127.0.0.1:3199/', async (route) => {
         const response = await route.fetch()
         await route.fulfill({
           response,

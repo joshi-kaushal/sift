@@ -66,6 +66,14 @@ Open a conversation and scroll up for older messages. When the linked device onl
 
 While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching away from the tab closes the inbox view. Use the back arrow beside Sift to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
 
+### Install Sift
+
+On this computer open [the local preview](http://localhost:3120/) in a regular browser window. Choose **Install Sift** on the sign-in or device screen, or open **Settings → Install Sift** in the inbox. The button opens the browser’s install prompt when available. Otherwise it shows manual steps. The installed app opens in its own window and still needs the Sift server. If a launch fails after the app has been online, supported browsers can show a retry screen. No messages or media are cached for offline use.
+
+**Phone access is pending.** The current preview listens on computer loopback only. A phone’s localhost points to the phone itself. A future private HTTPS address needs the server’s trusted host and origin checks configured for that address. Keep the gateway private. Once that access is available, use [Safari’s Share → Add to Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) on iPhone or the [install option in Chrome’s menu](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid) on Android.
+
+**Linking on the same phone.** The gateway holds the WhatsApp link. To link for the first time, show the private QR on your computer and scan it from the spare account on your phone. Once linked, other browsers reaching that Sift server sign in with the Sift passphrase. Reinstalling the app does not require unlinking WhatsApp. [WhatsApp’s phone-number pairing flow](https://faq.whatsapp.com/1324084875126592) could remove the second-screen requirement later. Sift currently supports QR pairing only.
+
 ### Settings and known issues
 
 Open the gear beside **Refresh chats**. Choose **Light** or **Dark**, or select **System** to follow your device. Sift saves only the theme name in this browser and applies it on sign-in and in the inbox. If storage is blocked, the choice lasts until reload.

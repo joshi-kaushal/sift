@@ -14,6 +14,7 @@ import {
   Sun,
 } from 'lucide-react'
 import { Button, Modal } from './ui'
+import { InstallButton } from './Install'
 
 const themes = [
   ['Light', Sun],
@@ -171,6 +172,7 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
                   </button>
                 </>
               )}
+              <InstallButton />
             </>
           )}
         </Modal>

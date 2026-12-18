@@ -1,0 +1,112 @@
+import { test, expect } from '@playwright/test'
+
+test('Chrome reads the standalone manifest and decodes the launcher icons', async ({ page }) => {
+  await page.goto('/')
+  const client = await page.context().newCDPSession(page)
+  const manifest = await client.send('Page.getAppManifest')
+  expect(manifest.errors).toEqual([])
+  expect(manifest.url).toMatch(/\/manifest\.webmanifest$/)
+  expect(JSON.parse(manifest.data!)).toMatchObject({
+    name: 'Sift',
+    id: '/',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    icons: [{ sizes: '192x192' }, { sizes: '512x512' }, { sizes: '512x512', purpose: 'maskable' }],
+  })
+  const sizes = await page.evaluate(async () => {
+    const { icons } = await (await fetch('/manifest.webmanifest')).json()
+    const touch = document.querySelector<HTMLLinkElement>('link[rel=apple-touch-icon]')!
+    return Promise.all(
+      [...icons, { src: touch.href }].map(async ({ src }) => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        return [img.naturalWidth, img.naturalHeight]
+      }),
+    )
+  })
+  expect(sizes).toEqual([
+    [192, 192],
+    [512, 512],
+    [512, 512],
+    [180, 180],
+  ])
+})
+
+test('offline launch shows only a retry page, with no cached inbox or API fallback', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/')
+  await expect(page.getByText('Maya Chen').first()).toBeVisible()
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await expect(page.getByText('Maya Chen').first()).toBeVisible()
+  expect(await page.evaluate(() => caches.keys())).toEqual([])
+  await context.setOffline(true)
+  const response = await page.goto('/')
+  expect(response?.status()).toBe(503)
+  expect(response?.headers()['cache-control']).toBe('no-store')
+  await expect(page.getByRole('heading', { name: 'Can’t reach Sift' })).toBeVisible()
+  await expect(page.getByText('Maya Chen')).toHaveCount(0)
+  expect(
+    await page.evaluate(() =>
+      fetch('/api/chats').then(
+        () => true,
+        () => false,
+      ),
+    ),
+  ).toBe(false)
+  await context.setOffline(false)
+  await page.getByRole('link', { name: 'Try again' }).click()
+  await expect(page.getByText('Maya Chen').first()).toBeVisible()
+})
+
+for (const width of [390, 1366]) {
+  test(
+    'install prompt waits for a click and manual steps remain available at ' + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 })
+      await page.goto('/')
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await page.evaluate(() => {
+        const event = new Event('beforeinstallprompt', { cancelable: true })
+        Object.assign(event, {
+          prompt: async () => {
+            document.body.dataset.prompted = 'yes'
+            return { outcome: 'dismissed' }
+          },
+        })
+        window.dispatchEvent(event)
+      })
+      const install = page.getByRole('button', { name: 'Install Sift' })
+      await expect(install).toBeVisible()
+      await expect(page.locator('body')).not.toHaveAttribute('data-prompted', 'yes')
+      await install.click()
+      await expect(page.locator('body')).toHaveAttribute('data-prompted', 'yes')
+      await install.click()
+      const guide = page.getByRole('dialog', { name: 'Install Sift' })
+      await expect(guide).toContainText('Add to Home Screen')
+      await expect(guide).toContainText('Android')
+      expect(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+      await page.keyboard.press('Escape')
+      await expect(install).toBeFocused()
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('appinstalled'))
+      })
+      await expect(install).toHaveCount(0)
+    },
+  )
+}
+
+test('standalone launch hides install prompts', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Install Sift' })).toHaveCount(0)
+})

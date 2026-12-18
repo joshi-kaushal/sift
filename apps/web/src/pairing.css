@@ -96,6 +96,9 @@
   font-weight: 500;
   color: var(--accent);
 }
+.install-compact {
+  margin: 14px auto 0;
+}
 .pair-footer {
   margin-top: 18px;
   justify-content: space-between;

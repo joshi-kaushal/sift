@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { linkSchema, ownerSchema, type LinkState } from '@sift/shared'
 import { Modal } from './ui'
+import { InstallButton } from './Install'
 import './pairing.css'
 
 import { linkRequest as request } from './linkRequest'
@@ -32,7 +33,7 @@ export function Pairing() {
   const [attempt, retry] = useState(0)
   const signedIn = owner?.signedIn
   useEffect(() => {
-    document.title = 'Sift · Link spare account'
+    document.title = 'Sift'
     let stopped = false
     let timer: number
     let url = ''
@@ -232,6 +233,10 @@ export function Pairing() {
                         effort.
                       </p>
                     </div>
+                    <p className="mt-4">
+                      Display the QR on this computer and scan it with your phone. You only need to
+                      do this when linking the server. Signing in again uses your Sift passphrase.
+                    </p>
                     <button
                       className="pair-action"
                       disabled={busy}
@@ -254,7 +259,8 @@ export function Pairing() {
                         </div>
                         <p>
                           In WhatsApp, open <strong>Linked devices</strong>, choose{' '}
-                          <strong>Link a device</strong> and scan this code. Keep the QR private.
+                          <strong>Link a device</strong> and scan this code from a second screen.
+                          Keep the QR private.
                         </p>
                         <button
                           className="pair-secondary"
@@ -301,6 +307,7 @@ export function Pairing() {
           </>
         )}
         {warning && <p role="alert">{warning}</p>}
+        {owner && !sharing && !confirm && <InstallButton compact />}
         <div className="pair-local">
           <LockKeyhole size={14} />
           Local access only
