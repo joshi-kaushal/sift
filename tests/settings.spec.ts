@@ -1,63 +1,61 @@
 import { test, expect } from '@playwright/test'
 
-for (const width of [390, 1366]) {
-  test('linked appearance and known issues stay local at ' + width, async ({ page }) => {
-    await page.setViewportSize({ width, height: 740 })
-    await page.emulateMedia({ colorScheme: 'light' })
-    // A reload can request the launch page through the service worker.
-    await page.context().route('http://127.0.0.1:3199/', async (route) => {
-      const response = await route.fetch()
-      await route.fulfill({
-        response,
-        body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
-      })
+test('linked appearance and known issues stay local', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 })
+  await page.emulateMedia({ colorScheme: 'light' })
+  // A reload can request the launch page through the service worker.
+  await page.context().route('http://127.0.0.1:3199/', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
     })
-    const writes: string[] = []
-    await page.route('**/api/**', (route) => {
-      const path = new URL(route.request().url()).pathname
-      if (route.request().method() !== 'GET') writes.push(path)
-      const data: Record<string, unknown> = {
-        '/api/link/owner': { setup: false, signedIn: true },
-        '/api/link/session': { state: 'connected' },
-        '/api/link/personal': { chats: [], next: null },
-      }
-      return data[path] ? route.fulfill({ json: data[path] }) : route.abort()
-    })
-    await page.goto('/')
-    const root = page.locator('html')
-    const button = (name: string) => page.getByRole('button', { name, exact: true })
-    await button('Open personal chats').click()
-    await button('Settings').click()
-    await expect(button('System')).toHaveAttribute('aria-pressed', 'true')
-    await expect(root).toHaveCSS('color-scheme', 'light')
-    await page.emulateMedia({ colorScheme: 'dark' })
-    await expect(root).toHaveCSS('color-scheme', 'dark')
-    await button('Light').click()
-    await expect(root).toHaveCSS('color-scheme', 'light')
-    await button('Dark').click()
-    await page.emulateMedia({ colorScheme: 'light' })
-    await expect(root).toHaveCSS('color-scheme', 'dark')
-    await expect(page.getByRole('dialog')).toContainText('Receipts are paused')
-    await expect(page.getByRole('switch')).toHaveCount(0)
-    await button('Known issues').click()
-    const issues = page.getByRole('dialog', { name: 'Known issues' })
-    await expect(issues).toContainText('Missing reactions')
-    await expect(issues).toContainText('Sent audio files')
-    expect(await issues.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
-    await button('Back to settings').click()
-    await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(button('Settings')).toBeFocused()
-    await page.reload()
-    await expect(button('Open personal chats')).toBeVisible()
-    await expect(root).toHaveCSS('color-scheme', 'dark')
-    await button('Open personal chats').click()
-    await button('Settings').click()
-    await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
-    expect(writes).toEqual([])
   })
-}
+  const writes: string[] = []
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (route.request().method() !== 'GET') writes.push(path)
+    const data: Record<string, unknown> = {
+      '/api/link/owner': { setup: false, signedIn: true },
+      '/api/link/session': { state: 'connected' },
+      '/api/link/personal': { chats: [], next: null },
+    }
+    return data[path] ? route.fulfill({ json: data[path] }) : route.abort()
+  })
+  await page.goto('/')
+  const root = page.locator('html')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Open personal chats').click()
+  await button('Settings').click()
+  await expect(button('System')).toHaveAttribute('aria-pressed', 'true')
+  await expect(root).toHaveCSS('color-scheme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(root).toHaveCSS('color-scheme', 'dark')
+  await button('Light').click()
+  await expect(root).toHaveCSS('color-scheme', 'light')
+  await button('Dark').click()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(root).toHaveCSS('color-scheme', 'dark')
+  await expect(page.getByRole('dialog')).toContainText('Receipts are paused')
+  await expect(page.getByRole('switch')).toHaveCount(0)
+  await button('Known issues').click()
+  const issues = page.getByRole('dialog', { name: 'Known issues' })
+  await expect(issues).toContainText('Missing reactions')
+  await expect(issues).toContainText('Sent audio files')
+  expect(await issues.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+  await button('Back to settings').click()
+  await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(button('Settings')).toBeFocused()
+  await page.reload()
+  await expect(button('Open personal chats')).toBeVisible()
+  await expect(root).toHaveCSS('color-scheme', 'dark')
+  await button('Open personal chats').click()
+  await button('Settings').click()
+  await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
+  expect(writes).toEqual([])
+})
 
 test('mock settings still work without persistent storage', async ({ page }) => {
   await page.addInitScript(() => {

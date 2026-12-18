@@ -19,6 +19,10 @@ Sift helps one owner catch up on personal WhatsApp conversations and reply. Ever
 ## Finish a change
 
 1. Use strict TypeScript, focused modules and the workspace lockfile. Justify added packages. Expose unsupported behavior honestly.
-2. Run relevant tests and available build, lint and type checks. Include responsive browser checks for UI changes. Separate mock, simulated gateway and actual linked-account results. The standard suite must work without a WhatsApp account.
+2. During development, run only tests relevant to the change and affected behavior. Choose specific Vitest files or cases and Playwright scenarios. For UI work, check the affected screen sizes. Run applicable build, lint, type and formatting checks. Keep routine reports brief and flag failures or unverified behavior. Distinguish simulated results from linked-account checks.
 3. Update the active plan and roadmap when status changes. Record consequential decisions and superseded choices in the decision log. Keep [Unreleased](CHANGELOG.md) current.
 4. Review the diff for sensitive data and unrelated edits. Commit coherent changes locally. Flag release-worthy work and recommend a major, minor or patch bump with a reason.
+
+## Before every release
+
+Run the complete offline suite (`npm test`) and browser suite (`npm run test:e2e`), plus `npm run typecheck`, `npm run lint`, `npm run format:check` and the production build. Both suites must work without a WhatsApp account. Report any incomplete checks before release.
