@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint** — [Appearance](#5m--appearance) is ready for owner feedback. Keep development on loopback. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — [Production readiness](#6--production-readiness-and-deployment) started with an isolated app recovery rehearsal. Keep development on loopback. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -287,7 +287,9 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 ### 6 · Production readiness and deployment
 
-- [ ] Verify private routing, initial setup, gateway configuration, persistent storage, restore and rollback before seeking deployment approval. Test mobile installation, notifications and recovery with the development PC off.
+- [x] Run the [isolated app recovery rehearsal](docs/SECURITY.md#isolated-app-recovery-rehearsal) with fictional credentials. Verify local-only setup, simulated private sign-in, restart, invalidation of old sessions and restoration of the owner file and push keys.
+- [ ] Verify private routing, administrative setup access and the gateway address for HTTP and WebSocket traffic. Test separate persistent storage, backup, restore and rollback before seeking deployment approval.
+- [ ] Test mobile installation, notifications and recovery with the development PC off.
 
 ### 7 · Public website
 

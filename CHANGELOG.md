@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Add an offline Docker rehearsal for first-time setup, sign-in after restart and recovery of the owner file and notification signing keys using fictional credentials.
+
 - Choose from ten palettes in **Settings → Appearance**. Preview changes in light or dark mode and follow the device theme. **True black** is available only in dark mode and remembers your choice. Settings now opens in the desktop sidebar or fills the screen on mobile.
 
 - Reopen named MP3 and Ogg attachments when the gateway stores them as `.mpga` and `.oga`. Recognize the `audio/wave` content type for WAV files. Remove the resolved audio warning from Settings.

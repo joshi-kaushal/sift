@@ -80,6 +80,21 @@ The [Web Push library](https://github.com/web-push-libs/web-push) encrypts paylo
 
 [Railway volumes](https://docs.railway.com/volumes/reference) allow one mount per service and prevent replicas. Plan separate gateway and app volumes, protecting Tailscale state and any app database in separate directories. Budget for redeploy downtime. Verify plan capacity, mount permissions, certificate renewal, WebSocket upgrades, webhook routing, restart recovery and denial from outside the tailnet. Review the topology before implementation. Production requires explicit approval.
 
+## Isolated app recovery rehearsal
+
+Run this from the project root in PowerShell with Linux containers. The build uses the app Dockerfile. The rehearsal runs a disposable copy without a network, host ports, mounted files or existing volumes. It generates fictional credentials inside the container. Never pass a pairing environment file or mount a real volume here.
+
+```powershell
+docker build -t sift-link-sift-link:rehearsal -f infrastructure/docker/Dockerfile .
+if ($LASTEXITCODE) { throw 'Build failed' }
+Get-Content -Raw scripts/check-recovery.mjs | docker run --rm -i --pull=never --network none --read-only --tmpfs /sift/state:uid=1000,gid=1000,mode=0700,size=1m sift-link-sift-link:rehearsal node --input-type=module
+if ($LASTEXITCODE) { throw 'Recovery rehearsal failed' }
+```
+
+The script starts the built server, checks that first-time setup requires the local origin, then signs in through simulated private proxy headers. It stops the writer, snapshots the owner file and push keys in memory, checks a normal restart, then restores those files and checks a fresh process again. Each restart must reject the previous cookie, accept the original passphrase and retain the push identity with alerts off.
+
+This tests app behavior with temporary storage. A real deployment still needs private HTTPS routing, durable volumes, encrypted backups and a rollback rehearsal covering the gateway session, chat preferences and reaction cache. The app currently uses `sift-gateway:3000` for HTTP and WebSocket access. Verify name resolution for both before linking.
+
 ## Recovery and removal checklist
 
 Turn these procedures into tested commands once service names, mounts and backup tooling exist. Rehearse with synthetic or approved test data.
