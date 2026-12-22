@@ -3,6 +3,7 @@ import { Search, CheckCheck, X, Image, FlaskConical, Pin, BellOff } from 'lucide
 import type { Chat, ChatCounts, Message, Send, QuoteDraft } from '@sift/shared'
 import { Button } from './ui'
 import { SettingsButton } from './Settings'
+import { useChatNavigation } from './shortcuts'
 import { api, dayLabel, time } from './api'
 import { Avatar } from './Avatar'
 import { Thread } from './Thread'
@@ -207,6 +208,7 @@ export function App() {
     if (history.state?.thread) history.back()
     else select(undefined)
   }
+  const navigation = useChatNavigation(!!active, back, () => setQuery(''))
   const sent = useCallback((message: Message) => {
     setChats((items) =>
       items
@@ -240,7 +242,7 @@ export function App() {
   }, [online, pending, sent])
   return (
     <main className={'shell ' + (active ? 'selected' : '')}>
-      <aside className="sidebar" aria-label="Chats">
+      <aside className="sidebar" aria-label="Chats" onKeyDown={navigation.navigate}>
         <div className="brand">
           <img src="/sift.svg" alt="" width="32" height="32" />
           Sift
@@ -251,6 +253,8 @@ export function App() {
             <Search size={18} />
             <input
               placeholder="Search chats"
+              ref={navigation.search}
+              aria-keyshortcuts="Control+k Meta+k"
               type="text"
               aria-label="Search chats"
               value={query}
@@ -288,7 +292,7 @@ export function App() {
         <Thread
           key={active.id}
           chat={active}
-          back={back}
+          back={navigation.leaveChat}
           online={online}
           draft={drafts[active.id] ?? ''}
           setDraft={(text) => setDrafts((d) => ({ ...d, [active.id]: text }))}

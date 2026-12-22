@@ -23,6 +23,7 @@ import { PhotoViewer } from './PhotoViewer'
 import { PhotoButton } from './PhotoButton'
 import { Sticker } from './Sticker'
 import { ReactionPicker } from './ReactionPicker'
+import { useShortcuts } from './shortcuts'
 import { MessageActions } from './MessageActions'
 import { useViewed } from './useViewed'
 import {
@@ -67,7 +68,7 @@ const images = {
 type Props = {
   chat: Chat
   online: boolean
-  back: () => void
+  back: (focusList?: boolean) => void
   history?: typeof api.history
   revision?: number
   groupRevision?: number
@@ -422,6 +423,27 @@ export function Thread(props: Props) {
     bottom.current = true
     find(search === undefined ? '' : undefined)
   }
+  const messageSearch = useRef<HTMLInputElement>(null)
+  useShortcuts({
+    'Shift+f'() {
+      if (search === undefined) toggleSearch()
+      else messageSearch.current?.select()
+    },
+    '.'() {
+      if (!composer.current) return
+      if (search !== undefined) toggleSearch()
+      composer.current.focus()
+    },
+    Escape() {
+      if (search !== undefined) {
+        toggleSearch()
+        composer.current?.focus()
+      } else if (picker.open) picker.close()
+      else if (emoji) pickEmoji(false)
+      else if (props.quote) props.setQuote?.()
+      else back(true)
+    },
+  })
   return (
     <section
       className="thread"
@@ -433,7 +455,7 @@ export function Thread(props: Props) {
       }}
     >
       <header>
-        <Button className="back" aria-label="Back to chats" onClick={back}>
+        <Button className="back" aria-label="Back to chats" onClick={() => back()}>
           <ArrowLeft />
         </Button>
         <Avatar chat={chat} />
@@ -473,6 +495,7 @@ export function Thread(props: Props) {
           className={live ? '' : 'ml-auto'}
           title="Search loaded messages"
           aria-label="Search loaded messages"
+          aria-keyshortcuts="Control+Shift+f Meta+Shift+f"
           onClick={toggleSearch}
         >
           {search !== undefined ? <X size={21} /> : <Search size={21} />}
@@ -483,12 +506,10 @@ export function Thread(props: Props) {
           <Search size={16} />
           <input
             autoFocus
+            ref={messageSearch}
             placeholder="Search loaded messages"
             value={search}
             onChange={(e) => find(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') toggleSearch()
-            }}
           />
         </label>
       )}
@@ -850,6 +871,7 @@ export function Thread(props: Props) {
               rows={1}
               maxLength={4096}
               aria-label="Message"
+              aria-keyshortcuts="Control+. Meta+."
               placeholder={
                 group ? 'Message the group…' : live ? 'Reply on WhatsApp…' : 'Write a message…'
               }
@@ -864,19 +886,11 @@ export function Thread(props: Props) {
               }}
               onClick={() => picker.close()}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
                 if (group && picker.keyDown(e)) return
-                if (
-                  e.key === 'Enter' &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing &&
-                  !matchMedia('(pointer: coarse)').matches
-                ) {
+                if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) {
                   e.preventDefault()
                   void send(draft)
-                }
-                if (e.key === 'Escape') {
-                  if (emoji) pickEmoji(false)
-                  else props.setQuote?.()
                 }
               }}
             />

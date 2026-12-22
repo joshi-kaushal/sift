@@ -31,6 +31,8 @@ Start in Personal. Try filtering by name, switching chats with an unfinished dra
 
 ## Verification
 
+During development, run the tests for the behavior you changed. For example, run `npx vitest run tests/web.test.tsx` for the mock inbox and `npm run build` followed by `npx playwright test tests/personal.spec.ts` for the simulated linked composer. Before a release, run all checks below.
+
 ```sh
 npm run typecheck
 npm run lint
@@ -81,6 +83,15 @@ On this computer open [the local preview](http://localhost:3120/) in a regular b
 On iPhone use [Safari’s Share → Add to Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios). On Android use the [install option in Chrome’s menu](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid).
 
 **Linking on the same phone.** Sift offers [phone-number pairing](https://faq.whatsapp.com/1324084875126592) while the gateway is waiting to link. Sift hides the code when you switch away. Return and select **Show code again** if needed. Sift clears the display after 90 seconds. WhatsApp controls actual validity. Once connected, other browsers on that server just need the Sift passphrase.
+
+### Keyboard shortcuts
+
+Open **Settings → Keyboard shortcuts** or press **Ctrl+/** for the guide. On Mac, use **⌘** instead of **Ctrl**.
+
+- **Ctrl+K** focuses chat search. Use **↓** and **↑** to move through results without opening them. Press **Enter** to open the focused chat.
+- **Ctrl+Shift+K** opens New chat when linked and online.
+- **Ctrl+Shift+F** searches loaded messages in the open chat. **Ctrl+.** returns to the message box.
+- **Esc** dismisses a dialog, search, picker or quoted reply before leaving the chat. Typed drafts stay in memory until you reload.
 
 ### Settings and known issues
 

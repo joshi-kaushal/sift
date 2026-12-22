@@ -2,6 +2,15 @@
 
 The first usable release is **personal text**. The mock build is a development checkpoint. Phases describe engineering order and may contain follow-up work beyond that first release.
 
+## Current priorities
+
+1. Keyboard navigation and the in-app shortcut guide are complete.
+2. Improve performance and simplify frequent actions. Review menus and popovers before adding more dialogs.
+3. Fix known issues, starting with sent audio and read behavior. Document gaps the gateway cannot recover.
+4. Add AMOLED black and a WhatsApp-inspired theme alongside existing appearance options.
+5. Prepare and verify the private, always-on deployment on Railway / Amadeus. Keep [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
+6. Build the public Sift homepage at `sift.kshl.link` with setup, documentation, limitations, privacy guidance and support. Keep the private inbox separate.
+
 ## Delivery sequence
 
 | Phase | Outcome | Evidence to finish |
@@ -11,7 +20,7 @@ The first usable release is **personal text**. The mock build is a development c
 | 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Spare account linked. Personal previews match phone. Live incoming reply confirmed. Verify recovery, group browsing and deeper history against the phone. |
 | 3 · Messaging | Personal text milestone, then group text and richer actions | Owner confirmed two-way personal text. Delivery indicators, Sift arrival counts and account-wide read controls implemented. Verify receipt propagation on the spare phone. The linked preview includes the group messaging features below. Verify against the [group checklist](../plan.md#group-phone-checks). |
 | 4 · Multimedia | Attachments and voice notes | Personal uploads, inline photo previews, voice recording and on-demand playback implemented in the linked preview. Verify native voice notes in both directions on a phone and check temporary file cleanup. |
-| 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | [Installable builds](../README.md#install-sift) and theme controls are available. Verify native installation on desktop, then phones over private HTTPS. Check shortcuts, accessibility, slow networks, reconnect and mobile keyboard behavior. |
+| 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | [Installable builds](../README.md#install-sift), theme controls and [keyboard shortcuts](../README.md#keyboard-shortcuts) are available. Verify native installation on desktop, then phones over private HTTPS. Check accessibility, slow networks, reconnect and mobile keyboard behavior. |
 | 6 · Production | Always-on private hosting, independent of the development PC | A [private HTTPS origin](SECURITY.md#private-https-origin) is supported. Validate the Railway design, private mobile access, restore and rollback. Obtain explicit approval before deploying. |
 
 ## First usable release

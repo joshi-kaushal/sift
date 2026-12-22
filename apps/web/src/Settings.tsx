@@ -8,6 +8,7 @@ import {
   EyeOff,
   History,
   Info,
+  Keyboard,
   MessagesSquare,
   Monitor,
   Moon,
@@ -18,6 +19,7 @@ import {
 import { Button, Modal } from './ui'
 import { InstallButton } from './Install'
 import { Notifications } from './Notifications'
+import { useShortcuts } from './shortcuts'
 
 const themes = [
   ['Light', Sun],
@@ -159,9 +161,50 @@ export function ReadControls() {
   )
 }
 
+function ShortcutGuide({ mock }: { mock: boolean }) {
+  const bindings = [
+    ['Search chats', 'Ctrl + K'],
+    ['Move through chats', '↓ / ↑'],
+    ['Open focused chat', 'Enter'],
+    ...(!mock ? [['New chat', 'Ctrl + Shift + K']] : []),
+    ['Search loaded messages', 'Ctrl + Shift + F'],
+    ['Focus message box', 'Ctrl + .'],
+    ['Send on desktop', 'Enter'],
+    ['New line', 'Shift + Enter'],
+    ['Dismiss or leave chat', 'Esc'],
+    ['Keyboard shortcuts', 'Ctrl + /'],
+  ]
+  return (
+    <>
+      <p>On Mac, use ⌘ instead of Ctrl. Press ↓ in chat search to focus the first result.</p>
+      <dl className="mt-4 space-y-3 text-sm">
+        {bindings.map(([task, keys]) => (
+          <div key={task} className="flex items-center justify-between gap-3">
+            <dt>{task}</dt>
+            <dd>
+              <kbd className="whitespace-nowrap rounded bg-[var(--shade)] px-2 py-1 text-xs">
+                {keys}
+              </kbd>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  )
+}
+
 export function SettingsButton({ mock = false }: { mock?: boolean }) {
-  const [page, show] = useState<'Settings' | 'Known issues' | 'Notifications'>()
-  const launcher = useRef<HTMLButtonElement | null>(null)
+  const [page, show] = useState<
+    'Settings' | 'Known issues' | 'Notifications' | 'Keyboard shortcuts'
+  >()
+  const launcher = useRef<HTMLElement | null>(null)
+  useShortcuts({
+    '/'() {
+      launcher.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      show('Keyboard shortcuts')
+    },
+  })
   useEffect(() => {
     if (!page) launcher.current?.focus()
   }, [page])
@@ -190,6 +233,8 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
             <Notifications />
           ) : page === 'Known issues' ? (
             <KnownIssues />
+          ) : page === 'Keyboard shortcuts' ? (
+            <ShortcutGuide mock={mock} />
           ) : (
             <>
               <Appearance />
@@ -221,6 +266,11 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
                   </button>
                 </>
               )}
+              <button className="settings-link" onClick={() => show('Keyboard shortcuts')}>
+                <Keyboard size={18} />
+                Keyboard shortcuts
+                <ChevronRight size={18} className="ml-auto" />
+              </button>
               <InstallButton />
             </>
           )}

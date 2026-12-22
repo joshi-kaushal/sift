@@ -10,6 +10,7 @@ import {
 } from '@sift/shared'
 import { Button } from './ui'
 import { SettingsButton } from './Settings'
+import { useChatNavigation } from './shortcuts'
 import { ChatFilters, filterChats } from './App'
 import { Thread } from './Thread'
 import { NewChat } from './NewChat'
@@ -127,6 +128,16 @@ export function Personal({
       history.pushState({ thread: true }, '')
     select(chat)
   }
+  function back() {
+    if (history.state?.thread) history.back()
+    else select(undefined)
+  }
+  const navigation = useChatNavigation(
+    !!selected,
+    back,
+    () => search(''),
+    online ? () => pick(true) : undefined,
+  )
   function reload() {
     more(0)
     retry((n) => n + 1)
@@ -157,7 +168,7 @@ export function Personal({
   }
   return (
     <main className={'shell ' + (selected ? 'selected' : '')}>
-      <aside className="sidebar" aria-label={scope + ' chats'}>
+      <aside className="sidebar" aria-label={scope + ' chats'} onKeyDown={navigation.navigate}>
         <div className="brand linked-brand">
           <Button title="Manage device" aria-label="Manage device" onClick={close}>
             <ArrowLeft size={21} />
@@ -168,6 +179,7 @@ export function Personal({
             className="ml-auto"
             title="New chat"
             aria-label="New chat"
+            aria-keyshortcuts="Control+Shift+k Meta+Shift+k"
             disabled={!online}
             onClick={() => pick(true)}
           >
@@ -195,6 +207,8 @@ export function Personal({
               <input
                 type="text"
                 placeholder={archived ? 'Search archived chats' : 'Search loaded chats'}
+                ref={navigation.search}
+                aria-keyshortcuts="Control+k Meta+k"
                 aria-label={archived ? 'Search archived chats' : 'Search loaded chats'}
                 autoComplete="off"
                 value={query}
@@ -335,7 +349,7 @@ export function Personal({
             refresh((n) => n + 1)
           }}
           online={online}
-          back={() => (history.state?.thread ? history.back() : select(undefined))}
+          back={navigation.leaveChat}
         />
       ) : (
         <section className="welcome">

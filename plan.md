@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint · 18 December 2026** — Keep development on loopback. Daily mobile access should work with the development PC off. Verify read receipts on the spare phone and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — Keyboard navigation is ready. Start [performance and interaction polish](#5k--performance-and-interaction-polish), then follow the [current priorities](docs/ROADMAP.md#current-priorities) in order. Keep development on loopback. Verify read receipts on the spare phone and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -260,6 +260,32 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 ### 5I · Simplify the linked screens
 
 - [x] Remove temporary account labels and the sidebar footer. Show “Select a chat” across filters and keep the install action alongside sign-out and unlink. Retain the read disclosure and show connectivity warnings only when needed.
+
+### 5J · Keyboard shortcuts
+
+- [x] Add keyboard navigation and a guide in Settings. Keep focus changes in the list passive until the owner opens a chat.
+- [x] Check search, draft preservation, dialog focus, Escape priority and narrow-screen navigation with fictional data in Chrome at 390 and 1366 pixels.
+
+### 5K · Performance and interaction polish
+
+- [ ] Measure inbox startup, switching chats and scrolling loaded history with fictional data. Recheck the same flows after changes.
+- [ ] Review chat and message actions for compact menus or anchored popovers. Keep explicit confirmation for destructive actions. Check keyboard focus, Escape, touch targets and small screens.
+
+### 5L · Known issues
+
+- [ ] Reproduce reopening sent audio and verify read behavior on both phones. Separate recoverable issues from missing gateway data for reactions and unread counts.
+
+### 5M · Appearance
+
+- [ ] Add AMOLED black and a WhatsApp-inspired theme. Verify contrast, keyboard focus, previews and saved preferences across mobile and desktop.
+
+### 6 · Production readiness and deployment
+
+- [ ] Verify private routing, initial setup, gateway configuration, persistent storage, restore and rollback before seeking deployment approval. Test mobile installation, notifications and recovery with the development PC off.
+
+### 7 · Public website
+
+- [ ] Build `sift.kshl.link` as the public home for features, installation, hosting, privacy, known issues, source, releases and contact. Complete the disclosure checklist below before public launch.
 
 ### Read receipt launch checklist
 

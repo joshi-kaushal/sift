@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Add keyboard shortcuts for chat navigation, new chats, message search and the composer. Open the guide with Ctrl+/ (⌘+/ on Mac) or from Settings.
+
 - Simplify account and chat wording, remove the linked inbox footer and place Install Sift alongside Sign out and Unlink device.
 - Add optional silent Web Push for personal and group messages, including when Sift is closed. Alerts and previews start off. Sift respects its own mute and archive settings. Phone mutes do not sync.
 
