@@ -101,7 +101,13 @@ Open **Settings → Keyboard shortcuts** or press **Ctrl+/** for the guide. On M
 
 ### Settings and known issues
 
-Open the gear beside **Refresh chats**. Choose **Light** or **Dark**, or select **System** to follow your device. Sift saves only the theme name in this browser and applies it on sign-in and in the inbox. If storage is blocked, the choice lasts until reload.
+Open the gear beside **Refresh chats**. Settings replaces the chat list on desktop and fills the screen on mobile. Your open chat and unsent draft stay in place.
+
+In **Settings → Appearance**, choose **Light**, **Dark** or **System** to follow your device. Tap a palette to preview it immediately. Choose from Sift, Classic, Midnight, Forest, Lavender, Mocha, Rose, Nord, Monochrome and AMOLED.
+
+The AMOLED palette pairs orange accents with a black chat background in dark mode. Turn on **True black (AMOLED)** to make both the chat and sidebar backgrounds pure black with any dark palette. The switch also applies when System changes to dark.
+
+Sift remembers these choices in this browser and applies them at sign-in and in the inbox. If storage is blocked, changes last until reload. **Reset to defaults** restores Sift, System and True black off.
 
 **Known issues** explains gaps in reactions, tab counts, gray ticks and incomplete history. Use the back arrow to return to Settings or Escape to close it. [Privacy](#new-messages-ticks-and-read-receipts) controls how Sift marks incoming texts as read.
 

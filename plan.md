@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint** — The first [interaction and search pass](#5k--performance-and-interaction-polish) is ready for owner feedback. Next address [known issues](#5l--known-issues) in the self-hosted app. Keep development on loopback. Verify read receipts on the spare phone and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — [Appearance](#5m--appearance) is ready for owner feedback. Keep development on loopback. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -281,7 +281,9 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 ### 5M · Appearance
 
-- [ ] Add AMOLED black and a WhatsApp-inspired theme. Verify contrast, keyboard focus, previews and saved preferences across mobile and desktop.
+- [x] Add ten curated palettes including Classic and AMOLED, with Light, Dark, System and an independent True black switch. Preview changes immediately and support reset.
+- [x] Show Settings in the desktop sidebar and full screen on mobile. Check focus return, back navigation, draft preservation, saved preferences and blocked storage with fictional data. Compare preview and chat bubbles in both modes and measure text contrast.
+- [ ] Check appearance on a physical phone during private deployment testing. Defer custom accent colors.
 
 ### 6 · Production readiness and deployment
 

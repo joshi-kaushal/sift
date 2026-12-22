@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Choose from ten palettes in **Settings → Appearance**. Preview changes in light or dark mode, follow the device theme and use pure black backgrounds with any dark palette. Settings now opens in the desktop sidebar or fills the screen on mobile.
+
 - Reopen named MP3 and Ogg attachments when the gateway stores them as `.mpga` and `.oga`. Recognize the `audio/wave` content type for WAV files. Remove the resolved audio warning from Settings.
 
 - Search synced messages across personal and group chats, or search archived chats separately. Jump to a match in context, navigate highlights and load earlier messages.

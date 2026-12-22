@@ -185,3 +185,11 @@ On 2026-12-22 the owner reaffirmed [D01](#d01--one-owner-per-deployment). Sift s
 Keep [D05](#d05--request-recent-history). Search synced text on demand in bounded batches, with no persisted index. This takes longer on large inboxes and avoids maintaining another message store. Keep group content out of ordinary Personal name filtering. Explicit all-chat message search includes groups. Search the archive separately.
 
 Use anchored, nonmodal popovers for organization, reactions and the first message action menu. Keep confirmation dialogs for destructive or uncertain actions and forms for editing or choosing a destination.
+
+## D38 · Curated palettes and responsive Settings
+
+On 2026-12-22 the owner chose ten palettes with an independent True black switch. Keep Light, Dark and System separate from the palette so a device can switch modes without losing its colors. True black applies only in dark mode. Defer custom accents.
+
+This updates the storage choice in [D30](#d30--browser-appearance-and-read-controls). Read the previous `theme` mode when `sift.appearance` is absent. Save only the mode, palette name and True black preference in this browser. If saving fails, keep the current selection in memory until reload. Appearance never changes account-wide privacy controls.
+
+Show Settings in place of the chat list on desktop so the open conversation serves as a live preview. Use the full screen on phones with a sample conversation and browser back navigation.

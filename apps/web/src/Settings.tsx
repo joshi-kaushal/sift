@@ -1,6 +1,8 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ReadPrivacy } from './readPrivacy'
 import {
+  ArrowLeft,
   Bell,
   CheckCheck,
   ChevronRight,
@@ -9,70 +11,17 @@ import {
   Info,
   Keyboard,
   MessagesSquare,
-  Monitor,
-  Moon,
+  Palette,
   Settings,
   Smile,
-  Sun,
+  X,
 } from 'lucide-react'
-import { Button, Modal } from './ui'
+import { Button } from './ui'
 import { InstallButton } from './Install'
 import { Notifications } from './Notifications'
 import { useShortcuts } from './shortcuts'
-
-const themes = [
-  ['Light', Sun],
-  ['Dark', Moon],
-  ['System', Monitor],
-] as const
-type Theme = (typeof themes)[number][0]
-
-export function initializeTheme() {
-  let theme: Theme = 'System'
-  try {
-    const saved = localStorage.getItem('theme')
-    if (saved === 'Light' || saved === 'Dark') theme = saved
-  } catch {
-    // The inbox still works when the browser blocks storage.
-  }
-  document.documentElement.dataset.theme = theme
-}
-
-function Appearance() {
-  const [theme, select] = useState(() => document.documentElement.dataset.theme ?? 'System')
-  const [temporary, warn] = useState(false)
-  function apply(value: Theme) {
-    select(value)
-    document.documentElement.dataset.theme = value
-    try {
-      localStorage.setItem('theme', value)
-      warn(false)
-    } catch {
-      warn(true)
-    }
-  }
-  return (
-    <fieldset>
-      <legend className="font-semibold">Appearance</legend>
-      <div className="theme-options">
-        {themes.map(([name, Icon]) => (
-          <button key={name} aria-pressed={theme === name} onClick={() => apply(name)}>
-            <span aria-hidden="true" className="theme-preview" data-choice={name} />
-            <Icon size={15} />
-            {name}
-          </button>
-        ))}
-      </div>
-      <p role="status">
-        {temporary
-          ? 'Your browser blocked saving. This theme lasts until you reload.'
-          : theme === 'System'
-            ? 'Follows the light or dark setting on this device.'
-            : 'Applies only in this browser.'}
-      </p>
-    </fieldset>
-  )
-}
+import { Appearance } from './Appearance'
+import { useAppearance } from './themes'
 
 const issues = [
   [
@@ -188,20 +137,81 @@ function ShortcutGuide({ mock }: { mock: boolean }) {
   )
 }
 
+const sections = [
+  ['Appearance', Palette],
+  ['Notifications', Bell],
+  ['Privacy', EyeOff],
+  ['Keyboard shortcuts', Keyboard],
+  ['Known issues', Info],
+] as const
+type Page = 'Settings' | (typeof sections)[number][0]
+
 export function SettingsButton({ mock = false }: { mock?: boolean }) {
-  const [page, show] = useState<
-    'Settings' | 'Known issues' | 'Notifications' | 'Keyboard shortcuts'
-  >()
+  const [page, show] = useState<Page>()
   const launcher = useRef<HTMLElement | null>(null)
+  const panel = useRef<HTMLElement>(null)
+  const depth = useRef(0)
+  const appearance = useAppearance()
+
+  // Only add browser history for phone navigation from the chat list.
+  function open(next: Page) {
+    if (
+      (!page && !history.state?.thread && matchMedia('(max-width: 760px)').matches) ||
+      (page === 'Settings' && depth.current === 1)
+    ) {
+      history.pushState({ settings: ++depth.current }, '')
+    }
+    show(next)
+  }
+  function close() {
+    if (depth.current) history.go(-depth.current)
+    else show(undefined)
+  }
+  function back() {
+    if (depth.current === 2) history.back()
+    else show('Settings')
+  }
   useShortcuts({
     '/'() {
       launcher.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null
-      show('Keyboard shortcuts')
+      open('Keyboard shortcuts')
     },
   })
-  useEffect(() => {
-    if (!page) launcher.current?.focus()
+  useLayoutEffect(() => {
+    if (!page) {
+      launcher.current?.focus({ preventScroll: true })
+      launcher.current = null
+      return
+    }
+    panel.current?.focus({ preventScroll: true })
+    function pop() {
+      if (depth.current === 2 && history.state?.settings === 1) {
+        depth.current = 1
+        show('Settings')
+      } else {
+        depth.current = 0
+        show(undefined)
+      }
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat)
+        return
+      if (
+        document.querySelector('[role="dialog"]:not(.settings-panel)') ||
+        (event.target instanceof Element &&
+          event.target.closest('[role="dialog"]:not(.settings-panel)'))
+      )
+        return
+      event.preventDefault()
+      close()
+    }
+    window.addEventListener('popstate', pop)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('popstate', pop)
+      window.removeEventListener('keydown', escape)
+    }
   }, [page])
   return (
     <>
@@ -212,65 +222,83 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
         aria-haspopup="dialog"
         onClick={(event) => {
           launcher.current = event.currentTarget
-          show('Settings')
+          open('Settings')
         }}
       >
         <Settings size={21} />
       </Button>
-      {page && (
-        <Modal
-          key={page}
-          title={page}
-          onClose={() => show(undefined)}
-          onBack={page !== 'Settings' ? () => show('Settings') : undefined}
-        >
-          {page === 'Notifications' ? (
-            <Notifications />
-          ) : page === 'Known issues' ? (
-            <KnownIssues />
-          ) : page === 'Keyboard shortcuts' ? (
-            <ShortcutGuide mock={mock} />
-          ) : (
-            <>
-              <Appearance />
-              {mock ? (
+      {page &&
+        createPortal(
+          <section
+            className="settings-panel"
+            key={page}
+            ref={panel}
+            role="dialog"
+            aria-label={page}
+            tabIndex={-1}
+          >
+            <div className="settings-bar">
+              <Button
+                aria-label={page === 'Settings' ? 'Back to chats' : 'Back to settings'}
+                onClick={page === 'Settings' ? close : back}
+              >
+                <ArrowLeft size={21} />
+              </Button>
+              <h2>{page}</h2>
+              {page !== 'Settings' && (
+                <Button aria-label="Close settings" onClick={close}>
+                  <X size={19} />
+                </Button>
+              )}
+            </div>
+            <div className="settings-content">
+              {page === 'Appearance' && <Appearance />}
+              {page === 'Privacy' && <ReadControls />}
+              {page === 'Notifications' && <Notifications />}
+              {page === 'Known issues' && <KnownIssues />}
+              {page === 'Keyboard shortcuts' && <ShortcutGuide mock={mock} />}
+              {page === 'Settings' && (
                 <>
-                  <h3 className="mt-6">Mock mode</h3>
-                  <p>
-                    These conversations are fictional. Messages stay in memory on this server until
-                    it restarts. Reloading clears drafts. WhatsApp is disconnected.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <section className="settings-privacy">
-                    <h3 className="flex items-center gap-2">
-                      <EyeOff size={18} /> Privacy
-                    </h3>
-                    <ReadControls />
-                  </section>
-                  <button className="settings-link" onClick={() => show('Notifications')}>
-                    <Bell size={18} />
-                    Notifications
-                    <ChevronRight size={18} className="ml-auto" />
-                  </button>
-                  <button className="settings-link" onClick={() => show('Known issues')}>
-                    <Info size={18} />
-                    Known issues
-                    <ChevronRight size={18} className="ml-auto" />
-                  </button>
+                  <nav aria-label="Settings pages">
+                    {sections.map(([name, Icon]) =>
+                      mock && name !== 'Appearance' && name !== 'Keyboard shortcuts' ? null : (
+                        <button
+                          key={name}
+                          className="settings-link"
+                          aria-label={name}
+                          onClick={() => open(name)}
+                        >
+                          <Icon size={20} />
+                          <span>
+                            {name}
+                            {name === 'Appearance' && (
+                              <small>
+                                {appearance.palette} · {appearance.mode}
+                                {appearance.amoled ? ' · True black' : ''}
+                              </small>
+                            )}
+                          </span>
+                          <ChevronRight size={17} className="ml-auto" />
+                        </button>
+                      ),
+                    )}
+                    <InstallButton />
+                  </nav>
+                  {mock && (
+                    <section className="mock-info">
+                      <h3>Mock mode</h3>
+                      <p>
+                        These conversations are fictional. Messages stay in memory on this server
+                        until it restarts. Reloading clears drafts. WhatsApp is disconnected.
+                      </p>
+                    </section>
+                  )}
                 </>
               )}
-              <button className="settings-link" onClick={() => show('Keyboard shortcuts')}>
-                <Keyboard size={18} />
-                Keyboard shortcuts
-                <ChevronRight size={18} className="ml-auto" />
-              </button>
-              <InstallButton />
-            </>
-          )}
-        </Modal>
-      )}
+            </div>
+          </section>,
+          document.body,
+        )}
     </>
   )
 }

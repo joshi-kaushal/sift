@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowLeft, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { cva } from 'class-variance-authority'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -31,13 +31,11 @@ export function Modal({
   title,
   children,
   onClose,
-  onBack,
   anchor,
 }: {
   title: string
   children: ReactNode
   onClose: () => void
-  onBack?: () => void
   anchor?: HTMLElement
 }) {
   const [box, panel] = useState<HTMLDivElement | null>(null)
@@ -105,11 +103,6 @@ export function Modal({
           }}
         >
           <div className={anchor ? 'popover-heading' : 'flex items-center justify-between mb-4'}>
-            {onBack && (
-              <Button aria-label="Back to settings" className="-ml-2 mr-1" onClick={onBack}>
-                <ArrowLeft size={20} />
-              </Button>
-            )}
             <Dialog.Title className="font-semibold text-lg mr-auto">{title}</Dialog.Title>
             <Button data-dismiss="" aria-label="Close" onClick={onClose}>
               <X />

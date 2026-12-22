@@ -63,6 +63,7 @@ test('independent account switches and focused receipts', async ({ page }) => {
   await expect(page.getByText(/Read receipts start on/)).toBeVisible()
   await page.getByText('Open personal chats').click()
   await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Privacy', exact: true }).click()
   const personal = page.getByRole('switch', { name: 'Mark personal chats as read' })
   const groups = page.getByRole('switch', { name: 'Mark group chats as read' })
   await expect(personal).toBeChecked()
