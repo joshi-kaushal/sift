@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint** — [Production readiness](#6--production-readiness-and-deployment) includes offline checks for Railway gateway routing and public two-factor sign-in. Keep development on loopback. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — [Production readiness](#6--production-readiness-and-deployment) is local only. Use a generated Railway hostname for the first approved test. The custom domain purchase is deferred. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -289,7 +289,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 - [x] Run the [isolated app recovery rehearsal](docs/SECURITY.md#isolated-app-recovery-rehearsal) with fictional credentials. Verify local-only setup, simulated private sign-in, restart, invalidation of old sessions and restoration of the owner file and push keys.
 - [x] Test [public sign-in](docs/SECURITY.md#railway-public-sign-in) with synthetic credentials, exact-host checks, passphrase and authenticator code, including reuse after restart. Verify both private gateway addresses with simulated HTTP and WebSocket transports.
-- [ ] With separate approval, verify Railway Hobby routing, TLS, rate limits, persistent state, operator recovery and the actual private gateway connection. Keep WAHA off the public network.
+- [x] Check generated-domain selection, startup refusal on missing settings or storage, permissions for the node user and isolated gateway REST and WebSocket access with no linked account. See the [Railway rehearsal](docs/RAILWAY.md).
+- [ ] With separate approval, verify Railway Hobby routing, TLS, rate limits, persistent state, operator recovery and the actual private gateway connection using the temporary URL. Keep WAHA off the public network.
 - [ ] Verify separate [Railway volumes](https://docs.railway.com/volumes/reference), including write access for the app's unprivileged user. Test backup, restore and rollback before seeking deployment approval.
 - [ ] Test mobile installation, notifications and recovery with the development PC off.
 

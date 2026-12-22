@@ -37,7 +37,7 @@ async function call(path, origin, status, { body, cookie = '' } = {}) {
   const req = request({
     hostname: '127.0.0.1',
     port: 3100,
-    path: '/api/link/' + path,
+    path: path === 'health' ? '/api/health' : '/api/link/' + path,
     method: body ? 'POST' : 'GET',
     agent: false,
     headers: {
@@ -104,17 +104,24 @@ for (const [i, file] of files.entries()) {
   await writeFile(file, snapshot[i], { flag: 'wx', mode: 0o600 })
 }
 await run(verifyLogin)
-const origin = 'https://sift.example.org'
+const origin = 'https://sift-test.up.railway.app'
 const totp = new TOTP({ secret: new Secret({ size: 20 }) })
 delete env.SIFT_SETUP_DIGEST
 delete env.SIFT_PRIVATE_ORIGIN
-env.SIFT_PUBLIC_ORIGIN = origin
+env.RAILWAY_PUBLIC_DOMAIN = 'sift-test.up.railway.app'
+env.RAILWAY_SERVICE_ID = 'fixture'
+env.RAILWAY_VOLUME_MOUNT_PATH = state
+env.SIFT_CONTAINER = 'true'
 env.SIFT_GATEWAY_NETWORK = 'railway'
 env.SIFT_OWNER_RECORD = (await ownerRecord(passphrase)).toString('hex')
 env.SIFT_TOTP_SECRET = totp.secret.base32
 let otp
 await run(async () => {
   await call('owner', local, 403)
+  await call('owner', 'https://other.up.railway.app', 403)
+  await call('owner', 'https://healthcheck.railway.app', 403)
+  const health = await call('health', 'https://healthcheck.railway.app', 200)
+  assert(health.data.mode === 'pairing')
   const { data } = await call('owner', origin, 200)
   assert(data.totp && !data.setup && !data.signedIn)
   await call('login', origin, 401, { body: { passphrase } })

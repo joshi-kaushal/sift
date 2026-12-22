@@ -49,6 +49,8 @@ The default Compose configuration builds the web app into the API image. Run `do
 
 ## Local pairing preview
 
+For hosted testing, see [Railway preparation](docs/RAILWAY.md). The first trial can use a generated Railway address. No domain purchase is needed.
+
 For development, use only an approved secondary WhatsApp account on a trusted computer. The local gateway can read and store decrypted history after linking. The requested 30 days and 100 initial messages per chat are best-effort settings. See [local access and storage](docs/SECURITY.md#local-pairing).
 
 On first install only, run `node scripts/setup-link.mjs` from the project root. Keep the generated files under `.local/pairing` private. Start or rebuild with Docker Desktop running.

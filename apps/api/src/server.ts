@@ -13,15 +13,18 @@ import { createApp } from './app.js'
 import { createLinkApp } from './link.js'
 import { fileOwner, publicOwner } from './owner.js'
 import { pushProvider } from './push.js'
+import { prepareRailwayVolume, railwayOrigin } from './railway.js'
 
+const origin = railwayOrigin(process.env)
 const pairing = process.env.SIFT_LINK === 'true'
 const hosted =
-  process.env.SIFT_PUBLIC_ORIGIN !== undefined ||
+  origin !== undefined ||
   process.env.SIFT_OWNER_RECORD !== undefined ||
   process.env.SIFT_TOTP_SECRET !== undefined ||
   process.env.SIFT_GATEWAY_NETWORK === 'railway'
 if (hosted && (!pairing || process.env.SIFT_PRIVATE_ORIGIN || process.env.SIFT_SETUP_DIGEST))
   throw Error('Invalid public server configuration')
+if (process.env.RAILWAY_SERVICE_ID !== undefined) prepareRailwayVolume()
 const root = new URL('../../web/dist/', import.meta.url)
 function linkedApp() {
   const key = process.env.SIFT_GATEWAY_KEY ?? ''
@@ -33,7 +36,7 @@ function linkedApp() {
     createDevice(key, fetch, live.bindAccount),
     hosted
       ? publicOwner(
-          process.env.SIFT_PUBLIC_ORIGIN ?? '',
+          origin ?? '',
           process.env.SIFT_OWNER_RECORD ?? '',
           process.env.SIFT_TOTP_SECRET ?? '',
           '/sift/state/otp-counter',
