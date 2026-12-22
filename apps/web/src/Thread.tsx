@@ -1,9 +1,20 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { Highlight, type SearchTarget } from './MessageSearch'
 import { ReadPrivacy } from './readPrivacy'
 import { ReadControls } from './Settings'
 import {
   ArrowLeft,
   ArrowUp,
+  ChevronUp,
+  ChevronDown,
   CheckCheck,
   FileImage,
   Users,
@@ -67,6 +78,7 @@ const images = {
 
 type Props = {
   chat: Chat
+  initialSearch?: SearchTarget
   online: boolean
   back: (focusList?: boolean) => void
   history?: typeof api.history
@@ -117,6 +129,7 @@ export function Thread(props: Props) {
   const [sharedFile, openFile] = useState<Extract<Message, { type: 'attachment' }>>()
   const [photoId, openPhoto] = useState<string>()
   const [reactingTo, chooseTarget] = useState<string>()
+  const [actionAnchor, anchorActions] = useState<HTMLElement>()
   const [actionTarget, showActions] = useState<Message>()
   const [touchRow, touch] = useState<string>()
   const target =
@@ -124,7 +137,16 @@ export function Thread(props: Props) {
     own.find((m) => m.id === reactingTo && m.canReact)
   const [failedImage, setFailedImage] = useState<string>()
   const [emoji, pickEmoji] = useState(false)
-  const [search, find] = useState<string>()
+  const [search, find] = useState(props.initialSearch?.term)
+  const [selectedMatch, selectMatch] = useState(props.initialSearch?.id)
+  const remaining = useRef(props.initialSearch?.depth ?? 0)
+  useLayoutEffect(() => {
+    if (!props.initialSearch) return
+    const { term, id, depth } = props.initialSearch
+    find(term)
+    selectMatch(id)
+    remaining.current = depth
+  }, [props.initialSearch])
   const [resend, confirm] = useState(false)
   const log = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
@@ -412,16 +434,54 @@ export function Thread(props: Props) {
         ),
     )
   }
-  const visible =
-    page && own.length
-      ? mergeMessages(page.messages, unseenReplies(own, page.messages))
-      : page?.messages
-  const results = visible?.filter((m) =>
-    m.text.toLowerCase().includes((search ?? '').toLowerCase()),
+  const results = useMemo(
+    () =>
+      page && own.length
+        ? mergeMessages(page.messages, unseenReplies(own, page.messages))
+        : page?.messages,
+    [page, own],
   )
+  const term = search?.trim() ?? ''
+  const matches = useMemo(() => {
+    const needle = term.toLowerCase()
+    return needle && results
+      ? results.filter((m) => !m.deleted && m.text.toLowerCase().includes(needle)).reverse()
+      : []
+  }, [term, results])
+  const index = selectedMatch ? matches.findIndex((m) => m.id === selectedMatch) : 0
+  const current = matches[index]?.id
+  const loadNext = useEffectEvent(older)
+  useEffect(() => {
+    if (
+      !page ||
+      busy ||
+      failure ||
+      !online ||
+      !term ||
+      index >= 0 ||
+      !page.next ||
+      !remaining.current
+    )
+      return
+    remaining.current--
+    void loadNext()
+  }, [page, busy, failure, online, term, index])
+  useLayoutEffect(() => {
+    if (current)
+      log.current?.querySelector('[data-current-match]')?.scrollIntoView({ block: 'center' })
+  }, [current, term, props.initialSearch])
+  const noDirection = !matches.length || (matches.length === 1 && index >= 0)
+  function moveMatch(step: number) {
+    if (matches.length)
+      selectMatch(matches[index < 0 ? 0 : (index + step + matches.length) % matches.length].id)
+  }
+  function changeSearch(value?: string) {
+    remaining.current = 0
+    selectMatch(undefined)
+    find(value)
+  }
   function toggleSearch() {
-    bottom.current = true
-    find(search === undefined ? '' : undefined)
+    changeSearch(search === undefined ? '' : undefined)
   }
   const messageSearch = useRef<HTMLInputElement>(null)
   useShortcuts({
@@ -502,16 +562,62 @@ export function Thread(props: Props) {
         </Button>
       </header>
       {search !== undefined && (
-        <label className="search in-thread">
+        <div className="search in-thread">
           <Search size={16} />
           <input
-            autoFocus
+            autoFocus={search === ''}
             ref={messageSearch}
+            aria-label="Search this chat"
             placeholder="Search loaded messages"
             value={search}
-            onChange={(e) => find(e.target.value)}
+            onChange={(e) => changeSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                moveMatch(e.shiftKey ? -1 : 1)
+              }
+            }}
           />
-        </label>
+          {term && (
+            <small role="status" className="shrink-0">
+              {busy && index < 0
+                ? 'Finding…'
+                : index < 0
+                  ? 'Match unavailable'
+                  : matches.length
+                    ? index + 1 + ' / ' + matches.length
+                    : 'No matches'}
+            </small>
+          )}
+          <Button
+            disabled={noDirection}
+            aria-label="Older match"
+            title="Older match (Enter)"
+            onClick={() => moveMatch(1)}
+          >
+            <ChevronUp size={18} />
+          </Button>
+          <Button
+            disabled={noDirection}
+            aria-label="Newer match"
+            title="Newer match (Shift+Enter)"
+            onClick={() => moveMatch(-1)}
+          >
+            <ChevronDown size={18} />
+          </Button>
+        </div>
+      )}
+      {search !== undefined && page?.next && !failure && (
+        <button
+          className="older search-earlier"
+          disabled={!online || busy}
+          onClick={async () => {
+            selectMatch(current)
+            await older()
+          }}
+        >
+          Search earlier messages
+        </button>
       )}
       {!online && (
         <p className="notice" role="status">
@@ -567,7 +673,7 @@ export function Thread(props: Props) {
             ))}
           {results?.length === 0 && (
             <p className="notice">
-              {search
+              {term
                 ? 'No matching messages'
                 : !live
                   ? 'No messages yet'
@@ -605,6 +711,7 @@ export function Thread(props: Props) {
                 {separate && <div className="day">{date}</div>}
                 <div
                   data-bubble
+                  data-current-match={current === message.id ? true : undefined}
                   className={'bubble ' + (photo ? 'art' : '') + (actions ? ' can-react' : '')}
                 >
                   {message.sender && (
@@ -633,14 +740,22 @@ export function Thread(props: Props) {
                         >
                           {message.voice ? <Mic size={18} /> : <Paperclip size={18} />}
                           <span className="min-w-0 truncate">
-                            {message.voice ? 'Voice note' : message.file.name}
+                            <Highlight
+                              text={message.voice ? 'Voice note' : message.file.name}
+                              term={term}
+                            />
                           </span>
                           <small>{Math.ceil(message.file.size / 1024)} KiB</small>
                         </button>
                         {message.text.includes(' · ') &&
                           message.text.slice(message.text.indexOf(' · ') + 3) !==
                             message.file.name && (
-                            <span>{message.text.slice(message.text.indexOf(' · ') + 3)}</span>
+                            <span>
+                              <Highlight
+                                text={message.text.slice(message.text.indexOf(' · ') + 3)}
+                                term={term}
+                              />
+                            </span>
                           )}
                       </>
                     ) : live && message.sticker && message.canViewPhoto ? (
@@ -653,20 +768,22 @@ export function Thread(props: Props) {
                           open={() => openPhoto(message.id)}
                         />
                         {message.text !== 'Photo' && (
-                          <span>{message.text.replace(/^Photo · /, '')}</span>
+                          <span>
+                            <Highlight text={message.text.replace(/^Photo · /, '')} term={term} />
+                          </span>
                         )}
                       </>
                     ) : (
                       <span className="flex items-center gap-2">
                         <FileImage size={18} />
-                        {message.text}
+                        <Highlight text={message.text} term={term} />
                         {message.from === 'me' && message.operationId ? '' : ' · Unavailable'}
                       </span>
                     )
                   ) : message.deleted ? (
                     <em className="text-[var(--quiet)]">{message.text}</em>
                   ) : (
-                    <MentionText message={message} people={details.people} />
+                    <MentionText message={message} people={details.people} term={term} />
                   )}
                   <time>
                     {message.edited && <span>Edited</span>}
@@ -684,7 +801,11 @@ export function Thread(props: Props) {
                           aria-label="React to message"
                           title="React to message"
                           disabled={!online}
-                          onClick={() => chooseTarget(message.id)}
+                          aria-haspopup="dialog"
+                          onClick={(event) => {
+                            anchorActions(event.currentTarget)
+                            chooseTarget(message.id)
+                          }}
                         >
                           <SmilePlus size={18} />
                         </button>
@@ -716,7 +837,8 @@ export function Thread(props: Props) {
                           title="More message actions"
                           aria-haspopup="dialog"
                           disabled={!online}
-                          onClick={() => {
+                          onClick={(event) => {
+                            anchorActions(event.currentTarget)
                             touch(undefined)
                             showActions(message)
                           }}
@@ -942,6 +1064,7 @@ export function Thread(props: Props) {
       )}
       {actionTarget && live && (
         <MessageActions
+          anchor={actionAnchor}
           message={actionTarget}
           name={title}
           online={online}
@@ -961,6 +1084,7 @@ export function Thread(props: Props) {
       )}
       {target && live && (
         <ReactionPicker
+          anchor={actionAnchor}
           message={target}
           online={online}
           close={() => chooseTarget(undefined)}

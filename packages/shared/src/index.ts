@@ -333,6 +333,31 @@ export const pageSchema = z.object({
   earlierUnavailable: z.boolean(),
 })
 export type Page = z.infer<typeof pageSchema>
+export const searchQuery = z.strictObject({
+  term: z.string().trim().min(1).max(128),
+  pages: personalQuery.array().min(1).max(3),
+})
+export const searchPage = z.object({
+  hits: z.array(z.object({ id, at: z.number().int().nonnegative(), text: z.string() })),
+  next: id.nullable(),
+})
+export function searchMessages(page: Page, term: string) {
+  const keyword = term.trim().toLowerCase()
+  const hits = page.messages.flatMap(({ id, text, at, deleted }) => {
+    const index = text.toLowerCase().indexOf(keyword)
+    if (deleted || index < 0) return []
+    const start = Math.max(0, index - 36)
+    const end = index + keyword.length + 64
+    return [
+      {
+        id,
+        at,
+        text: (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : ''),
+      },
+    ]
+  })
+  return { hits, next: page.next }
+}
 export const readSchema = z.strictObject({ ids: z.array(id).min(1).max(100) })
 
 // Each merge concerns one linked account and one thread.

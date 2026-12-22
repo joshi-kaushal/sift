@@ -14,6 +14,7 @@ import { useChatNavigation } from './shortcuts'
 import { ChatFilters, filterChats } from './App'
 import { Thread } from './Thread'
 import { NewChat } from './NewChat'
+import { MessageSearch, type SearchTarget } from './MessageSearch'
 import { linkRequest } from './linkRequest'
 import { useChanges } from './useChanges'
 import type { useReplies } from './useReplies'
@@ -33,7 +34,7 @@ export function Personal({
 }) {
   const [scope, switchScope] = useState<InboxScope>('Personal')
   const [archived, showArchive] = useState(false)
-  const [organizing, organize] = useState<Chat>()
+  const [organizing, organize] = useState<{ chat: Chat; anchor: HTMLElement }>()
   const view = '&scope=' + scope + (archived ? '&archived=true' : '')
   const organizationRevision = useRef<number | undefined>(undefined)
   const updates = useChanges(true)
@@ -55,6 +56,7 @@ export function Personal({
   const [query, search] = useState('')
   const [picking, pick] = useState(false)
   const [selected, select] = useState<Chat>()
+  const [target, jump] = useState<SearchTarget>()
   const [refreshCount, refresh] = useState(0)
   const revision = updates.revision + refreshCount
   const [delayed, delay] = useState(false)
@@ -123,7 +125,8 @@ export function Personal({
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
-  function open(chat: Chat) {
+  function open(chat: Chat, match?: SearchTarget) {
+    jump(match)
     if (matchMedia('(max-width: 760px)').matches && !history.state?.thread)
       history.pushState({ thread: true }, '')
     select(chat)
@@ -229,6 +232,12 @@ export function Personal({
           <ChatFilters active={scope} choose={choose} chats={chats} counts={counts} />
         </div>
         <div className="list">
+          <MessageSearch
+            key={JSON.stringify([query.trim(), archived])}
+            term={query.trim()}
+            archived={archived}
+            open={open}
+          />
           {(!online || delayed) && (
             <p className="notice" role="status">
               {online ? 'Updates delayed' : 'Offline'}
@@ -254,7 +263,7 @@ export function Personal({
               chat={chat}
               active={selected?.id === chat.id}
               open={() => open(chat)}
-              organize={() => organize(chat)}
+              organize={(anchor) => organize({ chat, anchor })}
             />
           ))}
           {status === 'busy' ? (
@@ -268,7 +277,7 @@ export function Personal({
           ) : (
             <>
               {!shown.length && !missingSaved && (
-                <p className="notice">
+                <p className="notice no-chat-results">
                   {query
                     ? 'No matching chats loaded'
                     : archived
@@ -291,12 +300,12 @@ export function Personal({
       </aside>
       {organizing && (
         <Organize
-          chat={organizing}
+          {...organizing}
           online={online}
           close={() => organize(undefined)}
           saved={(preferences, totals) => {
             setCounts(totals)
-            const id = organizing.id
+            const id = organizing.chat.id
             list((current) =>
               current.map((chat) => (chat.id === id ? { ...chat, preferences } : chat)),
             )
@@ -323,6 +332,7 @@ export function Personal({
       {selected ? (
         <Thread
           key={selected.id}
+          initialSearch={target}
           chat={chats.find((chat) => chat.id === selected.id) ?? selected}
           history={loadHistory}
           viewed={viewed}

@@ -1,8 +1,9 @@
-import { useEffect, useState, useCallback } from 'react'
+import { memo, useEffect, useState, useCallback } from 'react'
 import { Search, CheckCheck, X, Image, FlaskConical, Pin, BellOff } from 'lucide-react'
 import type { Chat, ChatCounts, Message, Send, QuoteDraft } from '@sift/shared'
 import { Button } from './ui'
 import { SettingsButton } from './Settings'
+import { MessageSearch, type SearchTarget } from './MessageSearch'
 import { useChatNavigation } from './shortcuts'
 import { api, dayLabel, time } from './api'
 import { Avatar } from './Avatar'
@@ -68,10 +69,11 @@ export type Pending = Send & {
   progress?: number
 }
 export function filterChats(chats: Chat[], filter: Filter, query: string) {
+  const term = query.trim().toLowerCase()
   return chats.filter(
     (c) =>
       (filter === 'All' || (filter === 'Personal' ? c.kind === 'personal' : c.kind === 'group')) &&
-      c.name.toLowerCase().includes(query.trim().toLowerCase()),
+      c.name.toLowerCase().includes(term),
   )
 }
 export function ChatRow({
@@ -85,9 +87,22 @@ export function ChatRow({
   open: () => void
   readOnly?: boolean
 }) {
-  const { last, unread } = chat
   return (
     <button className="chat-row" aria-current={active ? 'true' : undefined} onClick={open}>
+      <ChatPreview chat={chat} readOnly={readOnly} />
+    </button>
+  )
+}
+const ChatPreview = memo(function ChatPreview({
+  chat,
+  readOnly,
+}: {
+  chat: Chat
+  readOnly: boolean
+}) {
+  const { last, unread } = chat
+  return (
+    <>
       <Avatar chat={chat} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
@@ -137,15 +152,16 @@ export function ChatRow({
           )}
         </span>
       </span>
-    </button>
+    </>
   )
-}
+})
 export function App() {
   const [chats, setChats] = useState<Chat[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [filter, setFilter] = useState<Filter>('Personal')
   const [query, setQuery] = useState('')
   const [id, select] = useState<string>()
+  const [target, jump] = useState<SearchTarget>()
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [pending, setPending] = useState<Record<string, Pending | undefined>>({})
   const [online, setOnline] = useState(navigator.onLine)
@@ -194,12 +210,14 @@ export function App() {
   )
   const active = chats.find((c) => c.id === id)
   const shown = filterChats(chats, filter, query)
-  function openChat(chatId: string) {
+  function openChat(chatId: string, match?: SearchTarget) {
+    jump(match)
     if (matchMedia('(max-width: 760px)').matches && !history.state?.thread)
       history.pushState({ thread: true }, '')
     select(chatId)
   }
   function updateFilter(value: Filter) {
+    jump(undefined)
     setFilter(value)
     if (active && !filterChats([active], value, '').length)
       select(filterChats(chats, value, query)[0]?.id)
@@ -269,6 +287,12 @@ export function App() {
           <ChatFilters active={filter} choose={updateFilter} chats={chats} />
         </div>
         <div className="list">
+          <MessageSearch
+            key={query.trim()}
+            term={query.trim()}
+            mock={chats}
+            open={(chat, hit) => openChat(chat.id, hit)}
+          />
           {status === 'loading' ? (
             <p className="notice">Loading chats…</p>
           ) : status === 'error' ? (
@@ -280,7 +304,7 @@ export function App() {
               <ChatRow key={c.id} chat={c} active={c.id === id} open={() => openChat(c.id)} />
             ))
           ) : (
-            <p className="notice">No matching chats</p>
+            <p className="notice no-chat-results">No matching chats</p>
           )}
         </div>
         <div className="foot">
@@ -291,6 +315,7 @@ export function App() {
       {active ? (
         <Thread
           key={active.id}
+          initialSearch={target}
           chat={active}
           back={navigation.leaveChat}
           online={online}

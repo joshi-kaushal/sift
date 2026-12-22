@@ -107,6 +107,7 @@ function DestinationPicker({ source, choose }: { source: string; choose: (chat: 
 }
 
 export function MessageActions({
+  anchor,
   message,
   name,
   online,
@@ -120,6 +121,7 @@ export function MessageActions({
   writable: boolean
   close: () => void
   changed: (message: Message) => void
+  anchor?: HTMLElement
 }) {
   const [mode, setMode] = useState<MessageAction['action'] | 'menu'>('menu')
   const [text, edit] = useState(message.text)
@@ -185,13 +187,16 @@ export function MessageActions({
   return (
     <Modal
       title={titles[mode]}
+      anchor={mode === 'menu' ? anchor : undefined}
       onClose={() => {
         if (state !== 'working') close()
       }}
     >
-      <blockquote className="reaction-preview" dir="auto">
-        {quoteExcerpt(message.text)}
-      </blockquote>
+      {mode !== 'menu' && (
+        <blockquote className="reaction-preview" dir="auto">
+          {quoteExcerpt(message.text)}
+        </blockquote>
+      )}
       {state === 'working' ? (
         <p role="status">Waiting for WhatsApp…</p>
       ) : state === 'unknown' ? (

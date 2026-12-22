@@ -54,6 +54,52 @@ it('pages equal timestamps including filtered rows without fetching attachments'
   await expect(inbox.history({ chatId: '123@g.us' })).rejects.toThrow()
   expect(urls).toHaveLength(2)
 })
+it('searches only listed chats, without opening them or returning unrelated content', async () => {
+  const urls: string[] = []
+  const inbox = createInbox('test', async (url) => {
+    urls.push(String(url))
+    return Response.json(
+      String(url).includes('overview')
+        ? [{ id: chatId, name: 'Fiction', lastMessage: message }]
+        : [message, { ...message, id: 'other', body: 'Not a match' }],
+    )
+  })
+  const device = {
+    status: async () => 'connected' as const,
+    start: vi.fn(),
+    qr: vi.fn(),
+    unlink: vi.fn(),
+  }
+  const app = request(
+    createLinkApp(
+      device,
+      { setup: async () => false, authenticate: async () => true },
+      Date.now,
+      inbox,
+    ),
+  )
+  const headers = { Host: 'localhost:3120', Origin: 'http://localhost:3120', 'X-Sift': 'pairing' }
+  const login = await app
+    .post('/api/link/login')
+    .set(headers)
+    .send({ passphrase: 'test passphrase only' })
+    .expect(200)
+  const auth = { ...headers, Cookie: login.headers['set-cookie'][0].split(';')[0] }
+  const query = { term: 'EXam', pages: [{ chatId }] }
+  const search = () => app.post('/api/link/search').set(auth)
+  await search().send(query).expect(403)
+  await app.get('/api/link/personal').set(auth).expect(200)
+  await search()
+    .send({ ...query, pages: Array(4).fill({ chatId }) })
+    .expect(400)
+  const response = await search().send(query).expect('Cache-Control', 'no-store').expect(200)
+  expect(response.body).toEqual([
+    { hits: [{ id: message.id, at: message.timestamp * 1000, text: message.body }], next: null },
+  ])
+  expect(urls).toHaveLength(2)
+  expect(urls[1]).toContain('downloadMedia=false')
+  expect(urls[1]).not.toContain(query.term)
+})
 it('protects both reads, rejects non-personal history and rechecks authorization after a slow load', async () => {
   const device = {
     status: vi.fn(async () => 'connected' as const),

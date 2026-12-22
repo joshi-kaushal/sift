@@ -31,13 +31,14 @@ export const api = {
   read: (id: string, ids: string[]) =>
     request('chats/' + encodeURIComponent(id) + '/read', chatSchema, { ids }),
 }
+const shortDate = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' })
+const shortTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 export function dayLabel(at: number) {
   const day = new Date(at)
   const now = new Date()
   if (day.toDateString() === now.toDateString()) return 'Today'
   now.setDate(now.getDate() - 1)
   if (day.toDateString() === now.toDateString()) return 'Yesterday'
-  return day.toLocaleDateString('en', { day: 'numeric', month: 'short' })
+  return shortDate.format(day)
 }
-export const time = (at: number) =>
-  new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()
+export const time = (at: number) => shortTime.format(at).toLowerCase()

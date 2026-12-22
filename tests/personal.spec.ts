@@ -1,4 +1,69 @@
 import { test, expect } from '@playwright/test'
+
+test('global message search stays passive and keeps a partial result usable', async ({ page }) => {
+  await page.route('http://127.0.0.1:3199/', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
+    })
+  })
+  const chat = { id: '111@lid', name: 'Reader', kind: 'personal', last: null, avatar: null }
+  const group = { ...chat, id: '123@g.us', kind: 'group', name: 'Book club' }
+  const hit = { id: 'one', at: 1700000000000, text: 'A [draft] for you' }
+  const posts: string[] = []
+  await page.route('**/api/**', (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const path = url.pathname.split('/').at(-1)!
+    if (request.method() === 'POST') posts.push(path)
+    expect(url.search).not.toContain('draft')
+    if (path === 'search') {
+      expect(request.postDataJSON()).toEqual({
+        term: '[draft]',
+        pages: [{ chatId: chat.id }, { chatId: group.id }],
+      })
+      return route.fulfill({ json: [{ hits: [hit], next: null }, null] })
+    }
+    const data: Record<string, unknown> = {
+      owner: { setup: false, signedIn: true },
+      session: { state: 'connected', reads: { personal: true, group: true } },
+      personal: {
+        chats: url.searchParams.get('scope') === 'All' ? [chat, group] : [chat],
+        next: null,
+      },
+      history: {
+        messages: [{ ...hit, chatId: chat.id, from: 'them', type: 'text', receiptEligible: true }],
+        next: null,
+        earlierUnavailable: false,
+      },
+    }
+    return data[path] ? route.fulfill({ json: data[path] }) : route.abort()
+  })
+  await page.goto('/')
+  await page.getByText('Open personal chats').click()
+  await expect(page.locator('.chat-row')).toHaveCount(1)
+  const field = page.getByLabel('Search loaded chats')
+  await field.fill('[draft]')
+  expect(posts).toEqual([])
+  await field.press('Enter')
+  await expect(page.getByText(/Results are incomplete/)).toBeVisible()
+  await expect(page.locator('.message-hit mark')).toHaveText('[draft]')
+  expect(posts).toEqual(['search'])
+  await field.press('ArrowDown')
+  await expect(page.locator('.message-hit')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-current-match] mark')).toHaveText('[draft]')
+  await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Keep my words')
+  await page.keyboard.press('Escape')
+  await page.locator('.message-hit').click()
+  await expect(page.getByLabel('Search this chat')).toHaveValue('[draft]')
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue(
+    'Keep my words',
+  )
+  expect(posts).toEqual(['search', 'history'])
+})
+
 for (const width of [390, 1366]) {
   test('personal composer starts ready and passive at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })

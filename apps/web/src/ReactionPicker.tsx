@@ -4,6 +4,7 @@ import { linkRequest } from './linkRequest'
 import { Modal } from './ui'
 
 export function ReactionPicker({
+  anchor,
   message,
   online,
   close,
@@ -13,6 +14,7 @@ export function ReactionPicker({
   online: boolean
   close: () => void
   changed: (reaction: string) => void
+  anchor?: HTMLElement
 }) {
   const [status, setStatus] = useState<'ready' | 'sending' | 'unknown'>('ready')
   const submitted = useRef(false)
@@ -35,11 +37,11 @@ export function ReactionPicker({
     }
   }
   return (
-    <Modal title="React to message" onClose={close}>
+    <Modal anchor={anchor} title="React to message" onClose={close}>
       <blockquote className="reaction-preview">{message.text}</blockquote>
       {status === 'ready' ? (
         <>
-          <p>{online ? 'Choose an emoji to react.' : 'Offline. Reconnect to react.'}</p>
+          {!online && <p>Offline. Reconnect to react.</p>}
           <div className="reaction-options">
             {reactions.map((value) => (
               <button

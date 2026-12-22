@@ -168,6 +168,12 @@ for (const width of [390, 1366]) {
       await page.getByLabel('Search loaded messages').click()
       const search = page.getByPlaceholder('Search loaded messages')
       await search.fill('Beautiful day')
+      await expect(page.locator('[data-current-match]')).toContainText('Beautiful day')
+      await expect(inline).toHaveAttribute('src', thumbUrl!)
+      expect(requests).toHaveLength(2)
+      await page.getByLabel('Search loaded messages').click()
+      if (width < 760) await page.getByLabel('Back to chats').click()
+      await page.getByLabel('Manage device').click()
       await expect(inline).toHaveCount(0)
       await expect
         .poll(() =>
@@ -182,9 +188,6 @@ for (const width of [390, 1366]) {
         )
         .toBe(false)
       preview.jpeg = 'AQID'
-      await page.getByLabel('Search loaded messages').click()
-      if (width < 760) await page.getByLabel('Back to chats').click()
-      await page.getByLabel('Manage device').click()
       await page.getByText('Open personal chats').click()
       await page.getByText('Taylor').click()
       await expect(page.getByRole('button', { name: 'View photo' })).toHaveText('View photo')

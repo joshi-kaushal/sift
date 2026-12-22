@@ -177,3 +177,11 @@ The development computer can be switched off during daily use. Target an always-
 The owner chose closed-app Web Push with Sift’s own mute and archive rules from D28. A phone mute cannot be inferred from this gateway. Explain this in Settings. Personal alerts, group alerts and lock-screen previews each default off. Request permission only when a chat type is enabled. Extend D31 with silent service worker alerts that return to Sift without opening a thread.
 
 Use `web-push` for payload encryption and VAPID authentication. This adds a browser provider to the delivery path. Limit registration to the signed-in session so closing a window can preserve delivery without retaining a push address after server restart. A fresh login requires fresh opt-in. See [Web Push privacy](SECURITY.md#web-push-privacy).
+
+## D37 · Self-hosted search and chat actions
+
+On 2026-12-22 the owner reaffirmed [D01](#d01--one-owner-per-deployment). Sift stays self-hosted with one linked account. Exclude multi-tenancy from the roadmap.
+
+Keep [D05](#d05--request-recent-history). Search synced text on demand in bounded batches, with no persisted index. This takes longer on large inboxes and avoids maintaining another message store. Keep group content out of ordinary Personal name filtering. Explicit all-chat message search includes groups. Search the archive separately.
+
+Use anchored, nonmodal popovers for organization, reactions and the first message action menu. Keep confirmation dialogs for destructive or uncertain actions and forms for editing or choosing a destination.

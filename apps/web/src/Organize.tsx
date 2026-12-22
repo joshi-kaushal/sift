@@ -10,7 +10,6 @@ import {
 import { linkRequest } from './linkRequest'
 import { Button, Modal } from './ui'
 import { ChatRow } from './App'
-import { Avatar } from './Avatar'
 
 export function OrganizedRow({
   chat,
@@ -21,8 +20,9 @@ export function OrganizedRow({
   chat: Chat
   active: boolean
   open: () => void
-  organize: () => void
+  organize: (anchor: HTMLElement) => void
 }) {
+  const trigger = useRef<HTMLButtonElement>(null)
   const press = useRef<{ id: number; x: number; y: number; timer: number } | null>(null)
   const suppressClick = useRef(false)
   function cancel() {
@@ -33,7 +33,7 @@ export function OrganizedRow({
   function showMenu() {
     cancel()
     suppressClick.current = true
-    organize()
+    if (trigger.current) organize(trigger.current)
   }
   return (
     <div
@@ -67,6 +67,10 @@ export function OrganizedRow({
       onPointerCancel={cancel}
       onPointerLeave={cancel}
       onDragStart={(event) => event.preventDefault()}
+      onMouseDownCapture={(event) => {
+        // A touch hold can synthesize a mouse press on release and steal focus from the popover.
+        if (suppressClick.current) event.preventDefault()
+      }}
       onClickCapture={(event) => {
         // A long press can finish with a synthetic click. Keep keyboard activation intact.
         if (suppressClick.current && event.detail !== 0) {
@@ -78,10 +82,11 @@ export function OrganizedRow({
       <ChatRow chat={chat} active={active} open={open} readOnly />
       <Button
         className="organize-button"
+        ref={trigger}
         aria-label={'Organize ' + chat.name}
         aria-haspopup="dialog"
         title="Organize chat"
-        onClick={organize}
+        onClick={(event) => organize(event.currentTarget)}
       >
         <Ellipsis size={19} />
       </Button>
@@ -90,6 +95,7 @@ export function OrganizedRow({
 }
 
 export function Organize({
+  anchor,
   chat,
   online,
   close,
@@ -99,6 +105,7 @@ export function Organize({
   online: boolean
   close: () => void
   saved: (preferences: ChatPreferences, counts: ChatCounts) => void
+  anchor: HTMLElement
 }) {
   const [busy, setBusy] = useState(false)
   const [error, fail] = useState('')
@@ -126,20 +133,13 @@ export function Organize({
   }
   return (
     <Modal
-      title="Organize chat"
+      title={chat.name}
+      anchor={anchor}
       onClose={() => {
         if (!busy) close()
       }}
     >
-      <div className="flex items-center gap-3 mb-5">
-        <Avatar chat={chat} />
-        <div className="min-w-0">
-          <strong dir="auto" className="block truncate">
-            {chat.name}
-          </strong>
-          <small className="text-[var(--quiet)]">Changes apply only in Sift.</small>
-        </div>
-      </div>
+      <small className="block px-3 pb-2 text-[var(--quiet)]">Changes apply only in Sift.</small>
       <fieldset disabled={busy || !online} className="organize-actions">
         {!archived && (
           <button onClick={() => void change('pinned')}>

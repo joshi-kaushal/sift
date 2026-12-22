@@ -164,6 +164,7 @@ export function ReadControls() {
 function ShortcutGuide({ mock }: { mock: boolean }) {
   const bindings = [
     ['Search chats', 'Ctrl + K'],
+    ['Search messages across chats', 'Enter in chat search'],
     ['Move through chats', '↓ / ↑'],
     ['Open focused chat', 'Enter'],
     ...(!mock ? [['New chat', 'Ctrl + Shift + K']] : []),

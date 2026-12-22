@@ -9,6 +9,8 @@ import {
   phoneCodeSchema,
   type Message,
   personalQuery,
+  searchQuery,
+  searchMessages,
   replySchema,
   groupId,
   groupQuery,
@@ -387,6 +389,24 @@ export function createLinkApp(
         return
       }
       res.type(result.type).send(result.bytes)
+    })
+    // Search has no opening, read, media or message-action side effects.
+    routes.post('/search', async (req, res) => {
+      const parsed = searchQuery.safeParse(req.body)
+      if (!parsed.success) return void res.sendStatus(400)
+      const { term, pages } = parsed.data
+      if (pages.some(({ chatId }) => !listed.get(res.locals.id)?.has(chatId)))
+        return void res.sendStatus(403)
+      await respond(res, () =>
+        Promise.all(
+          pages.map(async (query) => {
+            const page = await inbox
+              .history(query, groupId.safeParse(query.chatId).success)
+              .catch(() => null)
+            return page && searchMessages(page, term)
+          }),
+        ),
+      )
     })
     // Keep chat identifiers out of browser URLs and access logs.
     routes.post('/history', async (req, res) => {

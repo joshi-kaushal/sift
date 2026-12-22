@@ -78,7 +78,7 @@ export function useChatNavigation(
     const target = event.target
     if (
       !(target instanceof HTMLElement) ||
-      (target !== search.current && !target.matches('.chat-row'))
+      (target !== search.current && !target.matches('.chat-row,.message-hit'))
     )
       return
     if (event.key === 'Escape' && search.current?.value) {
@@ -87,8 +87,14 @@ export function useChatNavigation(
       focusSearch()
       return
     }
+    if (event.key === 'Enter' && target === search.current && !event.repeat) {
+      event.currentTarget.querySelector<HTMLButtonElement>('.search-all')?.click()
+      return
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    const rows = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.chat-row'))
+    const rows = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>('.chat-row,.message-hit'),
+    )
     const index = rows.indexOf(target)
     event.preventDefault()
     if (event.key === 'ArrowDown') rows[index + 1]?.focus()

@@ -5,7 +5,7 @@ The first usable release is **personal text**. The mock build is a development c
 ## Current priorities
 
 1. Keyboard navigation and the in-app shortcut guide are complete.
-2. Improve performance and simplify frequent actions. Review menus and popovers before adding more dialogs.
+2. Anchored chat and message menus, reactions and [message search](../README.md#find-a-message) are available. Validate search latency on a large synced inbox and check mobile touch behavior on a phone.
 3. Fix known issues, starting with sent audio and read behavior. Document gaps the gateway cannot recover.
 4. Add AMOLED black and a WhatsApp-inspired theme alongside existing appearance options.
 5. Prepare and verify the private, always-on deployment on Railway / Amadeus. Keep [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).

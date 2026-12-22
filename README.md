@@ -66,7 +66,7 @@ Stop both services with `docker compose --env-file .local/pairing/link.env -f co
 
 ### Browse chats
 
-After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to open a group and send a text. Each page filters up to 30 recent gateway chats. Use **Load more chats** even if the current page has no matches. Search covers loaded conversations in the selected filter.
+After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to open a group and send a text. Each page filters up to 30 recent gateway chats. Use **Load more chats** even if the current page has no matches. Typing in the sidebar filters loaded chat names in the selected tab. [Message search](#find-a-message) can look beyond that list.
 
 Open a conversation and scroll up for older messages. When the linked device only has one message, check the phone for earlier history. Names and profile pictures can be missing. Sift shows initials when a thumbnail is unavailable.
 
@@ -83,6 +83,12 @@ On this computer open [the local preview](http://localhost:3120/) in a regular b
 On iPhone use [Safari’s Share → Add to Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios). On Android use the [install option in Chrome’s menu](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid).
 
 **Linking on the same phone.** Sift offers [phone-number pairing](https://faq.whatsapp.com/1324084875126592) while the gateway is waiting to link. Sift hides the code when you switch away. Return and select **Show code again** if needed. Sift clears the display after 90 seconds. WhatsApp controls actual validity. Once connected, other browsers on that server just need the Sift passphrase.
+
+### Find a message
+
+- **Across chats** — Type in the sidebar, then press **Enter** or choose **Search messages in all chats**. This includes personal and group conversations even from the Personal tab. Open Archived to search archived chats separately. Choose **Search more messages** to continue in batches. Only history synced to the gateway is available.
+- **In a chat** — Choose the magnifying glass or press **Ctrl+Shift+F**. Sift highlights matches alongside surrounding messages. **Enter** moves to an older match and **Shift+Enter** moves to a newer one. Choose **Search earlier messages** to include another page.
+- **Read receipts** — Searching and opening a result in search mode stay passive. Leaving search resumes the usual rules for the focused chat. Sift keeps the results in memory. Edit the sidebar query or close the results to clear them.
 
 ### Keyboard shortcuts
 

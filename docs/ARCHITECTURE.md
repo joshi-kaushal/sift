@@ -10,6 +10,12 @@ The overview accepts `scope=Personal` by default. Only `All` and `Groups` includ
 
 Each page covers up to 30 raw records. The history cursor combines an inclusive timestamp with the number of raw records already consumed at that second. Merge by message ID and preserve the scroll position. This assumes stable gateway ordering within the second. Concurrent changes can still shift offsets. Manual refresh resets paging. Do not treat this snapshot as an event stream.
 
+## Searching messages
+
+Sidebar typing filters names locally. Explicit message search fetches the paged All overview, limited to the inbox or archive selected by the owner. The browser posts the term and up to three listed chat IDs with optional history cursors to `/api/link/search`. Use the same verified merged history path without registering media, opening the chat, granting action targets or sending reads. Validate the browser session again before returning match excerpts, message IDs, timestamps and cursors. A failed history page leaves an explicit gap.
+
+Each search step scans up to 30 pages, stopping early after a batch brings the step to 50 or more hits. Prioritize recent chats, keep older cursors for subsequent batches and deduplicate by chat and message ID. A changed query discards pending work. Selecting a hit opens the normal thread in passive search mode, loading earlier pages up to the observed depth. A changed or missing target can become unavailable.
+
 ## Chat organization
 
 The signed-in browser posts an exact listed chat ID, one setting and the desired boolean to `/api/link/organize`. This requires no history request. Recheck the device and browser before saving. Only count distinct unmuted, unarchived chats toward tab totals. Changing preferences never clears arrivals. Other browsers pick up changes on their next overview refresh. A changed revision invalidates older merged pages.

@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowLeft, X } from 'lucide-react'
 import { cva } from 'class-variance-authority'
@@ -32,25 +32,86 @@ export function Modal({
   children,
   onClose,
   onBack,
+  anchor,
 }: {
   title: string
   children: ReactNode
   onClose: () => void
   onBack?: () => void
+  anchor?: HTMLElement
 }) {
+  const [box, panel] = useState<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    if (!anchor || !box) return
+    function position() {
+      if (!box || !anchor) return
+      const rect = anchor.getBoundingClientRect()
+      const gap = 8
+      const left = Math.max(
+        gap,
+        Math.min(rect.right - box.offsetWidth, innerWidth - box.offsetWidth - gap),
+      )
+      const top =
+        rect.bottom + gap + box.offsetHeight <= innerHeight
+          ? rect.bottom + gap
+          : rect.top - box.offsetHeight - gap
+      box.style.left = left + 'px'
+      box.style.top = Math.max(gap, Math.min(top, innerHeight - box.offsetHeight - gap)) + 'px'
+    }
+    position()
+    const resize = new ResizeObserver(position)
+    resize.observe(box)
+    resize.observe(anchor)
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', position, true)
+    return () => {
+      resize.disconnect()
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
+    }
+  }, [anchor, box])
   return (
-    <Dialog.Root open onOpenChange={onClose}>
+    <Dialog.Root key={anchor ? 'popover' : 'modal'} open modal={!anchor} onOpenChange={onClose}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-10 bg-black/40" />
-        <Dialog.Content aria-describedby={undefined} className="modal">
-          <div className="flex items-center justify-between mb-4">
+        {!anchor && <Dialog.Overlay className="fixed inset-0 z-10 bg-black/40" />}
+        <Dialog.Content
+          ref={panel}
+          aria-describedby={undefined}
+          className={anchor ? 'action-popover' : 'modal'}
+          onOpenAutoFocus={(event) => {
+            if (!anchor) return
+            event.preventDefault()
+            if (event.target instanceof HTMLElement)
+              event.target
+                .querySelector<HTMLElement>('button:not([data-dismiss]):enabled')
+                ?.focus({ preventScroll: true })
+          }}
+          onEscapeKeyDown={() => anchor?.focus({ preventScroll: true })}
+          onKeyDown={(event) => {
+            if (!anchor || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key))
+              return
+            const actions = Array.from(
+              event.currentTarget.querySelectorAll<HTMLElement>(
+                'button:not([data-dismiss]):enabled',
+              ),
+            )
+            if (!actions.length) return
+            event.preventDefault()
+            const step = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1
+            actions[
+              (actions.indexOf(event.target as HTMLElement) + step + actions.length) %
+                actions.length
+            ].focus()
+          }}
+        >
+          <div className={anchor ? 'popover-heading' : 'flex items-center justify-between mb-4'}>
             {onBack && (
               <Button aria-label="Back to settings" className="-ml-2 mr-1" onClick={onBack}>
                 <ArrowLeft size={20} />
               </Button>
             )}
             <Dialog.Title className="font-semibold text-lg mr-auto">{title}</Dialog.Title>
-            <Button aria-label="Close" onClick={onClose}>
+            <Button data-dismiss="" aria-label="Close" onClick={onClose}>
               <X />
             </Button>
           </div>

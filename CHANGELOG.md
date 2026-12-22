@@ -6,6 +6,9 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Search synced messages across personal and group chats, or search archived chats separately. Jump to a match in context, navigate highlights and load earlier messages.
+- Open chat actions, message options and reactions beside their controls. Keep destructive confirmations explicit. Reuse unchanged chat previews and date formatters.
+
 - Add keyboard shortcuts for chat navigation, new chats, message search and the composer. Open the guide with Ctrl+/ (⌘+/ on Mac) or from Settings.
 
 - Simplify account and chat wording, remove the linked inbox footer and place Install Sift alongside Sign out and Unlink device.

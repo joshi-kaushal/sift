@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint** — Keyboard navigation is ready. Start [performance and interaction polish](#5k--performance-and-interaction-polish), then follow the [current priorities](docs/ROADMAP.md#current-priorities) in order. Keep development on loopback. Verify read receipts on the spare phone and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — The first [interaction and search pass](#5k--performance-and-interaction-polish) is ready for owner feedback. Next address [known issues](#5l--known-issues) in the self-hosted app. Keep development on loopback. Verify read receipts on the spare phone and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -268,8 +268,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 ### 5K · Performance and interaction polish
 
-- [ ] Measure inbox startup, switching chats and scrolling loaded history with fictional data. Recheck the same flows after changes.
-- [ ] Review chat and message actions for compact menus or anchored popovers. Keep explicit confirmation for destructive actions. Check keyboard focus, Escape, touch targets and small screens.
+- [x] Measure the fictional inbox in local Chrome at 1366 × 820. In three warm runs the median time to the first bubble changed from 94 to 86 ms, switching from 10 to 6 ms per chat and scrolling stayed at 7 ms per frame. These small samples do not predict gateway or phone performance.
+- [x] Use anchored popovers for organizing chats, reactions and message actions. Retain confirmations. Check arrows, Escape, outside clicks, right-click, touch holds and narrow screens.
+- [x] Search synced messages across the inbox and separately in Archived. Jump to older messages, highlight matches, preserve context and drafts and keep search passive. Check simulated partial failure and authorization.
+- [ ] Check real gateway latency on a large synced inbox and verify popover placement with the phone keyboard open.
 
 ### 5L · Known issues
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import { AtSign, RefreshCw, Search, Users } from 'lucide-react'
+import { Highlight } from './MessageSearch'
 import {
   groupInfoSchema,
   mentionLimit,
@@ -268,8 +269,17 @@ export function useMentionPicker(
   return { trigger, panel, summary, edit, keyDown, close, open: !!match }
 }
 
-export function MentionText({ message, people }: { message: Message; people: Directory }) {
-  if (!message.mentions?.length) return message.text
+export function MentionText({
+  message,
+  people,
+  term = '',
+}: {
+  message: Message
+  people: Directory
+  term?: string
+}) {
+  if (!message.mentions?.length)
+    return term ? <Highlight text={message.text} term={term} /> : message.text
   const names = new Map<string, string>()
   for (const id of message.mentions) {
     const member = people.byId.get(id)
@@ -282,6 +292,8 @@ export function MentionText({ message, people }: { message: Message; people: Dir
       <strong key={i} className="mention-name">
         @{names.get(part)}
       </strong>
+    ) : term ? (
+      <Highlight key={i} text={part} term={term} />
     ) : (
       part
     ),
