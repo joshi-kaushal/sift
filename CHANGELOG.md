@@ -6,7 +6,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
-- Reopen named MP3 and Ogg attachments when the gateway stores them as `.mpga` and `.oga`. Recognize the `audio/wave` content type for WAV files.
+- Reopen named MP3 and Ogg attachments when the gateway stores them as `.mpga` and `.oga`. Recognize the `audio/wave` content type for WAV files. Remove the resolved audio warning from Settings.
 
 - Search synced messages across personal and group chats, or search archived chats separately. Jump to a match in context, navigate highlights and load earlier messages.
 - Open chat actions, message options and reactions beside their controls. Keep destructive confirmations explicit. Reuse unchanged chat previews and date formatters.

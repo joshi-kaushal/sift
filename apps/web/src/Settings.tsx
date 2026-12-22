@@ -1,7 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ReadPrivacy } from './readPrivacy'
 import {
-  AudioLines,
   Bell,
   CheckCheck,
   ChevronRight,
@@ -80,11 +79,6 @@ const issues = [
     Smile,
     'Missing reactions',
     'Sift can miss reactions added, changed or removed while disconnected. Chat history can’t fill those gaps. Check WhatsApp for the latest reactions.',
-  ],
-  [
-    AudioLines,
-    'Sent audio files',
-    'An audio attachment you sent may fail to reopen. Try opening it on your phone or use the original file.',
   ],
   [
     MessagesSquare,

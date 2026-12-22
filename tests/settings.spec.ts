@@ -41,7 +41,7 @@ test('linked appearance and known issues stay local', async ({ page }) => {
   await button('Known issues').click()
   const issues = page.getByRole('dialog', { name: 'Known issues' })
   await expect(issues).toContainText('Missing reactions')
-  await expect(issues).toContainText('Sent audio files')
+  await expect(issues).not.toContainText('Sent audio files')
   expect(await issues.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
   await button('Back to settings').click()
   await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')

@@ -103,7 +103,7 @@ Open **Settings → Keyboard shortcuts** or press **Ctrl+/** for the guide. On M
 
 Open the gear beside **Refresh chats**. Choose **Light** or **Dark**, or select **System** to follow your device. Sift saves only the theme name in this browser and applies it on sign-in and in the inbox. If storage is blocked, the choice lasts until reload.
 
-**Known issues** explains gaps in reactions, reopening sent audio, tab counts, gray ticks and incomplete history. Use the back arrow to return to Settings or Escape to close it. [Privacy](#new-messages-ticks-and-read-receipts) controls how Sift marks incoming texts as read.
+**Known issues** explains gaps in reactions, tab counts, gray ticks and incomplete history. Use the back arrow to return to Settings or Escape to close it. [Privacy](#new-messages-ticks-and-read-receipts) controls how Sift marks incoming texts as read.
 
 ### Notifications
 
@@ -172,7 +172,7 @@ In a linked personal or group conversation, click the paperclip, paste a file in
 
 Send one file at a time. Upload progress covers the transfer to Sift. The sending indicator then waits for the gateway. If delivery is unknown, check WhatsApp before dismissing the warning and selecting the file again. Sift keeps no upload queue.
 
-Tap an eligible synced filename to fetch the file on demand. Compatible audio and video can play in the browser. Choose **Download** to save a copy. A file may be unavailable if expired, oversized, view-once or missing the metadata needed to verify it. Reopening a sent audio file [failed in one owner check](docs/ROADMAP.md#later-scope).
+Tap an eligible synced filename to fetch the file on demand. Compatible audio and video can play in the browser. Choose **Download** to save a copy. A file may be unavailable if expired, oversized, view-once or missing the metadata needed to verify it.
 
 ### Voice notes
 

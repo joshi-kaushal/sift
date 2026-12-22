@@ -207,7 +207,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 ### 5A · Settings and known issues
 
 - [x] Share appearance controls across the mock and linked inboxes. Apply the browser’s theme before sign-in. Fall back to System for an invalid or inaccessible preference.
-- [x] Explain read controls and known issues without changing WhatsApp settings. Keep the eye control in personal chats. Check disconnected reactions, sent audio, tab counts, gray ticks and older history in the help text.
+- [x] Explain read controls and known issues without changing WhatsApp settings. Keep the eye control in personal chats. Check disconnected reactions, tab counts, gray ticks and older history in the help text.
 - [x] Check theme switching, persistence, system changes, blocked storage, keyboard return and navigation with fictional data. Inspect the layout at 320 pixels and run Chrome checks at 390 and 1366 pixels.
 - [x] Pass 85 offline tests, 37 Chrome tests, type checks, lint, formatting and both builds. Restart only Sift. Both services reported healthy, the served assets matched the tested files and signed-out inbox access returned 401. No live conversation was opened.
 
@@ -276,7 +276,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 ### 5L · Known issues
 
 - [x] Accept the gateway’s MP3 and Ogg suffixes and WAV content type while retaining file integrity, identity and origin checks. Verify synthetic audio and keep the owner’s confirmed voice-note playback separate.
-- [ ] Recheck the original named attachment after the fix. Verify read behavior on both phones. Separate recoverable issues from missing gateway data for reactions and unread counts.
+- [x] The owner successfully reopened the previously failing audio attachment after the fix.
+- [ ] Verify read behavior on both phones. Separate recoverable issues from missing gateway data for reactions and unread counts.
 
 ### 5M · Appearance
 
@@ -309,4 +310,4 @@ The owner will run these together later with the spare account and a consenting 
 - [ ] Tap the header. Compare the picture, description, participants and admin labels. Search by name and available number. Have an admin change the description or posting rule and verify the update without reloading.
 - [ ] Type @ and choose a participant. Check the recipient sees a real mention. Reply with a mention, remove one while editing and confirm that an incoming mention displays the right name.
 - [ ] React to a sent and a received message. Have two members react to one bubble. Change or remove one reaction. Refresh and verify the others remain. Keep Sift open during these steps because disconnected reactions can be missed.
-- [ ] Exchange a captioned photo, short MP4, PDF and audio file. Open eligible originals and check playback. Reopening sent audio is a known issue. Record, review and exchange a voice note, including a quoted reply.
+- [ ] Exchange a captioned photo, short MP4, PDF and audio file. Open eligible originals and check playback. Record, review and exchange a voice note, including a quoted reply.
