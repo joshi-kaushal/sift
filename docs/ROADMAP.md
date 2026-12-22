@@ -8,7 +8,7 @@ The first usable release is **personal text**. The mock build is a development c
 2. Anchored chat and message menus, reactions and [message search](../README.md#find-a-message) are available. Validate search latency on a large synced inbox and check mobile touch behavior on a phone.
 3. Reopening sent audio is verified. Check read behavior next and document gaps the gateway cannot recover.
 4. [Appearance](../README.md#settings-and-known-issues) includes ten curated palettes, WhatsApp-inspired Classic and a separate True black switch. Check the full-screen settings on a phone. Custom accent colors can follow later.
-5. Prepare and verify the private, always-on deployment on Railway / Amadeus. Keep [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
+5. Prepare the [private Railway deployment](DECISIONS.md#d39--railway-hosts-both-services). Run Sift and its gateway independently of the owner's laptop. Keep [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
 6. Build the public Sift homepage at `sift.kshl.link` with setup, documentation, limitations, privacy guidance and support. Keep the private inbox separate.
 
 ## Delivery sequence

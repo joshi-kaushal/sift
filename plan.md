@@ -248,7 +248,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 ### 5G · Private HTTPS readiness
 
 - [x] Support one configured private origin. Test local-only setup, independent logins, mixed origins, invalid addresses, proxy headers and sign-out with fictional data.
-- [ ] Before deployment, confirm the always-on host, private phone route, setup access, gateway address and separate persistent storage. Keep the development PC out of the production path. Deployment requires separate approval.
+- [x] Confirm [Railway](docs/DECISIONS.md#d39--railway-hosts-both-services) as the always-on host for Sift and the gateway. Keep the development PC out of the production path. See [Phase 6](#6--production-readiness-and-deployment) for remaining checks. Deployment requires separate approval.
 - [ ] Verify mobile installation and access with the development PC off. Confirm that the gateway remains private and that restarting the app preserves the linked account.
 
 ### 5H · Optional Web Push
@@ -288,7 +288,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 ### 6 · Production readiness and deployment
 
 - [x] Run the [isolated app recovery rehearsal](docs/SECURITY.md#isolated-app-recovery-rehearsal) with fictional credentials. Verify local-only setup, simulated private sign-in, restart, invalidation of old sessions and restoration of the owner file and push keys.
-- [ ] Verify private routing, administrative setup access and the gateway address for HTTP and WebSocket traffic. Test separate persistent storage, backup, restore and rollback before seeking deployment approval.
+- [ ] Verify private phone access and first-time administrative setup on Railway. Test the [private gateway hostname](https://docs.railway.com/networking/private-networking/how-it-works) for HTTP and WebSocket traffic. Keep the local Compose address working.
+- [ ] Verify separate [Railway volumes](https://docs.railway.com/volumes/reference), including write access for the app's unprivileged user. Test backup, restore and rollback before seeking deployment approval.
 - [ ] Test mobile installation, notifications and recovery with the development PC off.
 
 ### 7 · Public website

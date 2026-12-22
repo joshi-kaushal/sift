@@ -193,3 +193,7 @@ On 2026-12-22 the owner chose ten palettes with an independent True black switch
 This updates the storage choice in [D30](#d30--browser-appearance-and-read-controls). Read the previous `theme` mode when `sift.appearance` is absent. Save only the mode, palette name and True black preference in this browser. If saving fails, keep the current selection in memory until reload. Appearance never changes account-wide privacy controls.
 
 Show Settings in place of the chat list on desktop so the open conversation serves as a live preview. Use the full screen on phones with a sample conversation and browser back navigation.
+
+## D39 · Railway hosts both services
+
+The owner chose their Railway account for both Sift and the WhatsApp gateway. Both must work with the owner's laptop powered off. Keep the local preview for development. This confirms the hosting target in [D35](#d35--separate-development-from-daily-hosting). Keep the inbox private and the public website separate. Provisioning and production deployment still require explicit approval.
