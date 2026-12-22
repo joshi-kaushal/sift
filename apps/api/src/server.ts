@@ -10,10 +10,18 @@ import {
 } from '@sift/whatsapp-adapter'
 import { readFileSync } from 'node:fs'
 import { createApp } from './app.js'
-import { createLinkApp, fileOwner } from './link.js'
+import { createLinkApp } from './link.js'
+import { fileOwner, publicOwner } from './owner.js'
 import { pushProvider } from './push.js'
 
 const pairing = process.env.SIFT_LINK === 'true'
+const hosted =
+  process.env.SIFT_PUBLIC_ORIGIN !== undefined ||
+  process.env.SIFT_OWNER_RECORD !== undefined ||
+  process.env.SIFT_TOTP_SECRET !== undefined ||
+  process.env.SIFT_GATEWAY_NETWORK === 'railway'
+if (hosted && (!pairing || process.env.SIFT_PRIVATE_ORIGIN || process.env.SIFT_SETUP_DIGEST))
+  throw Error('Invalid public server configuration')
 const root = new URL('../../web/dist/', import.meta.url)
 function linkedApp() {
   const key = process.env.SIFT_GATEWAY_KEY ?? ''
@@ -23,7 +31,14 @@ function linkedApp() {
   const build = createHash('sha256').update(entry).digest('hex').slice(0, 16)
   const app = createLinkApp(
     createDevice(key, fetch, live.bindAccount),
-    fileOwner('/sift/state/owner', process.env.SIFT_SETUP_DIGEST ?? ''),
+    hosted
+      ? publicOwner(
+          process.env.SIFT_PUBLIC_ORIGIN ?? '',
+          process.env.SIFT_OWNER_RECORD ?? '',
+          process.env.SIFT_TOTP_SECRET ?? '',
+          '/sift/state/otp-counter',
+        )
+      : fileOwner('/sift/state/owner', process.env.SIFT_SETUP_DIGEST ?? ''),
     Date.now,
     createInbox(key),
     live,

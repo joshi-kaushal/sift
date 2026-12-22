@@ -8,7 +8,7 @@ The first usable release is **personal text**. The mock build is a development c
 2. Anchored chat and message menus, reactions and [message search](../README.md#find-a-message) are available. Validate search latency on a large synced inbox and check mobile touch behavior on a phone.
 3. Reopening sent audio is verified. Check read behavior next and document gaps the gateway cannot recover.
 4. [Appearance](../README.md#settings-and-known-issues) includes ten curated palettes, WhatsApp-inspired Classic and a separate True black switch. Check the full-screen settings on a phone. Custom accent colors can follow later.
-5. Prepare the [private Railway deployment](DECISIONS.md#d39--railway-hosts-both-services). Run Sift and its gateway independently of the owner's laptop. Keep [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
+5. Prepare [Railway Hobby with public HTTPS and two factors](DECISIONS.md#d40--public-https-with-two-factors). Keep the WhatsApp gateway private and [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
 6. Build the public Sift homepage at `sift.kshl.link` with setup, documentation, limitations, privacy guidance and support. Keep the private inbox separate.
 
 ## Delivery sequence
@@ -20,8 +20,8 @@ The first usable release is **personal text**. The mock build is a development c
 | 2 · Gateway | Private authenticated access, pairing, session recovery, contacts, chats, history and events | Spare account linked. Personal previews match phone. Live incoming reply confirmed. Verify recovery, group browsing and deeper history against the phone. |
 | 3 · Messaging | Personal text milestone, then group text and richer actions | Owner confirmed two-way personal text. Delivery indicators, Sift arrival counts and account-wide read controls implemented. Verify receipt propagation on the spare phone. The linked preview includes the group messaging features below. Verify against the [group checklist](../plan.md#group-phone-checks). |
 | 4 · Multimedia | Attachments and voice notes | Personal uploads, inline photo previews, voice recording and on-demand playback implemented in the linked preview. Verify native voice notes in both directions on a phone and check temporary file cleanup. |
-| 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | [Installable builds](../README.md#install-sift), theme controls and [keyboard shortcuts](../README.md#keyboard-shortcuts) are available. Verify native installation on desktop, then phones over private HTTPS. Check accessibility, slow networks, reconnect and mobile keyboard behavior. |
-| 6 · Production | Always-on private hosting, independent of the development PC | The [isolated app rehearsal](SECURITY.md#isolated-app-recovery-rehearsal) passed for owner and push key recovery. Verify [private HTTPS](SECURITY.md#private-https-origin), mobile access, persistent storage, gateway recovery and rollback. Obtain explicit approval before deploying. |
+| 5 · Refinement | Installable PWA, optional notifications, shortcuts and performance | [Installable builds](../README.md#install-sift), theme controls and [keyboard shortcuts](../README.md#keyboard-shortcuts) are available. Verify native installation on desktop, then phones over HTTPS. Check accessibility, slow networks, reconnect and mobile keyboard behavior. |
+| 6 · Production | Always-on hosting, independent of the development PC | The [isolated rehearsal](SECURITY.md#isolated-app-recovery-rehearsal) passed for local recovery and public two-factor sign-in. Verify hosted HTTPS, mobile access, persistent storage, gateway recovery and rollback. Obtain explicit approval before deploying. |
 
 ## First usable release
 
@@ -41,7 +41,7 @@ The first usable release is **personal text**. The mock build is a development c
 - **Media.** Test personal attachments on the spare phone, including captions, filename preservation, codec support and expired files. Verify native mobile file pickers, microphone permissions, interruptions and voice playback after refresh.
 - **Sent attachments after expiry · post-MVP, low priority.** Decide separately whether access after expiry warrants retaining a private copy.
 - **Read receipts.** Settings → Privacy has independent personal and group switches, both on by default. Verify the effect on the phone and complete the [public launch checklist](../plan.md#read-receipt-launch-checklist), including the website disclosure before distribution.
-- **Phone-number pairing.** The owner confirmed [pairing by code](PHASE-0.md#phone-number-pairing) on the spare account. QR remains available. Verify session recovery after a gateway restart. Physical phone access to Sift still requires private HTTPS.
+- **Phone-number pairing.** The owner confirmed [pairing by code](PHASE-0.md#phone-number-pairing) on the spare account. QR remains available. Verify session recovery after a gateway restart and phone access over HTTPS.
 - **Notifications.** Optional [Web Push](../README.md#notifications) uses Sift’s own mute and archive choices. Check provider delivery with the app closed on desktop, Android and an installed iPhone app. Verify silence after sign-out, during an open inbox and for muted or archived chats.
 
 ## Design throughout

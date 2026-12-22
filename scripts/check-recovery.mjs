@@ -8,6 +8,8 @@ import { readdir, readFile, rename, statfs, writeFile } from 'node:fs/promises'
 import { request } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import process from 'node:process'
+import { Secret, TOTP } from 'otpauth'
+import { ownerRecord } from './apps/api/dist/owner.js'
 
 const state = '/sift/state'
 assert(process.getuid?.() === 1000, 'Expected the unprivileged app user')
@@ -102,4 +104,27 @@ for (const [i, file] of files.entries()) {
   await writeFile(file, snapshot[i], { flag: 'wx', mode: 0o600 })
 }
 await run(verifyLogin)
-console.log('Passed isolated setup, restart, session expiry and owner + push key restore.')
+const origin = 'https://sift.example.org'
+const totp = new TOTP({ secret: new Secret({ size: 20 }) })
+delete env.SIFT_SETUP_DIGEST
+delete env.SIFT_PRIVATE_ORIGIN
+env.SIFT_PUBLIC_ORIGIN = origin
+env.SIFT_GATEWAY_NETWORK = 'railway'
+env.SIFT_OWNER_RECORD = (await ownerRecord(passphrase)).toString('hex')
+env.SIFT_TOTP_SECRET = totp.secret.base32
+let otp
+await run(async () => {
+  await call('owner', local, 403)
+  const { data } = await call('owner', origin, 200)
+  assert(data.totp && !data.setup && !data.signedIn)
+  await call('login', origin, 401, { body: { passphrase } })
+  otp = totp.generate()
+  const { cookie } = await call('login', origin, 200, { body: { passphrase, otp } })
+  await call('notifications', origin, 200, { cookie })
+})
+await run(async () => {
+  await call('login', origin, 401, { body: { passphrase, otp } })
+})
+console.log(
+  'Passed isolated setup, restart, owner + push key restore and public two-factor sign-in.',
+)

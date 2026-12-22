@@ -8,6 +8,7 @@
     "@sift/shared": "*",
     "@sift/whatsapp-adapter": "*",
     "express": "^5",
+    "otpauth": "9.6.0",
     "web-push": "^4.0.0"
   },
   "devDependencies": {

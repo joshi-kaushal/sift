@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createDevice } from '@sift/whatsapp-adapter'
 import { createLinkApp, fileOwner } from '../apps/api/src/link.js'
+import { publicOwner, ownerRecord } from '../apps/api/src/owner.js'
+import { TOTP } from 'otpauth'
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -55,6 +57,58 @@ it('allows only a signed-in owner to request a temporary web pairing code while 
 })
 
 describe('owner access', () => {
+  it('requires both factors on the exact public host and consumes a code across restarts', async () => {
+    const Origin = 'https://sift.example.org'
+    const site = { ...headers, Host: 'sift.example.org', Origin }
+    const path = join(await mkdtemp(join(tmpdir(), 'sift-auth-')), 'counter')
+    const record = (await ownerRecord(passphrase)).toString('hex')
+    const generator = new TOTP()
+    const secret = generator.secret.base32
+    const now = 1800000000000
+    const otp = generator.generate({ timestamp: now })
+    const start = (time = now) =>
+      request(createLinkApp(device(), publicOwner(Origin, record, secret, path), () => time))
+    for (const origin of [
+      'http://sift.example.org',
+      Origin + '/',
+      'https://localhost',
+      Origin + ':8443',
+    ]) {
+      expect(() => publicOwner(origin, record, secret, path)).toThrow('Invalid public')
+    }
+    expect(() => publicOwner(Origin, record, '', path)).toThrow('sign-in configuration')
+    const app = start()
+    const login = (body: object) => app.post('/api/link/login').set(site).send(body)
+    await app.get('/api/link/owner').set(headers).expect(403)
+    await app
+      .get('/api/link/owner')
+      .set(site)
+      .expect(200, { setup: false, signedIn: false, totp: true })
+    await login({ passphrase, otp }).set('Origin', headers.Origin).expect(403)
+    await login({ passphrase, code: 'setup', otp }).expect(403)
+    await login({ passphrase }).expect(401)
+    await login({ passphrase, otp: generator.generate({ timestamp: now - 90000 }) }).expect(401)
+    await login({ passphrase: 'wrong fictional passphrase', otp }).expect(401)
+    const result = await login({ passphrase, otp }).expect(200)
+    const cookie = result.headers['set-cookie'][0]
+    expect(
+      cookie.startsWith('__Host-sift=') &&
+        cookie.includes('Path=/;') &&
+        cookie.includes('HttpOnly; Secure; SameSite=Strict'),
+    ).toBe(true)
+    await app
+      .get('/api/link/session')
+      .set({ ...site, Cookie: cookie.split(';')[0] })
+      .expect(200)
+    await login({ passphrase, otp }).expect(401)
+    const restarted = start(now + 30000)
+    await restarted.post('/api/link/login').set(site).send({ passphrase, otp }).expect(401)
+    await restarted
+      .post('/api/link/login')
+      .set(site)
+      .send({ passphrase, otp: generator.generate({ timestamp: now + 30000 }) })
+      .expect(200)
+  }, 10000)
   it('defaults to loopback and rejects noncanonical private addresses', async () => {
     const app = request(createLinkApp(device(), owner))
     await app
@@ -184,7 +238,11 @@ describe('owner access', () => {
   it('expires unused browser access and limits failed login attempts', async () => {
     let now = 0
     const app = request(
-      createLinkApp(device(), { ...owner, authenticate: async (p) => p === passphrase }, () => now),
+      createLinkApp(
+        device(),
+        { ...owner, authenticate: async (p: string) => p === passphrase },
+        () => now,
+      ),
     )
     const login = await app.post('/api/link/login').set(headers).send({ passphrase }).expect(200)
     now = 9 * 3600 * 1000

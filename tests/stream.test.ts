@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest'
-import { createLive } from '@sift/whatsapp-adapter'
+import { createDevice, createLive } from '@sift/whatsapp-adapter'
 import type { Message } from '@sift/shared'
 import { EventEmitter } from 'node:events'
 import { setImmediate } from 'node:timers/promises'
@@ -32,6 +32,7 @@ it('requires a gateway pong after upgrade and discards rejected sockets without 
   const live = createLive('synthetic+key')
   const first = live.subscribe(notify, closed)
   const socket = sockets[0]
+  expect(new URL(socket.url).host).toBe('sift-gateway:3000')
   expect(new URL(socket.url).searchParams.get('x-api-key')).toBe('synthetic+key')
   expect(socket.options.followRedirects).toBe(false)
   socket.events.emit('open')
@@ -58,6 +59,25 @@ it('requires a gateway pong after upgrade and discards rejected sockets without 
   )
   expect(notify.mock.calls).toEqual([['ready'], ['refresh']])
   stop()
+})
+
+it('uses the same private Railway gateway for REST and updates and rejects unknown networks', async () => {
+  vi.stubEnv('SIFT_GATEWAY_NETWORK', 'railway')
+  try {
+    await createDevice('fixture', async (url, init) => {
+      expect(String(url)).toBe('http://sift-gateway.railway.internal:3000/api/sessions?all=true')
+      expect(init?.redirect).toBe('error')
+      return Response.json([])
+    }).status()
+    const stop = createLive('fixture').subscribe(vi.fn(), vi.fn())
+    const socket = sockets.at(-1)!
+    stop()
+    expect(new URL(socket.url).origin).toBe('ws://sift-gateway.railway.internal:3000')
+    vi.stubEnv('SIFT_GATEWAY_NETWORK', 'other.invalid')
+    expect(() => createLive('fixture')).toThrow('Invalid gateway network')
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })
 
 it('refreshes both reactions on a sent bubble from GOWS events and removes them independently', () => {

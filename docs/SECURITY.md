@@ -24,7 +24,7 @@ Initial passphrase setup requires the loopback origin. Before deploying to an al
 
 ## Trust boundaries
 
-The owner accepts private hosting on Railway. The WAHA linked device and Sift backend can access decrypted content. HTTPS protects transport between browser and server. Sift cannot promise end-to-end confidentiality from its host. WhatsApp integration is unofficial and can break or cause account restrictions. Respect any restriction and stop affected activity.
+The owner accepts hosting on Railway with a public HTTPS sign-in and private gateway. The WAHA linked device and Sift backend can access decrypted content. HTTPS protects transport between browser and server. Sift cannot promise end-to-end confidentiality from its host. WhatsApp integration is unofficial and can break or cause account restrictions. Respect any restriction and stop affected activity.
 
 - **Development.** Default to fictional data on loopback. Isolate test storage. Never link the primary account. Obtain explicit approval before any live authentication with a secondary account.
 - **Browser.** Require the owner's passphrase before showing private data, device state or QR codes. Keep WAHA addresses and credentials server-side. Limit PWA caching to static assets. Exclude API responses, QR, messages and media from service worker and HTTP caches.
@@ -74,11 +74,23 @@ Only an authenticated linked browser can register for alerts. Require an explici
 
 The [Web Push library](https://github.com/web-push-libs/web-push) encrypts payloads and signs requests. Allow only known browser provider HTTPS hosts and validated keys. Providers can observe the server contact URI, endpoint and delivery metadata. A device can retain notifications, including opted-in preview text, outside Sift. Never include media, session data, chat routes or message IDs in an alert. Preserve explicit local opt-in and suppress delivery when Sift cannot read its mute preferences. The gateway does not synchronize WhatsApp mutes.
 
-## Private Railway design to test
+## Railway public sign-in
 
-[Railway private networking](https://docs.railway.com/networking/private-networking/how-it-works) connects services in one environment. Browser access needs its own private route. [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) proxies HTTP to loopback. One candidate is to serve the built web app and Express together with a co-located [userspace Tailscale process](https://tailscale.com/docs/features/containers/docker/docker-params). Keep internal webhooks reachable only on the private service network. Expose neither a public Railway domain nor Funnel.
+The [owner's plan](DECISIONS.md#d40--public-https-with-two-factors) uses two services in one Railway Hobby environment. Production requires separate approval. The hosted path has only been tested with fictional data in isolation.
 
-[Railway volumes](https://docs.railway.com/volumes/reference) allow one mount per service and prevent replicas. Plan separate gateway and app volumes, protecting Tailscale state and any app database in separate directories. Budget for redeploy downtime. Verify plan capacity, mount permissions, certificate renewal, WebSocket upgrades, webhook routing, restart recovery and denial from outside the tailnet. Review the topology before implementation. Production requires explicit approval.
+- **Sift** serves the web client and API together. Set `SIFT_PUBLIC_ORIGIN` to the exact canonical HTTPS origin without a trailing slash. Only this host can sign in. Keep `SIFT_PRIVATE_ORIGIN` and `SIFT_SETUP_DIGEST` unset. Require HTTPS and verify [custom domain](https://docs.railway.com/networking/domains/working-with-domains) ownership, routing, certificate renewal and rejection of alternate hosts before linking.
+- **sift-gateway** has no public route. With `SIFT_GATEWAY_NETWORK=railway`, REST and WebSocket traffic use `sift-gateway.railway.internal:3000` on [Railway private networking](https://docs.railway.com/networking/private-networking/how-it-works). Compose retains `sift-gateway:3000`. Match the pinned gateway image, API key and privacy settings in `compose.link.yaml`. Verify internal resolution, WebSocket authentication, media handling and log suppression before linking.
+- **Storage** needs separate [volumes](https://docs.railway.com/volumes/reference) at `/sift/state` for Sift and `/app/.sessions` for WAHA. Check unprivileged write access, capacity, restart and backup recovery. Run one writer per service. Allow for downtime on deploy.
+
+### Owner enrollment
+
+On a trusted computer with dependencies installed, run `npm run build:core` then `node scripts/setup-railway.mjs` once when ready to provision. The helper creates a new ignored `.local/railway/` directory and refuses to replace it. It writes plain-text secrets. Restrict access, including filesystem permissions on Windows, and keep them out of source control, logs, tickets and chat.
+
+1. Store the generated passphrase from `passphrase.txt` in a password manager. Keep it off the server. The salted scrypt record goes to Sift as `SIFT_OWNER_RECORD`.
+2. Enter `SIFT_TOTP_SECRET` from `app.env` manually in an authenticator as a time-based key using SHA-1, six digits and 30 seconds. Protect an offline recovery copy separately from the passphrase.
+3. Configure the Sift service with the generated `app.env` values and the separate public origin. Give the gateway only the matching `WAHA_API_KEY` from `SIFT_GATEWAY_KEY` and its own configuration. Protect sensitive values as [sealed variables](https://docs.railway.com/variables). Keep untrusted builds away from them. After verified enrollment and secure backups, remove staging copies securely.
+
+The server requires both factors for every new public session. The [TOTP verification window](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html) allows one adjacent step either side. The last accepted counter is written before issuing the session. Keep it across restarts. After restoring an older snapshot, keep access closed until earlier codes expire. The existing five-attempt limiter is shared across the instance. Check edge throttling and lockout recovery before launch. There is no public reset flow. Recover via the operator account using protected backups or replace the affected credentials and restart the service. Preserve the gateway key during owner credential rotation.
 
 ## Isolated app recovery rehearsal
 
@@ -93,7 +105,7 @@ if ($LASTEXITCODE) { throw 'Recovery rehearsal failed' }
 
 The script starts the built server, checks that first-time setup requires the local origin, then signs in through simulated private proxy headers. It stops the writer, snapshots the owner file and push keys in memory, checks a normal restart, then restores those files and checks a fresh process again. Each restart must reject the previous cookie, accept the original passphrase and retain the push identity with alerts off.
 
-This tests app behavior with temporary storage. A real deployment still needs private HTTPS routing, durable volumes, encrypted backups and a rollback rehearsal covering the gateway session, chat preferences and reaction cache. The app currently uses `sift-gateway:3000` for HTTP and WebSocket access. Verify name resolution for both before linking.
+The rehearsal also selects the public profile, rejects local access and passphrase-only sign-in, signs in with both factors and rejects a reused code after restart. A real deployment still needs HTTPS routing, durable volumes, encrypted backups and a rollback rehearsal covering the gateway session, chat preferences and reaction cache.
 
 ## Recovery and removal checklist
 

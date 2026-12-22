@@ -10,7 +10,7 @@ import { linkRequest as request } from './linkRequest'
 import { Personal } from './Personal'
 import { useReplies } from './useReplies'
 import { ReadPrivacy, useReadPrivacy } from './readPrivacy'
-type Owner = { setup: boolean; signedIn: boolean }
+type Owner = { setup: boolean; signedIn: boolean; totp?: boolean }
 
 export function Pairing() {
   const privacy = useReadPrivacy()
@@ -137,7 +137,9 @@ export function Pairing() {
         error === 429
           ? 'Too many attempts. Wait a minute.'
           : error === 401
-            ? 'Check your passphrase and setup code.'
+            ? owner?.totp
+              ? 'Check your passphrase and use a fresh authenticator code.'
+              : 'Check your passphrase and setup code.'
             : 'Couldn’t complete that request. Check the device status before trying again.',
       )
     } finally {
@@ -149,6 +151,7 @@ export function Pairing() {
     const values = new FormData(event.currentTarget)
     void act('login', {
       code: values.get('code')?.toString().trim(),
+      otp: values.get('otp')?.toString().trim(),
       passphrase: values.get('passphrase'),
     })
   }
@@ -190,7 +193,9 @@ export function Pairing() {
             <p>
               {owner.setup
                 ? 'Use the one-time code on this computer and choose a new passphrase for Sift.'
-                : 'Enter your passphrase to open Sift.'}
+                : owner.totp
+                  ? 'Enter your passphrase and a code from your authenticator app.'
+                  : 'Enter your passphrase to open Sift.'}
             </p>
             {owner.setup && (
               <label>
@@ -213,6 +218,20 @@ export function Pairing() {
                 <small>At least 14 characters. Use a separate passphrase for Sift.</small>
               )}
             </label>
+            {owner.totp && (
+              <label>
+                Authenticator code
+                <input
+                  name="otp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="6-digit code"
+                />
+              </label>
+            )}
             <button className="pair-action" disabled={busy}>
               {owner.setup ? 'Create passphrase' : 'Sign in'} <ArrowRight size={19} />
             </button>

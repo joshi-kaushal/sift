@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Prepare Railway hosting with a public HTTPS sign-in, offline owner enrollment and an authenticator code on every new login. Route gateway requests and updates over Railway’s private service address. Hosting is pending verification.
+
 - Add an offline Docker rehearsal for first-time setup, sign-in after restart and recovery of the owner file and notification signing keys using fictional credentials.
 
 - Choose from ten palettes in **Settings → Appearance**. Preview changes in light or dark mode and follow the device theme. **True black** is available only in dark mode and remembers your choice. Settings now opens in the desktop sidebar or fills the screen on mobile.

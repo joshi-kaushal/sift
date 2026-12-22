@@ -92,10 +92,18 @@ export const phoneCodeSchema = z.strictObject({
     .regex(/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i)
     .transform((value) => value.replace('-', '').toUpperCase()),
 })
-export const ownerSchema = z.object({ setup: z.boolean(), signedIn: z.boolean() })
+export const ownerSchema = z.object({
+  setup: z.boolean(),
+  signedIn: z.boolean(),
+  totp: z.boolean().optional(),
+})
 export const loginSchema = z.strictObject({
   passphrase: z.string().min(14).max(256),
   code: z.string().max(96).optional(),
+  otp: z
+    .string()
+    .regex(/^\d{6}$/)
+    .optional(),
 })
 export const connectionSchema = z.object({ mode: z.literal('mock'), status: z.literal('ready') })
 export const textSchema = z.string().trim().min(1).max(4096)

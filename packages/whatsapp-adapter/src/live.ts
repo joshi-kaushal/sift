@@ -8,7 +8,7 @@ import { personalKey, reactionCache } from './reactions.js'
 import WebSocket from 'ws'
 import { z } from 'zod'
 import { attachmentLabel, personalId, groupId, type Message, type ReplyRequest } from '@sift/shared'
-import { gateway } from './device.js'
+import { gateway, gatewayAddress } from './device.js'
 import { activity, deliveryOf, incomingId, reactionTarget } from './activity.js'
 import type { ReactionRequest, Viewed } from '@sift/shared'
 
@@ -84,7 +84,9 @@ function subscribe(
   // WAHA authenticates /ws after the upgrade and ignores the REST key header.
   // Keep this URL inside the private adapter. Never log the URL, socket or errors.
   const socket = new WebSocket(
-    'ws://sift-gateway:3000/ws?session=default&events=message.any&events=message.edited&events=message.revoked&events=message.ack&events=message.reaction' +
+    'ws://' +
+      gatewayAddress() +
+      '/ws?session=default&events=message.any&events=message.edited&events=message.revoked&events=message.ack&events=message.reaction' +
       (groups
         ? '&events=group.v2.join&events=group.v2.leave&events=group.v2.update&events=group.v2.participants'
         : '') +

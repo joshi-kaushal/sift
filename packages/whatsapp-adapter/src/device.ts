@@ -25,15 +25,29 @@ function statesKeys() {
   return Object.keys(states) as (keyof typeof states)[]
 }
 
+// Both transports carry credentials. Only select a known private service.
+export function gatewayAddress() {
+  switch (process.env.SIFT_GATEWAY_NETWORK) {
+    case undefined:
+    case 'compose':
+      return 'sift-gateway:3000'
+    case 'railway':
+      return 'sift-gateway.railway.internal:3000'
+    default:
+      throw Error('Invalid gateway network')
+  }
+}
+
 export function gateway(key: string, transport: typeof fetch) {
   if (!key) throw Error('Missing gateway credentials')
+  const address = gatewayAddress()
   return async function call(
     path: string,
     body?: object,
     accept = 'application/json',
     method?: 'PUT' | 'DELETE',
   ) {
-    const response = await transport('http://sift-gateway:3000/api/' + path, {
+    const response = await transport('http://' + address + '/api/' + path, {
       method: method ?? (path === 'reaction' ? 'PUT' : body ? 'POST' : 'GET'),
       headers: {
         'X-Api-Key': key,

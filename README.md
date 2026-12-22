@@ -78,7 +78,7 @@ An open window can still be using the previous app after an update. If the sign-
 
 On this computer open [the local preview](http://localhost:3120/) in a regular browser window. Choose **Install Sift** on the sign-in or device screen, or open **Settings → Install Sift** in the inbox. The button opens the browser’s install prompt when available. Otherwise it shows manual steps. The installed app opens in its own window and still needs the Sift server. If a launch fails after the app has been online, supported browsers can show a retry screen. No messages or media are cached for offline use.
 
-**Phone access.** The local preview is for development. A phone’s localhost points to the phone itself. For daily use, run Sift and its linked gateway on an always-on host. The [private HTTPS configuration](docs/SECURITY.md#private-https-origin) lets Sift recognize one trusted address. Hosting and phone access still need verification. Sign in with your Sift passphrase on each device. Browsers using the same server share its WhatsApp link.
+**Phone access.** A phone’s localhost points to the phone itself. The local preview supports an optional [private HTTPS address](docs/SECURITY.md#private-https-origin). A separate [public HTTPS mode](docs/SECURITY.md#railway-public-sign-in) requires a passphrase and a six-digit authenticator code on each new login. The gateway stays private. Hosting and physical phone access still need verification. Browsers using the same server share its WhatsApp link.
 
 On iPhone use [Safari’s Share → Add to Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios). On Android use the [install option in Chrome’s menu](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid).
 

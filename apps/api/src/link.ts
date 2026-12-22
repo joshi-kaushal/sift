@@ -1,6 +1,7 @@
 import express from 'express'
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { createHash, randomBytes } from 'node:crypto'
+import type { fileOwner, publicOwner } from './owner.js'
+export { fileOwner } from './owner.js'
 import {
   fileLimit,
   contactChoice,
@@ -43,57 +44,11 @@ function sessionKey(origin: string, token?: string) {
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return ''
   return createHash('sha256').update(origin).update(token).digest('hex')
 }
-const cookie = 'sift_test_session'
 const ttl = 8 * 60 * 60 * 1000
-const flags = { path: '/api/link', secure: true, httpOnly: true, sameSite: 'strict' } as const
-function hash(passphrase: string, salt: Buffer) {
-  return new Promise<Buffer>((resolve, reject) => {
-    scrypt(
-      passphrase,
-      salt,
-      64,
-      { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 },
-      (err, key) => (err ? reject(err) : resolve(key)),
-    )
-  })
-}
-export function fileOwner(file: string, setupDigest: string) {
-  if (!/^[a-f0-9]{64}$/.test(setupDigest)) throw Error('Invalid setup configuration')
-  async function load() {
-    try {
-      const data = await readFile(file)
-      if (data.length !== 80) throw Error('Invalid owner data')
-      return data
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null
-      throw error
-    }
-  }
-  return {
-    async setup() {
-      return (await load()) === null
-    },
-    async authenticate(passphrase: string, code?: string) {
-      const saved = await load()
-      if (saved)
-        return timingSafeEqual(saved.subarray(16), await hash(passphrase, saved.subarray(0, 16)))
-      const digest = createHash('sha256')
-        .update(code ?? '')
-        .digest()
-      if (!timingSafeEqual(digest, Buffer.from(setupDigest, 'hex'))) return false
-      const salt = randomBytes(16)
-      await writeFile(file, Buffer.concat([salt, await hash(passphrase, salt)]), {
-        flag: 'wx',
-        mode: 0o600,
-      })
-      return true
-    },
-  }
-}
 
 export function createLinkApp(
   device: Device,
-  owner: ReturnType<typeof fileOwner>,
+  owner: ReturnType<typeof fileOwner | typeof publicOwner>,
   clock = Date.now,
   inbox?: Inbox,
   live?: Live,
@@ -102,7 +57,17 @@ export function createLinkApp(
   privateOrigin?: string,
   provider?: PushProvider,
 ) {
+  const hosted = 'origin' in owner ? owner : undefined
+  if (hosted && privateOrigin) throw Error('Choose one Sift origin')
   const remote = privateHost(privateOrigin)
+  const publicHost = hosted && new URL(hosted.origin).host
+  const cookie = hosted ? '__Host-sift' : 'sift_test_session'
+  const flags = {
+    path: hosted ? '/' : '/api/link',
+    secure: true,
+    httpOnly: true,
+    sameSite: 'strict',
+  } as const
   const app = express()
   app.disable('x-powered-by')
   app.disable('etag')
@@ -169,7 +134,10 @@ export function createLinkApp(
   let attempts: number[] = []
   let verifying = false
   app.use((req, res, next) => {
-    if (req.headers.host === 'localhost:3120') res.locals.origin = localOrigin
+    if (hosted) {
+      if (req.headers.host !== publicHost) return void res.sendStatus(403)
+      res.locals.origin = hosted.origin
+    } else if (req.headers.host === 'localhost:3120') res.locals.origin = localOrigin
     else if (remote && req.headers.host === remote) res.locals.origin = privateOrigin
     else {
       res.sendStatus(403)
@@ -206,7 +174,7 @@ export function createLinkApp(
     if (clientBuild) res.set('X-Sift-Build', clientBuild)
     const setup = await owner.setup()
     if (setup && res.locals.origin !== localOrigin) return void res.sendStatus(403)
-    res.json({ setup, signedIn: signedIn.has(res.locals.id) })
+    res.json({ setup, signedIn: signedIn.has(res.locals.id), ...(hosted && { totp: true }) })
   })
   routes.post('/login', async (req, res) => {
     attempts = attempts.filter((at) => at > clock() - 60000)
@@ -224,7 +192,12 @@ export function createLinkApp(
     try {
       if (res.locals.origin !== localOrigin && (parsed.data.code || (await owner.setup())))
         return void res.sendStatus(403)
-      if (!(await owner.authenticate(parsed.data.passphrase, parsed.data.code))) {
+      const { passphrase, otp, code } = parsed.data
+      const accepted =
+        'origin' in owner
+          ? code === undefined && (await owner.authenticate(passphrase, otp, clock()))
+          : otp === undefined && (await owner.authenticate(passphrase, code))
+      if (!accepted) {
         res.sendStatus(401)
         return
       }

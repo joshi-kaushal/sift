@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint** — [Production readiness](#6--production-readiness-and-deployment) started with an isolated app recovery rehearsal. Keep development on loopback. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — [Production readiness](#6--production-readiness-and-deployment) includes offline checks for Railway gateway routing and public two-factor sign-in. Keep development on loopback. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -218,7 +218,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Pass 85 offline checks and 42 Chrome tests, type checks, lint and formatting. Confirm the packaged preview serves the tested assets, Chrome reports no installability errors, the worker is active, both services are healthy and the signed-out inbox returns 401.
 - [x] Inspect the pinned phone-number pairing schema and simulate the installed method with a fake client. Verify suppression at the Node logger without contacting WhatsApp.
 - [ ] Install in a regular desktop browser and launch from the operating system. Verify login, Personal, window sizing and relaunch. Do not change the existing WhatsApp link.
-- [ ] With approved private HTTPS access, test installation, safe areas, keyboard, app switching and return from offline on iOS and Android. Verify the same spare-account link works with a new Sift sign-in.
+- [ ] With approved HTTPS access, test installation, safe areas, keyboard, app switching and return from offline on iOS and Android. Verify the same spare-account link works with a new Sift sign-in.
 
 ### 5C · Pair without a second screen
 
@@ -283,12 +283,13 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 - [x] Add ten curated palettes including Classic and Obsidian, with Light, Dark, System and an independent True black switch. Disable the switch in light mode and restore its saved value in dark mode. Preview changes immediately and support reset.
 - [x] Show Settings in the desktop sidebar and full screen on mobile. Check focus return, back navigation, draft preservation, saved preferences and blocked storage with fictional data. Compare preview and chat bubbles in both modes and measure text contrast.
-- [ ] Check appearance on a physical phone during private deployment testing. Defer custom accent colors.
+- [ ] Check appearance on a physical phone during deployment testing. Defer custom accent colors.
 
 ### 6 · Production readiness and deployment
 
 - [x] Run the [isolated app recovery rehearsal](docs/SECURITY.md#isolated-app-recovery-rehearsal) with fictional credentials. Verify local-only setup, simulated private sign-in, restart, invalidation of old sessions and restoration of the owner file and push keys.
-- [ ] Verify private phone access and first-time administrative setup on Railway. Test the [private gateway hostname](https://docs.railway.com/networking/private-networking/how-it-works) for HTTP and WebSocket traffic. Keep the local Compose address working.
+- [x] Test [public sign-in](docs/SECURITY.md#railway-public-sign-in) with synthetic credentials, exact-host checks, passphrase and authenticator code, including reuse after restart. Verify both private gateway addresses with simulated HTTP and WebSocket transports.
+- [ ] With separate approval, verify Railway Hobby routing, TLS, rate limits, persistent state, operator recovery and the actual private gateway connection. Keep WAHA off the public network.
 - [ ] Verify separate [Railway volumes](https://docs.railway.com/volumes/reference), including write access for the app's unprivileged user. Test backup, restore and rollback before seeking deployment approval.
 - [ ] Test mobile installation, notifications and recovery with the development PC off.
 
