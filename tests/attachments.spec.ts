@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { resolve } from 'node:path'
+import { silentMp3 } from './audioFixture.js'
 
 for (const width of [390, 1366]) {
   test('reviews, sends and opens attachments on demand at ' + width, async ({ page }) => {
@@ -22,6 +23,14 @@ for (const width of [390, 1366]) {
       file: { name: 'notes.txt', size: 5, mime: 'text/plain' },
     }
     const uploads: string[] = []
+    const bytes = silentMp3()
+    const audio = {
+      ...doc,
+      id: 'true_101@lid_AUDIO',
+      from: 'me',
+      text: 'Audio · song.mp3',
+      file: { name: 'song.mp3', size: bytes.length, mime: 'audio/mpeg' },
+    }
     let downloads = 0
     await page.route('**/api/**', async (route) => {
       const req = route.request()
@@ -48,6 +57,8 @@ for (const width of [390, 1366]) {
       }
       if (path === 'file') {
         downloads++
+        if (req.postDataJSON().messageId === audio.id)
+          return route.fulfill({ body: bytes, contentType: audio.file.mime })
         expect(req.postDataJSON()).toEqual({ chatId, messageId: doc.id })
         return route.fulfill({ body: 'Notes', contentType: 'text/plain' })
       }
@@ -58,7 +69,11 @@ for (const width of [390, 1366]) {
           chats: [{ id: chatId, kind: 'personal', name: 'Taylor', avatar: null, last: doc }],
           next: null,
         },
-        history: { messages: [doc], next: null, earlierUnavailable: true },
+        history: {
+          messages: width > 760 ? [audio, doc] : [doc],
+          next: null,
+          earlierUnavailable: true,
+        },
       }
       if (!routes[path]) return route.abort()
       await route.fulfill({ json: routes[path] })
@@ -90,6 +105,23 @@ for (const width of [390, 1366]) {
       )
       .toBe(false)
     expect(downloads).toBe(1)
+    if (width > 760) {
+      await page.getByRole('button', { name: /song\.mp3/ }).click()
+      const player = modal.locator('audio')
+      await expect(download).toHaveAttribute('download', 'song.mp3')
+      await expect
+        .poll(() => player.evaluate((el: HTMLAudioElement) => el.readyState))
+        .toBeGreaterThanOrEqual(2)
+      await player.evaluate(async (el: HTMLAudioElement) => {
+        el.muted = true
+        await el.play()
+      })
+      await expect
+        .poll(() => player.evaluate((el: HTMLAudioElement) => el.currentTime))
+        .toBeGreaterThan(0)
+      await page.keyboard.press('Escape')
+      expect(downloads).toBe(2)
+    }
     const draft = page.getByRole('textbox', { name: 'Message', exact: true })
     await draft.fill('Keep this draft')
     const input = page.locator('input[type=file]')

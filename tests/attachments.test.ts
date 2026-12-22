@@ -5,6 +5,7 @@ import request from 'supertest'
 import { createLive, createInbox, prepareUpload } from '@sift/whatsapp-adapter'
 import { fileError, fileLimit, type Message } from '@sift/shared'
 import { createLinkApp } from '../apps/api/src/link.js'
+import { silentMp3 } from './audioFixture.js'
 
 const chatId = '123@c.us'
 const headers = { Host: 'localhost:3120', Origin: 'http://localhost:3120', 'X-Sift': 'pairing' }
@@ -231,6 +232,60 @@ it('requires verified audio and explicit voice metadata for a converted voice se
   })
   await send(input).expect(502)
   expect(sends).toHaveBeenCalledTimes(2)
+})
+
+it('reopens named audio using only the verified gateway suffix for its type', async () => {
+  for (const [name, mime, suffix, responseType, bytes] of [
+    ['song.mp3', 'audio/mpeg', 'mpga', 'audio/mpeg', silentMp3()],
+    ['music.ogg', 'audio/ogg', 'oga', 'audio/ogg', opusHeader()],
+    [
+      'sound.wav',
+      'audio/wav',
+      'wav',
+      'audio/wave',
+      Buffer.from(
+        '524946462400000057415645666d74201000000001000100401f0000803e0000020010006461746100000000',
+        'hex',
+      ),
+    ],
+  ] as const) {
+    const documentMessage = {
+      fileName: name,
+      mimetype: mime,
+      fileLength: bytes.length,
+      fileSHA256: createHash('sha256').update(bytes).digest('base64'),
+    }
+    const sent = {
+      ...row,
+      fromMe: true,
+      id: 'true_123@c.us_ABC',
+      media: { mimetype: mime },
+      _data: {
+        ...row._data,
+        Message: { documentWithCaptionMessage: { message: { documentMessage } } },
+      },
+    }
+    const base = 'http://localhost:3000/api/files/default/ABC.'
+    let url = base + suffix
+    const transport = vi.fn<typeof fetch>(async (path) => {
+      if (String(path).includes('downloadMedia=false')) return Response.json([sent])
+      if (String(path).includes('downloadMedia=true'))
+        return Response.json({ ...sent, media: { ...sent.media, url } })
+      expect(String(path)).toBe('http://sift-gateway:3000/api/files/default/ABC.' + suffix)
+      return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': responseType } })
+    })
+    let load: import('@sift/whatsapp-adapter').PhotoLoader | undefined
+    const page = await createInbox('fixture', transport).history({ chatId }, false, (_, open) => {
+      load = open
+    })
+    expect(page.messages[0]).toMatchObject({ file: { name, mime } })
+    expect(page.messages[0]).not.toHaveProperty('voice')
+    expect(transport).toHaveBeenCalledTimes(1)
+    expect(await load?.(() => true), name).toEqual({ name, type: mime, bytes })
+    url = base + (suffix === 'mpga' ? 'oga' : 'mpga')
+    expect(await load?.(() => true)).toBeUndefined()
+    expect(transport).toHaveBeenCalledTimes(4)
+  }
 })
 
 it('opens an eligible incoming voice note only on demand, without sending a played receipt', async () => {

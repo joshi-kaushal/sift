@@ -35,6 +35,7 @@ export function normalizedMime(value: string) {
   switch (mime) {
     case 'audio/x-m4a':
       return 'audio/mp4'
+    case 'audio/wave':
     case 'audio/x-wav':
       return 'audio/wav'
     case 'audio/mp3':

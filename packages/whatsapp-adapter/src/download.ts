@@ -97,10 +97,11 @@ export function download(call: ReturnType<typeof gateway>, chatId: string, raw: 
     )
       return
     const base = 'files/default/' + token + '.'
-    // WAHA's mime-types lookup uses .oga for audio/ogg; codecs=opus.
-    const suffix = (
-      info.voice ? ['oga', 'ogg'] : [ext, name.split('.').at(-1)!.toLowerCase()]
-    ).find((s) => current.url === 'http://localhost:3000/api/' + base + s)
+    // GOWS names cached files by MIME, independently of the sender's filename.
+    const suffixes = [ext, name.split('.').at(-1)!.toLowerCase()]
+    if (mime === 'audio/mpeg') suffixes.push('mpga')
+    if (mime === 'audio/ogg') suffixes.push('oga')
+    const suffix = suffixes.find((s) => current.url === 'http://localhost:3000/api/' + base + s)
     if (!suffix) return
     const bytes = await privateBytes(call, base + suffix, mime, size, hash, allowed)
     if (bytes && allowed() && (await validBytes(mime, bytes))) return { type: mime, bytes, name }

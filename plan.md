@@ -155,7 +155,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Pass 59 unit, component and API tests plus 23 Chrome tests at desktop and phone widths. Verify malformed files, unsupported formats, access boundaries, hash mismatch, view-once exclusion, cancellation, draft preservation, audio preview and a lost send response. Build, type, lint and format checks passed.
 - [x] Rebuild the local linked container. Confirm both services healthy, spare account connected, unauthorized upload and download denied, and one simulated file send in the packaged adapter.
 - [x] Owner confirmed the attachment flow. Recognize wrapped sent documents with or without captions and reuse the on-demand loader. Access after expiry remains a low-priority [post-MVP item](docs/ROADMAP.md#later-scope).
-- [ ] Deferred by owner. Reopening a sent PDF worked. Opening an audio file failed. Reproduce the [audio attachment issue](docs/ROADMAP.md#later-scope) separately from native voice notes.
+- [x] Reproduce a named MP3 retrieval failure separately from voice notes. Check the [gateway mappings](docs/PHASE-0.md) and test playback with a generated clip.
 - [ ] Confirm one real photo, MP4, audio file and document with a consenting test contact. Check captions, filenames, phone playback, history echo after refresh, duplicate counts and temporary file expiry. Try the native phone file picker separately.
 
 ### 2N · Personal voice notes
@@ -275,7 +275,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 ### 5L · Known issues
 
-- [ ] Reproduce reopening sent audio and verify read behavior on both phones. Separate recoverable issues from missing gateway data for reactions and unread counts.
+- [x] Accept the gateway’s MP3 and Ogg suffixes and WAV content type while retaining file integrity, identity and origin checks. Verify synthetic audio and keep the owner’s confirmed voice-note playback separate.
+- [ ] Recheck the original named attachment after the fix. Verify read behavior on both phones. Separate recoverable issues from missing gateway data for reactions and unread counts.
 
 ### 5M · Appearance
 
