@@ -67,7 +67,7 @@ export const palettes = [
     ['#151515', '#242424', '#eeeeee', '#424242', '#dedede'],
   ),
   palette(
-    'AMOLED',
+    'Obsidian',
     '#c33b0b',
     ['#ffffff', '#f6f6f6', '#a4350c', '#ffded0', '#843417'],
     ['#000000', '#101010', '#ff8c55', '#58240f', '#ffc9ad'],
@@ -82,9 +82,10 @@ function read(): Preference {
   try {
     const stored = localStorage.getItem(key)
     const value = stored ? JSON.parse(stored) : { mode: localStorage.getItem('theme') }
+    const name = value?.palette === 'AMOLED' ? 'Obsidian' : value?.palette
     return {
       mode: value?.mode === 'Light' || value?.mode === 'Dark' ? value.mode : 'System',
-      palette: palettes.find((p) => p.name === value?.palette)?.name ?? defaults.palette,
+      palette: palettes.find((p) => p.name === name)?.name ?? defaults.palette,
       amoled: value?.amoled === true,
     }
   } catch {

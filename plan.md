@@ -281,7 +281,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 ### 5M · Appearance
 
-- [x] Add ten curated palettes including Classic and AMOLED, with Light, Dark, System and an independent True black switch. Preview changes immediately and support reset.
+- [x] Add ten curated palettes including Classic and Obsidian, with Light, Dark, System and an independent True black switch. Disable the switch in light mode and restore its saved value in dark mode. Preview changes immediately and support reset.
 - [x] Show Settings in the desktop sidebar and full screen on mobile. Check focus return, back navigation, draft preservation, saved preferences and blocked storage with fictional data. Compare preview and chat bubbles in both modes and measure text contrast.
 - [ ] Check appearance on a physical phone during private deployment testing. Defer custom accent colors.
 

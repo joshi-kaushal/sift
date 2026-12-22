@@ -155,6 +155,12 @@ body:has(.settings-panel) .sidebar {
 .black-switch small {
   font-size: 12px;
 }
+.black-switch:disabled {
+  color: var(--muted);
+}
+.black-switch:disabled span {
+  opacity: 0.45;
+}
 .palette-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

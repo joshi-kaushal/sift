@@ -274,7 +274,7 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
                             {name === 'Appearance' && (
                               <small>
                                 {appearance.palette} · {appearance.mode}
-                                {appearance.amoled ? ' · True black' : ''}
+                                {appearance.dark && appearance.amoled ? ' · True black' : ''}
                               </small>
                             )}
                           </span>

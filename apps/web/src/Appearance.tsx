@@ -40,12 +40,17 @@ export function Appearance() {
       <button
         className="read-switch black-switch"
         role="switch"
-        aria-checked={amoled}
-        aria-label="True black (AMOLED)"
+        disabled={!dark}
+        aria-checked={dark && amoled}
+        aria-label="True black"
+        aria-describedby="black-description"
         onClick={() => changeAppearance({ amoled: !amoled })}
       >
         <div>
-          True black (AMOLED)<small>Pure black backgrounds in dark mode</small>
+          True black
+          <small id="black-description">
+            {dark ? 'Pure black chat and sidebar backgrounds' : 'Available in dark mode'}
+          </small>
         </div>
         <span aria-hidden="true" />
       </button>
