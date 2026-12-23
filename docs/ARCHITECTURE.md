@@ -50,7 +50,9 @@ The adapter also subscribes to `message.ack` and retains status by exact message
 
 The connected session response carries both account-wide read switches. A signed-in browser can update one via `POST /api/link/reads`. Persist before returning the new pair. Other windows pick up changes on the next session check. The server enforces the latest saved choice even when another browser still shows an older value.
 
-After 600 ms of stable focus at the newest message, the browser sends `POST /api/link/viewed` with the chat ID, newest ID, fully visible incoming IDs and a receipts flag. Require an opened chat, recheck login and device, and fetch fresh history. Reject stale or unknown targets. Clear local arrivals for selected IDs. When both the request and the saved switch allow it, submit eligible text IDs once in a nonempty `messageIds` array to `sendSeen`. Verify the group, direction and participant in group message keys. Exclude attachments, played receipts and chat-wide updates.
+Before loading the newest history page, capture the chat’s local arrival count and the current in-memory arrival sequence. The browser can load up to ten pages total to find the first new message. Repeated cursors, errors and history gaps can leave a partial count. Keep the newest snapshot when prepending history.
+
+After 600 ms of stable focus at the end of the newest message, the browser sends `POST /api/link/viewed` with the chat ID, newest ID, fully visible incoming IDs, an optional arrival sequence and a receipts flag. Require an opened chat, recheck login and device, and fetch fresh history. Reject stale or unknown targets. Clear local arrivals in that chat through the captured sequence. An empty target list requires a sequence and receipts off. When both the request and the saved switch allow it, submit eligible text IDs once in a nonempty `messageIds` array to `sendSeen`. Verify the group, direction and participant in group message keys. Exclude attachments, played receipts and chat-wide updates.
 
 ## Message actions
 

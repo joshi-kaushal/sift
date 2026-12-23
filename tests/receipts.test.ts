@@ -200,6 +200,7 @@ it('refuses stale views, unlisted threads and invalid targets, never sends a bro
   await mark({ ...input, chatId: '123@g.us' }).expect(403)
   await mark({ ...input, ids: [other.id, other.id] }).expect(400)
   await mark({ ...input, ids: [] }).expect(400)
+  await mark({ ...input, ids: [], through: 1 }).expect(400)
   await mark({ ...input, ids: ['other-chat'] }).expect(409)
   await mark({ ...input, receipts: false }).expect(200)
   rows = [...rows, { ...other, id: 'false_123@c.us_NEW', timestamp: other.timestamp + 1 }]

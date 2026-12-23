@@ -298,13 +298,16 @@ export const attachmentRequest = linkedSend.omit({ text: true }).extend({
   voice: z.literal(true).optional(),
 })
 export type AttachmentRequest = z.infer<typeof attachmentRequest>
+const arrivalSequence = z.number().int().positive()
 export const viewedSchema = z
   .strictObject({
     chatId: z.union([personalId, groupId]),
     latest: id,
-    ids: z.array(id).min(1).max(30),
+    ids: z.array(id).max(30),
+    through: arrivalSequence.optional(),
     receipts: z.boolean(),
   })
+  .refine(({ ids, through, receipts }) => ids.length > 0 || (!!through && !receipts))
   .refine(({ ids }) => new Set(ids).size === ids.length)
 export type Viewed = z.infer<typeof viewedSchema>
 const countsSchema = z.object({
@@ -337,6 +340,7 @@ export const querySchema = z.strictObject({
 })
 export const pageSchema = z.object({
   messages: messageSchema.array(),
+  arrivals: z.object({ count: z.number().int().positive(), through: arrivalSequence }).optional(),
   next: id.nullable(),
   earlierUnavailable: z.boolean(),
 })

@@ -207,3 +207,7 @@ Provision both factors offline to avoid a public setup flow. Use [OTPAuth](https
 ## D41 · Temporary Railway domain first
 
 The owner deferred the custom domain and chose local preparation only. The first approved hosted test will use a generated Railway domain. In a Railway service, take the exact generated hostname from platform metadata when no explicit origin is configured. Later an explicit HTTPS origin replaces it. Keep a single allowed browser origin and separate credentials for the trial. Keep push disabled until a valid operator contact is configured. Provisioning, publishing and real account linking each need their own authorization.
+
+## D42 · Start at the first new message
+
+Open a linked chat at its first observed new message and keep a divider there for that visit. A search result takes priority. Reaching the end of the newest message in focus clears that chat’s local arrivals through the loaded snapshot, including messages scrolled past. Later arrivals stay new. The independent WhatsApp switches in D34 still apply only to fully visible eligible texts.

@@ -44,6 +44,7 @@ type RecordState = {
   peer?: string
   chat?: string
   fresh?: boolean
+  arrival?: number
   submitted?: boolean
 }
 const ranks: Record<Delivery, number> = {
@@ -66,6 +67,7 @@ export function reactionTarget(message: Message) {
 // Read and delivery activity remains in memory only.
 export function activity(reactions = reactionCache(), linkedIds: () => string[] = () => []) {
   const records = new Map<string, RecordState>()
+  let sequence = 0
   function trim() {
     const cutoff = Date.now() - 8 * 3600000
     for (const [id, item] of records) {
@@ -169,6 +171,7 @@ export function activity(reactions = reactionCache(), linkedIds: () => string[] 
       if (incomingId(id) !== from && groupKey(id, from)?.mine !== false) return
       const item = record(id)
       item.peer = from
+      if (item.fresh === undefined) item.arrival = ++sequence
       item.fresh ??= true
     }
   }
@@ -261,6 +264,24 @@ export function activity(reactions = reactionCache(), linkedIds: () => string[] 
   }
   return {
     observe,
+    arrivals(chatId: string) {
+      const total = count(chatId)
+      return total ? { count: total, through: sequence } : undefined
+    },
+    clearThrough(chatId: string, through: number) {
+      // Only advance Sift's local badge. Receipt submission has its own explicit targets.
+      if (through > sequence) return false
+      for (const item of records.values()) {
+        if (
+          item.fresh &&
+          (item.chat ?? item.peer) === chatId &&
+          item.arrival !== undefined &&
+          item.arrival <= through
+        )
+          item.fresh = false
+      }
+      return true
+    },
     revoke: (id: string) => records.delete(id),
     decorate,
     overview,

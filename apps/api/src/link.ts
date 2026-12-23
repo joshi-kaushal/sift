@@ -396,6 +396,8 @@ export function createLinkApp(
       await respond(res, async () => {
         const { chatId } = parsed.data
         const grants = photos.get(res.locals.id)
+        // Capture before fetching so arrivals during the request stay new.
+        const arrivals = parsed.data.before ? undefined : live?.arrivals(chatId)
         const page = await inbox.history(
           parsed.data,
           group,
@@ -413,7 +415,7 @@ export function createLinkApp(
           opened.get(res.locals.id)?.add(parsed.data.chatId)
         live?.correlate(page.messages)
         for (const message of page.messages) registerTarget(res.locals.id, chatId, message)
-        return page
+        return { ...page, arrivals }
       })
     })
     routes.post(['/photo', '/file'], async (req, res) => {

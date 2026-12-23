@@ -12,8 +12,9 @@ export function useViewed(
 ) {
   const [warning, warn] = useState('')
   const attempted = useRef(new Set<string>())
+  const lastRequest = useRef(0)
   const id = chat.id
-  const fresh = chat.newInSift
+  const fresh = page?.arrivals?.count ?? chat.newInSift
   useEffect(() => {
     const el = log.current
     if (!el || !active || !page || (!fresh && !receipts) || !update) return
@@ -43,7 +44,16 @@ export function useViewed(
           rect.bottom <= Math.min(window.innerHeight, bounds.bottom) + 1
         )
       }
-      if (!visible(nodes[nodes.length - 1])) return
+      const last = nodes[nodes.length - 1].getBoundingClientRect()
+      // A long message can fill more than the entire viewport. Reaching its end
+      // advances the local badge, but only fully visible bubbles qualify for receipts.
+      if (
+        last.width <= 0 ||
+        last.height <= 0 ||
+        last.bottom <= Math.max(0, bounds.top) ||
+        last.bottom > Math.min(window.innerHeight, bounds.bottom) + 1
+      )
+        return
       const ids: string[] = []
       for (let i = Math.max(0, nodes.length - 30); i < nodes.length; i++) {
         const m = messages[i]
@@ -58,13 +68,26 @@ export function useViewed(
         attempted.current.add(key)
         ids.push(m.id)
       }
-      if (!ids.length) return
-      void linkRequest('viewed', { chatId: id, latest: newest.id, ids, receipts })
+      const through = page.arrivals?.through
+      const badgeKey = 'badge/' + through + '/' + newest.id
+      const clear = through && !attempted.current.has(badgeKey)
+      if (!ids.length && !clear) return
+      if (clear) attempted.current.add(badgeKey)
+      const request = ++lastRequest.current
+      void linkRequest('viewed', {
+        chatId: id,
+        latest: newest.id,
+        ids,
+        receipts: receipts && !!ids.length,
+        through: clear ? through : undefined,
+      })
         .then(async (res) => {
           const result = viewResultSchema.parse(await res.json())
-          if (!stopped) update(id, result.remaining, result.counts)
+          // A background history refresh may have already replaced this effect.
+          if (request === lastRequest.current) update(id, result.remaining, result.counts)
         })
         .catch((error) => {
+          if (clear) attempted.current.delete(badgeKey)
           if (error === 409) {
             // The server refused the stale snapshot before issuing a receipt.
             for (const messageId of ids)

@@ -256,6 +256,7 @@ export function createLive(
       }
     },
     preferences,
+    arrivals: state.arrivals,
     unreadChats: () => state.unreadChats(preferences.quiet),
     async react(input: ReactionRequest, authorized: () => boolean) {
       prune()
@@ -296,7 +297,8 @@ export function createLive(
       const group = groupId.safeParse(input.chatId).success
       if (
         (!personalId.safeParse(input.chatId).success && !group) ||
-        !input.ids.length ||
+        (!input.ids.length && (!input.through || input.receipts)) ||
+        fresh.at(-1)?.chatId !== input.chatId ||
         fresh.at(-1)?.id !== input.latest
       )
         return null
@@ -308,6 +310,7 @@ export function createLive(
           input.ids.includes(m.id),
       )
       if (selected.length !== input.ids.length) return null
+      if (input.through && !state.clearThrough(input.chatId, input.through)) return null
       const enabled = preferences.reads[group ? 'group' : 'personal']
       const ids = state.viewed(selected, input.receipts && enabled)
       if (ids.length) {

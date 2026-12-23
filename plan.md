@@ -275,6 +275,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 ### 5L · Known issues
 
+- [x] Open linked chats at the first observed new message. Clear the local backlog at the focused end of the thread and keep WhatsApp receipts limited to fully visible eligible texts.
+- [ ] Confirm on the linked device with a fresh batch longer than one screen. Check the divider, chat and tab counts, then reopen the chat.
 - [x] Accept the gateway’s MP3 and Ogg suffixes and WAV content type while retaining file integrity, identity and origin checks. Verify synthetic audio and keep the owner’s confirmed voice-note playback separate.
 - [x] The owner successfully reopened the previously failing audio attachment after the fix.
 - [ ] Verify read behavior on both phones. Separate recoverable issues from missing gateway data for reactions and unread counts.

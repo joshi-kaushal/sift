@@ -197,6 +197,69 @@ it('restores both actors after stream closure and restart without reviving a rem
   expect(read(final)).toEqual([undefined, '👍'])
 })
 
+it('clears the chat badge at the latest message while sending only visible receipts', async () => {
+  const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}))
+  const live = createLive('fixture', transport)
+  const stop = live.subscribe(vi.fn(), vi.fn())
+  const chatId = '101@lid'
+  const messages: Message[] = ['FIRST', 'LAST'].map((token, i) => ({
+    id: 'false_101@lid_' + token,
+    chatId,
+    from: 'them',
+    type: 'text',
+    text: 'Fixture',
+    receiptEligible: true,
+    at: (100 + i) * 1000,
+  }))
+  try {
+    for (const m of messages)
+      sockets.at(-1)!.events.emit(
+        'message',
+        Buffer.from(
+          JSON.stringify({
+            session: 'default',
+            event: 'message.any',
+            payload: { id: m.id, from: chatId, fromMe: false, timestamp: m.at / 1000 },
+          }),
+        ),
+        false,
+      )
+    live.correlate(messages)
+    expect(live.unreadChats().personal).toBe(1)
+    const latest = messages[1].id
+    const snapshot = live.arrivals(chatId)!
+    expect(snapshot.count).toBe(2)
+    const input = { chatId, latest, ids: [latest], receipts: true, through: snapshot.through }
+    expect(await live.viewed({ ...input, latest: 'stale' }, messages)).toBeNull()
+    expect(await live.viewed({ ...input, through: snapshot.through + 1 }, messages)).toBeNull()
+    expect(live.arrivals(chatId)).toEqual(snapshot)
+    const result = await live.viewed(input, messages.slice(-1))
+    expect(result?.remaining).toBe(0)
+    expect(live.unreadChats().personal).toBe(0)
+    expect(JSON.parse(String(transport.mock.calls[0][1]?.body)).messageIds).toEqual([latest])
+    sockets.at(-1)!.events.emit(
+      'message',
+      Buffer.from(
+        JSON.stringify({
+          session: 'default',
+          event: 'message.any',
+          payload: { id: 'false_101@lid_NEXT', from: chatId, fromMe: false, timestamp: 102 },
+        }),
+      ),
+      false,
+    )
+    const local = { ...input, ids: [], receipts: false }
+    expect((await live.viewed(local, messages))?.remaining).toBe(1)
+    expect(
+      (await live.viewed({ ...local, through: live.arrivals(chatId)!.through }, messages))
+        ?.remaining,
+    ).toBe(0)
+    expect(transport).toHaveBeenCalledTimes(1)
+  } finally {
+    stop()
+  }
+})
+
 it('reconciles phone edits and revocations without reviving an old bubble or sending a receipt', async () => {
   const transport = vi.fn<typeof fetch>()
   const live = createLive('fixture', transport)

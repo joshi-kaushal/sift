@@ -41,7 +41,9 @@ export function Personal({
   const online = connected && updates.online
   const [chats, list] = useState<Chat[]>([])
   const [counts, setCounts] = useState<ChatCounts>()
+  const viewRevision = useRef(0)
   const viewed = useCallback((id: string, remaining: number, totals?: ChatCounts) => {
+    viewRevision.current++
     setCounts(totals)
     list((current) =>
       current.map((chat) =>
@@ -61,12 +63,18 @@ export function Personal({
   const revision = updates.revision + refreshCount
   const [delayed, delay] = useState(false)
   const [missingSaved, setMissingSaved] = useState(false)
+  const loadOverview = useCallback(async (path: string) => {
+    const before = viewRevision.current
+    const read = async () => overviewSchema.parse(await (await linkRequest(path)).json())
+    const data = await read()
+    // A delayed list response can otherwise restore a badge we just cleared.
+    return before === viewRevision.current ? data : read()
+  }, [])
   useEffect(() => {
     if (!revision || !online || status === 'busy') return
     let stale = false
-    linkRequest('personal?offset=0' + view)
-      .then(async (response) => {
-        const data = overviewSchema.parse(await response.json())
+    loadOverview('personal?offset=0' + view)
+      .then((data) => {
         if (stale) return
         setCounts(data.counts)
         delay(false)
@@ -89,13 +97,12 @@ export function Personal({
     return () => {
       stale = true
     }
-  }, [revision, online, status, view])
+  }, [revision, online, status, view, loadOverview])
   useEffect(() => {
     let stale = false
     setStatus('busy')
-    linkRequest('personal?offset=' + offset + view)
-      .then(async (response) => {
-        const data = overviewSchema.parse(await response.json())
+    loadOverview('personal?offset=' + offset + view)
+      .then((data) => {
         if (stale) return
         if (offset && organizationRevision.current !== data.organizationRevision) {
           more(0)
@@ -119,7 +126,7 @@ export function Personal({
     return () => {
       stale = true
     }
-  }, [offset, attempt, view])
+  }, [offset, attempt, view, loadOverview])
   useEffect(() => {
     const back = () => select(undefined)
     window.addEventListener('popstate', back)

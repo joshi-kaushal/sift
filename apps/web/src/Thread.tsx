@@ -122,6 +122,9 @@ export function Thread(props: Props) {
   const [own, confirmOwn] = useState<Message[]>([])
   const submitting = useRef(false)
   const [page, setPage] = useState<Page>()
+  const [openingCount] = useState(props.initialSearch ? 0 : chat.newInSift)
+  const [divider, setDivider] = useState<{ id: string; count: number; partial: boolean }>()
+  const jumpToDivider = useRef(false)
   const [failure, fail] = useState(false)
   const [busy, setBusy] = useState(true)
   const [attempt, retry] = useState(0)
@@ -197,8 +200,37 @@ export function Thread(props: Props) {
     fail(false)
     setBusy(true)
     historyLoader(id)
-      .then((data) => {
+      .then(async (data) => {
         if (stale) return
+        // Freeze the boundary for this visit. Search results own their scroll position.
+        const expected = openingCount === 0 ? 0 : (data.arrivals?.count ?? openingCount)
+        if (expected) {
+          const arrivals = (p: Page) => p.messages.filter((m) => m.from === 'them' && m.newInSift)
+          let fresh = arrivals(data)
+          const cursors = new Set<string>()
+          // Bound automatic work if the gateway has gaps or repeats a cursor.
+          while (
+            fresh.length < expected &&
+            data.next &&
+            !cursors.has(data.next) &&
+            cursors.size < 9
+          ) {
+            cursors.add(data.next)
+            const earlier = await historyLoader(id, data.next).catch(() => undefined)
+            if (stale) return
+            if (!earlier) break
+            data = {
+              ...earlier,
+              arrivals: data.arrivals,
+              messages: mergeMessages(earlier.messages, data.messages),
+            }
+            fresh = arrivals(data)
+          }
+          if (fresh.length) {
+            setDivider({ id: fresh[0].id, count: fresh.length, partial: fresh.length < expected })
+            jumpToDivider.current = true
+          }
+        }
         bottom.current = true
         setPage(data)
         reconcile?.(id, data.messages)
@@ -212,7 +244,7 @@ export function Thread(props: Props) {
     return () => {
       stale = true
     }
-  }, [id, attempt, historyLoader, reconcile])
+  }, [id, attempt, historyLoader, reconcile, openingCount])
 
   useEffect(() => {
     if (!live || busy || !online || !page || revision === received.current) return
@@ -230,6 +262,7 @@ export function Thread(props: Props) {
         if (overlap > 0 && data.next) {
           setPage({
             ...page,
+            arrivals: data.arrivals,
             messages: mergeMessages(page.messages.slice(0, overlap), data.messages),
           })
         } else setPage(data)
@@ -256,14 +289,18 @@ export function Thread(props: Props) {
   }, [latest, props.history])
   useLayoutEffect(() => {
     const el = log.current
-    if (!el || !page) return
-    if (anchor.current) {
+    if (!el || !page || busy) return
+    const marker = jumpToDivider.current && el.querySelector<HTMLElement>('.new-divider')
+    jumpToDivider.current = false
+    if (marker) {
+      el.scrollTop += marker.getBoundingClientRect().top - el.getBoundingClientRect().top - 12
+    } else if (anchor.current) {
       const { node, top } = anchor.current
       if (node.isConnected) el.scrollTop += node.getBoundingClientRect().top - top
     } else if (bottom.current && search === undefined) el.scrollTop = el.scrollHeight
     anchor.current = undefined
     bottom.current = false
-  }, [page, search, pending])
+  }, [page, search, pending, busy])
 
   useLayoutEffect(() => {
     const el = composer.current
@@ -345,7 +382,11 @@ export function Thread(props: Props) {
       if (first && top !== undefined) {
         anchor.current = { node: first, top: top + initialScroll - (log.current?.scrollTop ?? 0) }
       }
-      setPage((p) => ({ ...chunk, messages: mergeMessages(chunk.messages, p?.messages ?? []) }))
+      setPage((p) => ({
+        ...chunk,
+        arrivals: p?.arrivals,
+        messages: mergeMessages(chunk.messages, p?.messages ?? []),
+      }))
     } catch {
       fail(true)
     } finally {
@@ -709,6 +750,12 @@ export function Thread(props: Props) {
                 }}
               >
                 {separate && <div className="day">{date}</div>}
+                {divider?.id === message.id && (
+                  <div className="new-divider" role="separator">
+                    {divider.count} new {divider.count === 1 ? 'message' : 'messages'}
+                    {divider.partial && ' loaded'}
+                  </div>
+                )}
                 <div
                   data-bubble
                   data-current-match={current === message.id ? true : undefined}

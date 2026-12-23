@@ -484,6 +484,24 @@ h1 {
   height: 1px;
   background: color-mix(in srgb, var(--muted) 23%, transparent);
 }
+.new-divider {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 16px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.new-divider::before,
+.new-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+}
 .bubble {
   font-size: 16px;
   line-height: 1.45;
