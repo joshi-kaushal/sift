@@ -79,14 +79,18 @@ function subscribe(
   notify: (signal: 'ready' | 'refresh' | 'group') => void,
   closed: () => void,
   observe: (...args: Parameters<Observer>) => void,
-  groups = false,
+  scope: 'personal' | 'groups' | 'arrivals',
 ) {
+  const groups = scope === 'groups'
   // WAHA authenticates /ws after the upgrade and ignores the REST key header.
   // Keep this URL inside the private adapter. Never log the URL, socket or errors.
   const socket = new WebSocket(
     'ws://' +
       gatewayAddress() +
-      '/ws?session=default&events=message.any&events=message.edited&events=message.revoked&events=message.ack&events=message.reaction' +
+      '/ws?session=default&events=message.any&events=message.revoked' +
+      (scope === 'arrivals'
+        ? ''
+        : '&events=message.edited&events=message.ack&events=message.reaction') +
       (groups
         ? '&events=group.v2.join&events=group.v2.leave&events=group.v2.update&events=group.v2.participants'
         : '') +
@@ -118,6 +122,7 @@ function subscribe(
   })
   socket.on('error', () => socket.terminate())
   socket.on('close', () => {
+    stopped = true
     clearInterval(timer)
     closed()
   })
@@ -152,6 +157,38 @@ export function createLive(
   const changing = new Set<string>()
   let account: string[] = []
   const state = activity(reactions, () => account)
+  // The inbox and optional push streams can both go away while the device stays linked.
+  let stopTracking: (() => void) | undefined
+  function trackArrivals() {
+    if (stopTracking || !account.length) return
+    let retry: NodeJS.Timeout | undefined
+    let close: () => void
+    function listen() {
+      close = subscribe(
+        key,
+        () => {},
+        () => {
+          if (stopTracking === stop) retry = setTimeout(listen, 5000)
+        },
+        (event, payload) => {
+          if (event === 'message.revoked') {
+            const id = changes.observe(event, payload)
+            if (id) state.revoke(id)
+          } else if (event === 'message.any' && payload.id && !changes.deleted(payload.id)) {
+            state.observe(event, payload)
+          }
+        },
+        'arrivals',
+      )
+    }
+    function stop() {
+      stopTracking = undefined
+      clearTimeout(retry)
+      close()
+    }
+    listen()
+    stopTracking = stop
+  }
   const operations = new Map<string, Operation>()
   const reacting = new Set<string>()
   // Several receipts for one person can arrive together. Share only the pending lookup.
@@ -170,11 +207,16 @@ export function createLive(
   }
   return {
     bindAccount(id: string | null, lid?: string) {
-      if (!id || account[0] !== address(id)) changes.clear()
+      if (!id || account[0] !== address(id)) {
+        stopTracking?.()
+        state.clearActivity()
+        changes.clear()
+      }
       account = id ? [address(id), ...(lid ? [address(lid)] : [])] : []
       reactions.bind(id)
       preferences.bind(id)
     },
+    trackArrivals,
     group: (chatId: string) => groupInfo(call, chatId, account),
     subscribe: (
       notify: Parameters<typeof subscribe>[1],
@@ -191,6 +233,7 @@ export function createLive(
             const revoked = changes.observe(event, payload)
             if (revoked) state.revoke(revoked)
           }
+          if (event === 'message.any' && payload.id && changes.deleted(payload.id)) return
           const change = state.observe(event, payload)
           const { id, from, timestamp } = payload
           if (
@@ -212,9 +255,10 @@ export function createLive(
               // A missing alias leaves exact matches available. Never retry a write.
             })
         },
-        groups,
+        groups ? 'groups' : 'personal',
       ),
     reset: () => {
+      stopTracking?.()
       account = []
       lookups.clear()
       operations.clear()

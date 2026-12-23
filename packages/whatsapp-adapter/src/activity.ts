@@ -264,6 +264,7 @@ export function activity(reactions = reactionCache(), linkedIds: () => string[] 
   }
   return {
     observe,
+    clearActivity: () => records.clear(),
     arrivals(chatId: string) {
       const total = count(chatId)
       return total ? { count: total, through: sequence } : undefined

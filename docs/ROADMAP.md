@@ -26,7 +26,7 @@ The first usable release is **personal text**. The mock build is a development c
 ## First usable release
 
 - Open Personal after a busy night in Groups. Search loaded chats or use **New chat** to search synced contacts by name or available number in the linked preview. The owner confirmed a first send to a new chat. Show nonzero counts of unmuted inbox chats with new arrivals beside Personal and Groups. Sort by latest eligible activity. Show names, pictures where available, previews and times.
-- Linked chats open at a divider above the first new arrival. Reaching the newest message in focus clears the local badge. Phone confirmation is pending.
+- Linked chats open at a divider above the first new arrival. Reaching the newest message in focus clears the local badge. The connected server counts new arrivals with all tabs closed and push off. Phone confirmation is pending.
 - Read older messages by scrolling up. Keep the same message under the reader's eyes when prepending history. Distinguish unavailable history, an empty conversation and a failed request.
 - Send multiline text, emoji and links. The composer opens immediately. Quote sent or received personal texts and attachments, including voice notes. Verify both directions against the phone. Receive new messages and phone-originated sends in real time. Show only supported sent, delivered, read and failed states.
 - Exercise the [read and delivery rules](DECISIONS.md) with two browsers, a hidden tab, overlapping pages, a dropped response and reconnect. An identical second message sent intentionally must survive reconciliation.

@@ -253,6 +253,7 @@ export function createLinkApp(
   routes.get('/session', async (_req, res) => {
     if (clientBuild) res.set('X-Sift-Build', clientBuild)
     const state = await device.status()
+    if (state === 'connected') live?.trackArrivals()
     res.json({ state, reads: state === 'connected' ? live?.preferences.reads : undefined })
   })
   if (live) {

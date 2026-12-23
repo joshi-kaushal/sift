@@ -1,6 +1,8 @@
 import { it, expect, vi } from 'vitest'
+import request from 'supertest'
+import { createLinkApp } from '../apps/api/src/link.js'
 import { createDevice, createLive } from '@sift/whatsapp-adapter'
-import type { Message } from '@sift/shared'
+import type { Chat, Message } from '@sift/shared'
 import { EventEmitter } from 'node:events'
 import { setImmediate } from 'node:timers/promises'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -195,6 +197,117 @@ it('restores both actors after stream closure and restart without reviving a rem
   const final = start()
   await receive(final, false, '🔥', 1)
   expect(read(final)).toEqual([undefined, '👍'])
+})
+
+it('shows arrivals on reopening the inbox with push off and no browser listening', async () => {
+  const start = sockets.length
+  const live = createLive('fixture')
+  const device = createDevice(
+    'fixture',
+    async () => Response.json([{ name: 'default', status: 'WORKING', me: { id: '100@c.us' } }]),
+    live.bindAccount,
+  )
+  const chatId = '101@lid'
+  const last: Message = {
+    id: 'false_101@lid_FIRST',
+    chatId,
+    from: 'them',
+    type: 'text',
+    at: 100000,
+    text: 'Fixture',
+  }
+  const chat: Chat = {
+    id: chatId,
+    kind: 'personal',
+    name: 'Jordan',
+    avatar: null,
+    last: { ...last },
+  }
+  const inbox = {
+    overview: async () => ({ chats: [chat], next: null }),
+    history: async () => ({ messages: [last], next: null, earlierUnavailable: false }),
+  }
+  const app = request(
+    createLinkApp(
+      device,
+      { setup: async () => false, authenticate: async () => true },
+      Date.now,
+      inbox,
+      live,
+    ),
+  )
+  const headers = { Host: 'localhost:3120', Origin: 'http://localhost:3120', 'X-Sift': 'pairing' }
+  const login = await app
+    .post('/api/link/login')
+    .set(headers)
+    .send({ passphrase: 'fictional testing only' })
+    .expect(200)
+  const auth = { ...headers, Cookie: login.headers['set-cookie'][0].split(';')[0] }
+  await app.get('/api/link/session').set(auth).expect(200)
+  const closeInbox = live.subscribe(vi.fn(), vi.fn(), true)
+  closeInbox()
+  const incoming = Buffer.from(
+    JSON.stringify({
+      session: 'default',
+      event: 'message.any',
+      payload: { id: last.id, from: chatId, fromMe: false, timestamp: 100 },
+    }),
+  )
+  for (const socket of sockets.slice(start)) socket.events.emit('message', incoming, false)
+  const closeAgain = live.subscribe(vi.fn(), vi.fn(), true)
+  try {
+    await app.get('/api/link/session').set(auth).expect(200)
+    const list = await app.get('/api/link/personal').set(auth).expect(200)
+    const history = await app.post('/api/link/history').set(auth).send({ chatId }).expect(200)
+    expect([list.body.chats[0].newInSift, history.body.messages[0].newInSift]).toEqual([1, true])
+    expect(history.body.arrivals.count).toBe(1)
+    expect(list.body.counts.personal).toBe(1)
+    expect(sockets.length - start).toBe(3)
+  } finally {
+    closeAgain()
+    live.reset()
+  }
+})
+
+it('reconnects the arrival listener and stops it on account change or unlink', () => {
+  vi.useFakeTimers()
+  const live = createLive('fixture')
+  const start = sockets.length
+  try {
+    live.bindAccount('100@c.us')
+    live.trackArrivals()
+    const socket = sockets.at(-1)!
+    expect(new URL(socket.url).searchParams.getAll('events')).toEqual([
+      'message.any',
+      'message.revoked',
+    ])
+    socket.events.emit('close')
+    vi.advanceTimersByTime(5000)
+    expect(sockets.length - start).toBe(2)
+    const feed = sockets.at(-1)!.events
+    const payload = {
+      id: 'false_123@g.us_X_321@lid',
+      from: '123@g.us',
+      fromMe: false,
+      timestamp: 100,
+    }
+    const incoming = Buffer.from(
+      JSON.stringify({ session: 'default', event: 'message.any', payload }),
+    )
+    feed.emit('message', incoming, false)
+    expect(live.unreadChats().group).toBe(1)
+    live.bindAccount('102@c.us')
+    feed.emit('message', incoming, false)
+    expect(live.unreadChats().group).toBe(0)
+    live.trackArrivals()
+    sockets.at(-1)!.events.emit('close')
+    live.reset()
+    vi.advanceTimersByTime(5000)
+    expect(sockets.length - start).toBe(3)
+  } finally {
+    live.reset()
+    vi.useRealTimers()
+  }
 })
 
 it('clears the chat badge at the latest message while sending only visible receipts', async () => {

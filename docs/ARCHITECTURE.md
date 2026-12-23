@@ -44,6 +44,8 @@ A group history key includes direction, group, token and participant. GOWS puts 
 
 ## New arrivals and acknowledgements
 
+After an authenticated session check confirms the linked account, keep one additional private gateway socket for `message.any` and `message.revoked`. It records validated incoming IDs and removes revoked ones. The activity map deduplicates events across the tracker, open inboxes and optional push. Browser closure leaves the tracker running. Retry a dropped connection after five seconds. Account changes and unlink stop it, cancel retries and clear prior activity. History cannot reconstruct missed events.
+
 For an outgoing `message.ack` with an explicit read or played status, also check the gateway’s mapping for the event address. Apply that status only to the same outgoing token under the confirmed alternate address. Concurrent events for one peer share a pending lookup. Ignore late results after expiry or unlink. A read on a later text never promotes earlier texts. The incoming read preference does not affect this path.
 
 The adapter also subscribes to `message.ack` and retains status by exact message ID. A late acknowledgement cannot downgrade a confirmed delivery or read. Unknown or inconsistent gateway codes provide no new evidence. Use the same status mapping for outgoing personal previews, history and send responses. An incoming message event with a validated sender and serialized ID contributes once to `newInSift`. The ID in a merged history row can associate a phone identifier with a linked ID. Keep WhatsApp's `unread` field absent when unavailable.

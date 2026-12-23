@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Keep the chat badge and new-message divider working for messages that arrive while every Sift tab is closed, even with notifications off.
+
 - Open linked chats at a new-message divider. Fix lingering chat and tab badges after scrolling through a backlog, including when the last message is taller than the screen. Keep WhatsApp read receipts limited to fully visible eligible texts.
 
 - Support a generated Railway hostname before custom DNS setup. Check app storage and server configuration before accepting traffic. Add an isolated gateway rehearsal and a local packaging command.

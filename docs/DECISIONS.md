@@ -211,3 +211,7 @@ The owner deferred the custom domain and chose local preparation only. The first
 ## D42 · Start at the first new message
 
 Open a linked chat at its first observed new message and keep a divider there for that visit. A search result takes priority. Reaching the end of the newest message in focus clears that chat’s local arrivals through the loaded snapshot, including messages scrolled past. Later arrivals stay new. The independent WhatsApp switches in D34 still apply only to fully visible eligible texts.
+
+## D43 · Count arrivals while the inbox is closed
+
+The final browser stream used to take arrival tracking with it when push was off. Keep a separate connection for arrivals and revocations once the signed-in owner has a connected account. The extra private socket lets Sift maintain D42 across tab closure without requiring notification permission or reading history in the background. Retain the existing in-memory limits and accept gaps during downtime.
