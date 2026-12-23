@@ -53,6 +53,8 @@ The adapter keeps up to 4,096 delivery and arrival entries in memory for eight h
 
 After a signed-in connected session check, the linked server continues tracking arrivals and revocations across tab closure and browser sign-out. This account-level listener discards raw payloads, retains no message bodies, sends no receipts and cannot trigger notifications. Unlinking or changing the linked account stops it and clears the in-memory activity.
 
+For a recognized view once original, return only a placeholder and ordinary routing and display metadata. Suppress captions, previews, media grants and message actions. Represent status and view once reply context with fixed labels. Never include the original payload in those labels.
+
 Store the two read switches in a separate encrypted snapshot at `/sift/state/organization.reads` using the existing account-bound snapshot format and HKDF context `sift/reads/v1`. Both switches default on for a new account or an upgrade without a saved preference. Pause both if decryption or validation fails. Preserve across sign-out and restart. Clear on unlink. Only a signed-in owner with a connected device can update a switch.
 
 Chat organization requires the owner cookie, same-origin headers and a chat listed for that login. Store up to 4,096 chat IDs and three boolean preferences per ID in `/sift/state/organization`. Use the reaction snapshot format with a separate HKDF context `sift/organization/v1` and the validated account. Commit the encrypted snapshot before applying a change in memory. Invalid snapshots supply no preferences. Keep these preferences across sign-out and restart. Unlink clears them. No organization action changes WhatsApp settings or requests a read receipt.

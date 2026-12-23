@@ -119,6 +119,7 @@ const previewSchema = z.object({
 })
 export type PhotoPreview = z.infer<typeof previewSchema>
 const quoteSchema = z.object({
+  kind: z.enum(['status', 'viewOnce']).optional(),
   text: z.string().min(1).max(240),
   from: z.enum(['me', 'them']).optional(),
   sender: z.string().min(1).max(128).optional(),
@@ -161,6 +162,7 @@ export const messageSchema = z.discriminatedUnion('type', [
   }),
   base.extend({
     type: z.literal('attachment'),
+    viewOnce: z.literal(true).optional(),
     voice: z.literal(true).optional(),
     sticker: z.literal(true).optional(),
     text: z.string(),
@@ -247,6 +249,7 @@ export function editDeadline(message: Message) {
 export function messageOptions(message: Message) {
   const available =
     !!message.canReact &&
+    !(message.type === 'attachment' && message.viewOnce) &&
     !message.deleted &&
     message.delivery !== 'failed' &&
     message.delivery !== 'pending' &&

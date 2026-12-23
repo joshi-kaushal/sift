@@ -10,6 +10,7 @@ import {
   type InboxScope,
   personalQuery,
   type Message,
+  type Quote,
 } from '@sift/shared'
 import { gateway } from './device.js'
 import { photoLoader, type PhotoLoader } from './photo.js'
@@ -23,7 +24,57 @@ const summary = z.object({
   lastMessage: z.unknown().optional(),
   picture: z.string().nullish(),
 })
-const entry = z.object({
+function fields(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+const contentKeys = [
+  'extendedTextMessage',
+  'imageMessage',
+  'videoMessage',
+  'audioMessage',
+  'documentMessage',
+  'stickerMessage',
+]
+function isViewOnce(value: unknown) {
+  const m = fields(value)
+  return (
+    m.IsViewOnce === true ||
+    m.IsViewOnceV2 === true ||
+    m.IsViewOnceV2Extension === true ||
+    m.viewOnce === true ||
+    m.viewOnceMessage != null ||
+    m.viewOnceMessageV2 != null ||
+    m.viewOnceMessageV2Extension != null ||
+    contentKeys.some((key) => fields(m[key]).viewOnce === true)
+  )
+}
+const onceReply: Quote = { kind: 'viewOnce', text: 'Reply to view once message' }
+// Extract labels before Zod strips gateway-specific fields. Never copy the quoted payload.
+function indicators(raw: unknown) {
+  const row = fields(raw)
+  const data = fields(row._data)
+  const message = fields(data.Message)
+  const reply = fields(row.replyTo)
+  const context = fields(contentKeys.map((key) => fields(message[key]).contextInfo).find(Boolean))
+  const viewOnce =
+    isViewOnce(data) || isViewOnce(message) || isViewOnce(data.RawMessage) || row.viewOnce === true
+  const quoted = fields(reply._data)
+  let specialQuote: Quote | undefined
+  if (context.remoteJID === 'status@broadcast' || reply.participant === 'status@broadcast') {
+    specialQuote = { kind: 'status', text: 'Reply to status' }
+  } else if (
+    isViewOnce(context.quotedMessage) ||
+    isViewOnce(quoted) ||
+    isViewOnce(quoted.Message) ||
+    isViewOnce(reply)
+  ) {
+    specialQuote = onceReply
+  }
+  return { viewOnce, specialQuote }
+}
+const entryFields = z.object({
   id: z.string().min(1).max(256),
   timestamp: z.number().int().min(0).max(9999999999),
   fromMe: z.boolean(),
@@ -70,6 +121,7 @@ const entry = z.object({
   hasMedia: z.boolean(),
   media: z.object({ mimetype: z.string().nullish() }).nullish(),
 })
+const entry = entryFields.and(z.unknown().transform(indicators))
 type Entry = z.infer<typeof entry>
 function displayName(item?: Entry) {
   if (!item || item.fromMe || item.isGroupStatus) return
@@ -103,6 +155,7 @@ function normalize(item: Entry, chatId: string): Message | null {
   const context = item._data?.Message?.extendedTextMessage?.contextInfo
   const remote = context?.remoteJID
   const quoted =
+    !item.specialQuote &&
     reply &&
     (!remote || (group ? remote === chatId : personalId.safeParse(remote).success)) &&
     (!reply.participant || personalId.safeParse(reply.participant).success)
@@ -112,7 +165,7 @@ function normalize(item: Entry, chatId: string): Message | null {
       : undefined
   const delivery = item.fromMe ? deliveryOf(item) : undefined
   const base = {
-    quote: quoted ? { text: quoted } : undefined,
+    quote: item.specialQuote ?? (quoted ? { text: quoted } : undefined),
     id: item.id,
     chatId,
     sender,
@@ -129,6 +182,14 @@ function normalize(item: Entry, chatId: string): Message | null {
     at: item.timestamp * 1000,
     from: item.fromMe ? ('me' as const) : ('them' as const),
   }
+  if (item.viewOnce)
+    return {
+      ...base,
+      type: 'attachment',
+      viewOnce: true,
+      text: 'View once message',
+      quote: undefined,
+    }
   const body = item.body?.trim()
   if (item.hasMedia) {
     if (item._data?.Message?.stickerMessage)
@@ -195,7 +256,13 @@ export async function actionSource(
     'default/chats/' + encodeURIComponent(chatId) + '/messages/' + encodeURIComponent(messageId)
   const raw: unknown = await (await call(path + '?downloadMedia=false')).json()
   const row = entry.parse(raw)
-  if (row.id !== messageId || row.isGroupStatus || !safeSource.safeParse(raw).success) return
+  if (
+    row.id !== messageId ||
+    row.isGroupStatus ||
+    row.viewOnce ||
+    !safeSource.safeParse(raw).success
+  )
+    return
   const message = normalize(row, chatId)
   if (!message) return
   if (message.type === 'attachment') {
@@ -312,12 +379,12 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
           const message = normalize(row, chatId)
           if (register) {
             const loader =
-              message?.type === 'attachment'
+              message?.type === 'attachment' && !message.viewOnce
                 ? photoLoader(call, chatId, raw[i], (preview) => {
                     message.preview = preview
                   })
                 : undefined
-            if (!loader && message?.type === 'attachment') {
+            if (!loader && message?.type === 'attachment' && !message.viewOnce) {
               const attachment = download(call, chatId, raw[i])
               if (attachment) message.file = attachment.file
               register(row.id, attachment?.load)
@@ -332,15 +399,16 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
       // GOWS returns only the stanza token in replyTo.id. Label the author only
       // when the token and kind identify a unique original on this page.
       for (const message of messages) {
-        if (!message.quote) continue
+        if (message.quote?.kind || (message.type === 'attachment' && message.viewOnce)) continue
         const reply = rows.find((row) => row.id === message.id)?.replyTo
         if (!reply) continue
         const sources = messages.filter((m) => {
-          if (
-            m.id === message.id ||
-            (reply.hasMedia ? m.type !== 'attachment' : m.type !== 'text' || !m.canQuote)
-          )
-            return false
+          if (m.id === message.id) return false
+          const matchesKind = reply.hasMedia
+            ? m.type === 'attachment'
+            : m.type === 'text' && m.canQuote
+          // Prefer a known view once original even when the reply lacks a media flag.
+          if (!matchesKind && !(m.type === 'attachment' && m.viewOnce)) return false
           if (!groupId.safeParse(chatId).success) return m.id.split('_')[2] === reply.id
           const key = groupKey(m.id, chatId)
           return (
@@ -349,7 +417,9 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
             (!reply.participant || reply.participant === key.participant)
           )
         })
-        if (sources.length === 1) {
+        if (sources.some((m) => m.type === 'attachment' && m.viewOnce)) {
+          message.quote = onceReply
+        } else if (message.quote && sources.length === 1) {
           message.quote.from = sources[0].from
           if (sources[0].sender) message.quote.sender = sources[0].sender
           if (reply.hasMedia) message.quote.text = quoteExcerpt(sources[0].text)

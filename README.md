@@ -113,6 +113,9 @@ Sift remembers these choices in this browser and applies them at sign-in and in 
 
 **Known issues** explains gaps in reactions, tab counts, gray ticks and incomplete history. Use the back arrow to return to Settings or Escape to close it. [Privacy](#new-messages-ticks-and-read-receipts) controls how Sift marks incoming texts as read.
 
+- **Status replies.** A “Reply to status” label identifies a reply to a WhatsApp story. Open WhatsApp to see the original status.
+- **View once messages.** Sift shows a placeholder and labels replies without opening, previewing or forwarding the original. Use WhatsApp on your phone to view it if it’s still available. Missing messages or reply details in synced history can leave either label unavailable.
+
 ### Notifications
 
 Open **Settings → Notifications** in the linked app. Personal chats, group chats and message previews start off. Turning on a chat type can prompt for browser permission. Previews can put the chat name and a short text excerpt on your lock screen. With previews off, the alert identifies only Sift and the type of chat.

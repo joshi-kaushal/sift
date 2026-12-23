@@ -374,6 +374,7 @@ export function createLive(
         messages[index] = m
         if (m.deleted) continue
         state.decorate(m)
+        if (m.type === 'attachment' && m.viewOnce) continue
         const group = groupId.safeParse(m.chatId).success
         const key = group ? groupKey(m.id, m.chatId) : undefined
         if (group) {

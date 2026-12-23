@@ -215,3 +215,7 @@ Open a linked chat at its first observed new message and keep a divider there fo
 ## D43 · Count arrivals while the inbox is closed
 
 The final browser stream used to take arrival tracking with it when push was off. Keep a separate connection for arrivals and revocations once the signed-in owner has a connected account. The extra private socket lets Sift maintain D42 across tab closure without requiring notification permission or reading history in the background. Retain the existing in-memory limits and accept gaps during downtime.
+
+## D44 · Label status and view once replies
+
+Use the status broadcast address in the reply context or explicit view once metadata to show a fixed label beside the reply text. A matching view once original in the same history page can also identify the reply. Preserve the exclusion of status feeds and view once media from the viewer. Explain these limits in Settings and the README.

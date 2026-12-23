@@ -54,6 +54,52 @@ it('shows the quoted excerpt and only attributes a unique same-page original', a
     _data: { Message: { extendedTextMessage: { contextInfo: { remoteJID: 'status@broadcast' } } } },
   }
   expect(await history()).not.toMatchObject({ quote: { text: incoming.body } })
+  expect(await history()).toMatchObject({ quote: { kind: 'status', text: 'Reply to status' } })
+})
+
+it('labels view-once messages and their replies without exposing the original', async () => {
+  const media = {
+    ...incoming,
+    hasMedia: true,
+    body: 'Private caption',
+    _data: { IsViewOnce: true },
+  }
+  const reply = {
+    ...outgoing,
+    replyTo: { ...replyTo, hasMedia: true, body: 'Private caption' },
+    _data: {
+      Message: {
+        extendedTextMessage: { contextInfo: { quotedMessage: { viewOnceMessageV2: {} } } },
+      },
+    },
+  }
+  const rows: unknown[] = [reply, media]
+  const inbox = createInbox('fixture', async () => Response.json(rows))
+  const result = await inbox.history({ chatId }, false, (_id, loader) =>
+    expect(loader).toBeUndefined(),
+  )
+  const live = createLive('fixture')
+  live.correlate(result.messages)
+  expect(JSON.stringify(result)).not.toContain('Private caption')
+  expect(result.messages[0]).toMatchObject({ viewOnce: true, text: 'View once message' })
+  expect(result.messages[0].canReact).toBeUndefined()
+  expect(result.messages[1]).toMatchObject({
+    quote: { kind: 'viewOnce', text: 'Reply to view once message' },
+  })
+  rows.pop()
+  expect((await inbox.history({ chatId })).messages[0].quote?.text).toBe(
+    'Reply to view once message',
+  )
+  rows[0] = { ...outgoing, replyTo }
+  rows.push({ ...media, _data: { Message: { imageMessage: { viewOnce: true } } } })
+  const samePage = (await inbox.history({ chatId })).messages
+  expect(samePage[1].quote?.kind).toBe('viewOnce')
+  expect(JSON.stringify(samePage)).not.toContain(incoming.body)
+  const overview = await createInbox('fixture', async () =>
+    Response.json([{ id: chatId, lastMessage: rows[1] }]),
+  ).overview(0)
+  expect(overview.chats[0].last).toMatchObject({ viewOnce: true, text: 'View once message' })
+  expect(JSON.stringify(overview)).not.toContain('Private caption')
 })
 
 it('quotes received media and confirmed sends only within the original session and chat', async () => {

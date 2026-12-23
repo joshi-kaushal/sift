@@ -16,6 +16,7 @@ import {
   ChevronUp,
   ChevronDown,
   CheckCheck,
+  CircleDashed,
   FileImage,
   Users,
   Mic,
@@ -98,6 +99,16 @@ type Props = {
   viewed?: (id: string, remaining: number, counts?: ChatCounts) => void
 }
 function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
+  if (quote.kind) {
+    const Icon = quote.kind === 'status' ? CircleDashed : EyeOff
+    return (
+      <blockquote className="quote-block">
+        <strong className="reply-kind">
+          <Icon size={15} className="mr-1 inline" aria-hidden /> {quote.text}
+        </strong>
+      </blockquote>
+    )
+  }
   return (
     <blockquote className="quote-block">
       <strong>
@@ -768,7 +779,15 @@ export function Thread(props: Props) {
                   )}
                   {message.quote && <QuoteBlock quote={message.quote} name={chat.name} />}
                   {message.type === 'attachment' ? (
-                    photo ? (
+                    message.viewOnce ? (
+                      <span className="flex items-center gap-2">
+                        <EyeOff size={18} className="shrink-0" aria-hidden />
+                        <span>
+                          View once message
+                          <small className="block">Check WhatsApp on your phone</small>
+                        </span>
+                      </span>
+                    ) : photo ? (
                       <button onClick={() => preview(photo)} aria-label={'Enlarge ' + photo.title}>
                         <img
                           src={photo.src}

@@ -681,12 +681,7 @@ h1 {
   right: 100%;
   flex-direction: row-reverse;
 }
-@media (hover: hover) {
-  .row:hover .row-actions {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
+.row:hover .row-actions,
 .row.touched .row-actions,
 .row-actions:has(:focus-visible) {
   opacity: 1;
@@ -729,6 +724,9 @@ h1 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.quote-block .reply-kind {
+  white-space: normal;
 }
 .quote-block span {
   display: -webkit-box;

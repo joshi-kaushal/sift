@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Bell,
   CheckCheck,
+  CircleDashed,
   ChevronRight,
   EyeOff,
   History,
@@ -24,6 +25,16 @@ import { Appearance } from './Appearance'
 import { useAppearance } from './themes'
 
 const issues = [
+  [
+    CircleDashed,
+    'Status replies',
+    'Sift labels replies to WhatsApp status updates when the reply details are available. Open WhatsApp to see the story.',
+  ],
+  [
+    EyeOff,
+    'View once messages',
+    'Sift shows a placeholder for view once messages and labels replies when WhatsApp includes that information. Only WhatsApp can open the original. Some messages may be missing from synced history.',
+  ],
   [
     Smile,
     'Missing reactions',

@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Label replies to WhatsApp status updates and view once messages. Show a placeholder for view once content and explain the limits in Settings. Restore hover actions for mice on touch-capable devices.
+
 - Keep the chat badge and new-message divider working for messages that arrive while every Sift tab is closed, even with notifications off.
 
 - Open linked chats at a new-message divider. Fix lingering chat and tab badges after scrolling through a backlog, including when the last message is taller than the screen. Keep WhatsApp read receipts limited to fully visible eligible texts.

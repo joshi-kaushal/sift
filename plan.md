@@ -275,6 +275,7 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 ### 5L · Known issues
 
+- [x] Label status and view once replies, protect view once originals, and explain sync limitations in Known issues. Check message controls on desktop, touch and touch-capable devices with a mouse.
 - [x] Open linked chats at the first observed new message. Clear the local backlog at the focused end of the thread and keep WhatsApp receipts limited to fully visible eligible texts.
 - [x] Track incoming messages while the linked server runs with all tabs closed and push off. Verify reconnect and cleanup with fictional events.
 - [ ] Sign in, close every Sift window with notifications off and leave Docker running. Receive a fresh batch longer than one screen. Reopen Sift, check the chat and tab counts and divider, reach the newest message, then reopen the chat.

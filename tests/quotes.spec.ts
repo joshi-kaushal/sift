@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import type { MessageAction, ReplyRequest } from '@sift/shared'
 
-async function linked(page: Page, media = false, sentAt = Date.now()) {
+async function linked(page: Page, media = false, sentAt = Date.now(), specialReplies = false) {
   await page.route('http://127.0.0.1:3199/', async (route) => {
     const response = await route.fetch()
     await route.fulfill({
@@ -51,7 +51,22 @@ async function linked(page: Page, media = false, sentAt = Date.now()) {
       })
     }
     if (path.endsWith('/history')) {
-      const messages = route.request().postDataJSON().chatId === chatId ? [original, second] : []
+      const thread = specialReplies
+        ? [
+            { ...original, quote: { kind: 'status', text: 'Reply to status' } },
+            {
+              chatId,
+              id: 'false_101@lid_ONCE',
+              at: sentAt - 500,
+              from: 'them',
+              type: 'attachment',
+              viewOnce: true,
+              text: 'View once message',
+            },
+            { ...second, quote: { kind: 'viewOnce', text: 'Reply to view once message' } },
+          ]
+        : [original, second]
+      const messages = route.request().postDataJSON().chatId === chatId ? thread : []
       return route.fulfill({ json: { messages, next: null, earlierUnavailable: true } })
     }
     const routes: Record<string, unknown> = {
@@ -65,9 +80,26 @@ async function linked(page: Page, media = false, sentAt = Date.now()) {
   await page.goto('/')
   await page.getByText('Open personal chats').click()
   await page.getByText('Alex', { exact: true }).click()
-  await expect(page.locator('.row')).toHaveCount(2)
+  await expect(page.locator('.row')).toHaveCount(specialReplies ? 3 : 2)
   return sends
 }
+
+test('shows status and view once reply context without a media action', async ({ page }) => {
+  await linked(page, false, Date.now(), true)
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: 760 })
+    const rows = page.locator('.row')
+    await expect(rows.first().locator('blockquote')).toContainText('Reply to status')
+    await expect(rows.nth(1)).toContainText('Check WhatsApp on your phone')
+    await expect(rows.nth(1).locator('img, audio, video, button')).toHaveCount(0)
+    await expect(rows.last().locator('blockquote')).toContainText('Reply to view once message')
+    expect(
+      await page
+        .locator('.reply-kind')
+        .evaluateAll((nodes) => nodes.every((el) => el.scrollWidth <= el.clientWidth)),
+    ).toBe(true)
+  }
+})
 
 test('edit window expires without discarding the draft', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
@@ -244,6 +276,16 @@ for (const media of [false, true]) {
 
 test.describe('touch message controls', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 760 } })
+  test('mouse hover on a touch-capable device reveals all message controls', async ({ page }) => {
+    await linked(page)
+    const row = page.locator('.row.me')
+    await row.hover()
+    await expect(row.locator('.row-actions')).toHaveCSS('opacity', '1', { timeout: 1000 })
+    await expect(row.locator('.row-actions button')).toHaveCount(3)
+    await row.getByRole('button', { name: 'More message actions' }).click()
+    await expect(page.getByRole('button', { name: 'Forward message' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Delete for everyone' })).toBeVisible()
+  })
   test('tap the message row to reveal the actions, then quote your own text', async ({ page }) => {
     const sends = await linked(page)
     const row = page.locator('.row').last()

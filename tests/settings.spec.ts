@@ -59,6 +59,8 @@ test('linked appearance and known issues stay local', async ({ page }) => {
   await button('Back to settings').click()
   await button('Known issues').click()
   const issues = page.getByRole('dialog', { name: 'Known issues' })
+  await expect(issues).toContainText('Status replies')
+  await expect(issues).toContainText('View once messages')
   await expect(issues).toContainText('Missing reactions')
   await expect(issues).not.toContainText('Sent audio files')
   expect(await issues.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
