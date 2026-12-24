@@ -48,7 +48,7 @@ The first usable release is **personal text**. The mock build is a development c
 
 ## Design throughout
 
-Keep navigation to Chats and Settings. Desktop shows the list and search beside the thread. Mobile starts with the list, opens a full-screen thread and returns with simple back navigation. Keep the composer accessible above the keyboard. Use calm neutral colors, light and dark themes, readable type, restrained motion, accessible contrast, visible focus and generous touch targets. Use distinct Sift branding. Reserve the tagline for welcome or authentication.
+Keep navigation to Chats and Settings. Desktop shows the list and search beside the thread. Mobile starts with the list, opens a full-screen thread and returns with simple back navigation. Keep the composer accessible above the keyboard. Use calm neutral colors, light and dark themes, readable type, restrained motion, accessible contrast, visible focus and generous touch targets. Use the three-bubble logo. In the inbox app, reserve “Make messaging boring again!” for welcome or authentication screens.
 
 ## Excluded
 

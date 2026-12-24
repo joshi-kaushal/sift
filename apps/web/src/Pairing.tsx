@@ -167,7 +167,10 @@ export function Pairing() {
       <section className="pair-card">
         <div className="pair-brand">
           <img src="/sift.svg" alt="" width="32" />
-          Sift
+          <div>
+            Sift
+            {!signedIn && <small>Make messaging boring again!</small>}
+          </div>
         </div>
         {updateAvailable && (
           <div className="pair-note mb-5" role="status">

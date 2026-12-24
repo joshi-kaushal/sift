@@ -42,6 +42,9 @@ test('public homepage works on mobile and desktop with no private inbox access',
       page.on('pageerror', (error) => errors.push(error.message))
       await page.goto(origin)
       expect({ unexpected, errors }).toEqual({ unexpected: [], errors: [] })
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Make messaging boring again!',
+      )
       const phone = page.locator('#preview')
       await expect(phone.getByRole('button', { name: /Personal/ })).toHaveAttribute(
         'aria-pressed',

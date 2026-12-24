@@ -2,7 +2,7 @@
   "id": "/demo/",
   "name": "Sift Demo",
   "short_name": "Sift Demo",
-  "description": "Try Sift with fictional conversations and files that stay on your device.",
+  "description": "Make messaging boring again! Try Sift with fictional conversations and files that stay on your device.",
   "lang": "en",
   "scope": "/demo/",
   "start_url": "/demo/",

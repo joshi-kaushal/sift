@@ -11,8 +11,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
-- Introduce the split S mark and “WhatsApp. Just chats.” across the site and project documentation. Separate the quick start from the full handbook.
-
+- Adopt the three-bubble logo and “Make messaging boring again!” across Sift, the website, demo and README. Use brighter orange in dark mode and refresh the install icons.
+- Separate the quick start from the full handbook.
 - Replace the homepage’s guided tour with a full-screen demo using the app inbox, scripted fictional replies, search, reactions, quotes and local voice notes. Add a comparison with official WhatsApp and other desktop clients.
 - Add a standalone Sift homepage with a fictional interactive inbox, setup instructions, read receipt defaults, privacy guidance and known limitations. The site can be built separately from the linked app.
 

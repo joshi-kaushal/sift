@@ -42,6 +42,7 @@ function Playground() {
         <Modal onClose={close} title={panel === 'about' ? 'About this demo' : 'Reset demo?'}>
           {panel === 'about' ? (
             <>
+              <strong>Make messaging boring again!</strong>
               <p>
                 Ask Richard about production, send Erlich a logo or forward a message to Pied Piper
                 Engineering. Try a right-click or hold a chat to see more options.

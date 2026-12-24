@@ -2,6 +2,7 @@
   box-sizing: border-box;
 }
 :root {
+  color-scheme: light;
   --ink: #1e2623;
   --rust: #be441c;
   --paper: #fcf9f2;
@@ -206,9 +207,12 @@ h2 {
   font-weight: 400;
 }
 h1 {
-  font-size: clamp(72px, 7.55vw, 114px);
+  font-size: min(5.65vw, 79px);
   line-height: 0.995;
   letter-spacing: -0.051em;
+}
+h1 em {
+  display: block;
 }
 em {
   color: var(--rust);
@@ -232,6 +236,7 @@ em {
   right: 1%;
 }
 .phone {
+  color-scheme: dark;
   --bg: #222421;
   --surface: #323531;
   --bright: #ffb088;
@@ -256,6 +261,7 @@ em {
   font-size: 14px;
 }
 .phone.light {
+  color-scheme: light;
   --bg: #fff;
   --surface: #f1f0eb;
   --bright: #a63712;
@@ -824,7 +830,7 @@ footer .brand {
     padding: 0;
   }
   h1 {
-    font-size: clamp(53px, 15.2vw, 83px);
+    font-size: min(11.5vw, 76px);
   }
   .intro p {
     font-size: 17px;

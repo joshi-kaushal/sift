@@ -13,6 +13,6 @@ Sift helps one person catch up and reply. When proposing a change, describe the 
 
 Describe what changed and how you verified it. Include fictional screenshots for visual changes. Never share numbers, chat identifiers, message content, media, QR codes, pairing codes, logs with private data, or environment files. Keep linked account checks separate from automated tests.
 
-The app mark lives in `apps/web/public/sift.svg`. Run `node scripts/render-icons.mjs` with Playwright Chromium installed to update launcher images and the homepage copy. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome.
+The three-bubble mark in `apps/web/public/sift.svg` follows the surrounding color scheme. Use `#ed5b28` on light surfaces and `#ff7540` on dark surfaces. Run `node scripts/render-icons.mjs` with Playwright Chromium installed to update launcher images and the homepage copy. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome.
 
 Use [the security guide](docs/SECURITY.md) for changes to authentication, the gateway or data storage. Keep security reports private and omit live credentials. The public reporting channel will be confirmed before publication.

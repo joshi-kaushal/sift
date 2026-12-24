@@ -28,6 +28,15 @@
   letter-spacing: -1px;
   margin-bottom: 26px;
 }
+.pair-brand img {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.pair-brand small {
+  display: block;
+  letter-spacing: normal;
+  font-weight: 400;
+}
 .pair-card h1 {
   font-size: 24px;
   line-height: 1.25;

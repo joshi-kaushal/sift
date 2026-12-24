@@ -2,7 +2,7 @@
   <img src="apps/web/public/sift.svg" width="82" height="82" alt="" />
 </p>
 <h1 align="center">Sift</h1>
-<p align="center"><strong>WhatsApp. Just chats.</strong></p>
+<p align="center"><strong>Make messaging boring again!</strong></p>
 <p align="center">A self-hosted WhatsApp client that opens to the people you came to talk to.</p>
 <p align="center">
   <a href="#try-the-demo">Try the demo</a> ·
