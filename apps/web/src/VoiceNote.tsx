@@ -132,6 +132,7 @@ export function VoiceNote({
   const demo = useContext(Demo)
   const { recording, seconds, clip, error, stop } = useRecording(demo ? 30 : 300)
   const [broken, fail] = useState(false)
+  const limitError = clip && demo?.checkFile(clip.file.size)
   const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   return (
     <Modal title="Voice note" onClose={close}>
@@ -139,8 +140,10 @@ export function VoiceNote({
         {quoted ? 'Reply to ' : 'To '}
         <bdi>{name}</bdi>
       </div>
-      {error || broken ? (
-        <p role="alert">{error || 'Couldn’t play this recording. Discard it and try again.'}</p>
+      {limitError || error || broken ? (
+        <p role="alert">
+          {limitError || error || 'Couldn’t play this recording. Discard it and try again.'}
+        </p>
       ) : clip ? (
         <>
           <audio
@@ -181,7 +184,8 @@ export function VoiceNote({
         <button className="px-3 py-2" onClick={close}>
           {recording || clip ? 'Discard' : 'Cancel'}
         </button>
-        {!error &&
+        {!limitError &&
+          !error &&
           !broken &&
           (clip ? (
             <button className="attach-send" disabled={disabled} onClick={() => send(clip.file)}>

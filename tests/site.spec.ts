@@ -23,6 +23,7 @@ test('public homepage works on mobile and desktop with no private inbox access',
         viewport: { width, height: 840 },
         reducedMotion: 'reduce',
       })
+      page.setDefaultTimeout(10000)
       const unexpected: string[] = []
       await page.route('**/*', (route) => {
         const { origin: target, pathname } = new URL(route.request().url())
@@ -37,16 +38,19 @@ test('public homepage works on mobile and desktop with no private inbox access',
         }
         return route.continue()
       })
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
       await page.goto(origin)
+      expect({ unexpected, errors }).toEqual({ unexpected: [], errors: [] })
       const phone = page.locator('#preview')
       await expect(phone.getByRole('button', { name: /Personal/ })).toHaveAttribute(
         'aria-pressed',
         'true',
       )
-      await expect(phone.locator('.person').first()).toContainText('Maya')
+      await expect(phone.locator('.person').first()).toContainText('Richard')
       await phone.getByRole('button', { name: /Groups/ }).click()
-      await expect(phone.locator('.person')).toHaveCount(2)
-      await phone.locator('input').fill('print')
+      await expect(phone.locator('.person')).toHaveCount(4)
+      await phone.locator('input').fill('pied')
       await expect(phone.locator('.person')).toHaveCount(1)
       await phone.getByRole('button', { name: 'Use light theme' }).click()
       await expect(phone.locator('.light')).toBeVisible()
@@ -58,15 +62,26 @@ test('public homepage works on mobile and desktop with no private inbox access',
         /connect-src 'none'/,
       )
       const chat = page.locator('.thread')
-      const openMaya = async () => {
-        if (width < 760) await page.getByText('Maya Chen', { exact: true }).first().click()
+      const client = await page.context().newCDPSession(page)
+      const manifest = await client.send('Page.getAppManifest')
+      expect(manifest.errors).toEqual([])
+      expect(JSON.parse(manifest.data!)).toMatchObject({
+        name: 'Sift Demo',
+        scope: '/demo/',
+        start_url: '/demo/',
+        id: '/demo/',
+        display: 'standalone',
+      })
+      await expect(page.getByRole('button', { name: 'Install Sift Demo' })).toBeVisible()
+      const openRichard = async () => {
+        if (width < 760) await page.getByText('Richard Hendricks', { exact: true }).first().click()
       }
-      await openMaya()
-      await expect(chat.getByRole('heading')).toContainText('Maya Chen')
+      await openRichard()
+      await expect(chat.getByRole('heading')).toContainText('Richard Hendricks')
       const draft = page.getByLabel('Message', { exact: true })
-      await draft.fill('Save me a blue print')
+      await draft.fill('Roll back the deploy')
       await page.getByRole('button', { name: 'Send message' }).click()
-      await expect(chat).toContainText('Blue it is!')
+      await expect(chat).toContainText('I rolled it back.')
       const last = chat.locator('.row').last()
       await last.hover()
       await last.getByLabel('React to message').click()
@@ -76,21 +91,54 @@ test('public homepage works on mobile and desktop with no private inbox access',
       await last.getByLabel('Reply to message').click()
       await draft.fill('Thanks!')
       await page.getByRole('button', { name: 'Send message' }).click()
-      await expect(chat.locator('.quote-block')).toContainText('Blue it is!')
+      await expect(chat.locator('.quote-block')).toContainText('I rolled it back.')
       if (width === 390) {
         await page.getByLabel('Back to chats').click()
         const search = page.getByLabel('Search chats')
-        await search.fill('blue print')
+        await search.fill('the deploy')
         await search.press('Enter')
-        await expect(page.locator('.message-hit').first()).toContainText('Maya Chen')
+        await expect(page.locator('.message-hit').first()).toContainText('Richard Hendricks')
         await page.getByLabel('Clear search').click()
         await page.getByRole('button', { name: 'Groups', exact: true }).click()
-        await page.getByText('Coffee Club', { exact: true }).click()
+        await page.getByText('Pied Piper Engineering', { exact: true }).click()
         await expect(chat.locator('.new-divider')).toContainText('4 new messages')
         await draft.fill('When?')
         await page.getByRole('button', { name: 'Send message' }).click()
-        await expect(chat.locator('.row').last()).toContainText('Sunday at ten ☕')
+        await expect(chat.locator('.row').last()).toContainText('At three. In the garage.')
       }
+      if (width === 1366) {
+        const erlich = page.locator('.chat-row').filter({ hasText: 'Erlich Bachman' })
+        await erlich.click({ button: 'right' })
+        await page.getByRole('button', { name: /^Pin chat/ }).click()
+        await expect(page.locator('.chat-row').first()).toContainText('Erlich')
+        await erlich.click({ button: 'right' })
+        await page.getByRole('button', { name: /^Archive chat/ }).click()
+        await expect(erlich).toHaveCount(0)
+        await page.getByLabel('Archived chats').click()
+        await expect(erlich).toBeVisible()
+        await page.getByLabel('Back to inbox').click()
+        await page.getByText('Richard Hendricks', { exact: true }).first().click()
+        await chat.locator('.me .bubble').last().click({ button: 'right' })
+        await page.getByText('Edit message', { exact: true }).click()
+        await page.getByLabel('Edited text').fill('Back online!')
+        await page.getByRole('button', { name: 'Save edit' }).click()
+        await expect(chat).toContainText('Back online!')
+      }
+      const attachment = page.getByLabel('Choose attachment')
+      const pdf = {
+        name: 'pitch-deck.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.7 demo'),
+      }
+      await attachment.setInputFiles({ ...pdf, buffer: Buffer.alloc(5 * 1024 * 1024 + 1) })
+      await expect(page.getByRole('alert')).toContainText('5 MiB')
+      await page.getByRole('button', { name: 'Got it' }).click()
+      await attachment.setInputFiles(pdf)
+      await page.getByLabel('Caption').fill('Final deck')
+      await page.getByRole('dialog').getByRole('button', { name: 'Send', exact: true }).click()
+      const link = chat.locator('a[download="pitch-deck.pdf"]')
+      await expect(link).toHaveAttribute('href', /^blob:/)
+      await expect(link).toContainText('Final deck')
       await page.getByLabel('Record voice note').click()
       const modal = page.getByRole('dialog')
       await expect(modal.getByText(/^0:0[1-9]$/)).toBeVisible()
@@ -104,15 +152,16 @@ test('public homepage works on mobile and desktop with no private inbox access',
       expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width)
       await page.getByRole('button', { name: 'Reset', exact: true }).click()
       await modal.getByRole('button', { name: 'Reset demo' }).click()
-      await openMaya()
-      await expect(chat).toContainText('I think we have a winner')
-      await expect(chat).not.toContainText('Save me a blue print')
+      await openRichard()
+      await expect(chat).toContainText('I think I broke production again.')
+      await expect(chat).not.toContainText('Roll back the deploy')
       await expect(chat.locator('audio')).toHaveCount(0)
+      await expect(link).toHaveCount(0)
       if (width === 1366) {
         await draft.fill('Temporary draft')
         await page.reload()
         await expect(draft).toHaveValue('')
-        await expect(chat).toContainText('I think we have a winner')
+        await expect(chat).toContainText('I think I broke production again.')
       }
       await page.getByRole('link', { name: 'Exit' }).click()
       await page.locator('header .pill').click()
@@ -125,7 +174,7 @@ test('public homepage works on mobile and desktop with no private inbox access',
       expect(
         await page.evaluate(() => [...document.images].every((img) => img.naturalWidth > 0)),
       ).toBe(true)
-      expect(unexpected).toEqual([])
+      expect({ unexpected, errors }).toEqual({ unexpected: [], errors: [] })
       await page.close()
     }
   } finally {

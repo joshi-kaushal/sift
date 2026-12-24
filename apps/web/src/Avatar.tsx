@@ -1,3 +1,5 @@
+import { Demo } from './demo'
+import { useContext } from 'react'
 import { Coffee, Palette } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { linkRequest } from './linkRequest'
@@ -61,6 +63,8 @@ function LinkedAvatar({ chat }: { chat: Chat }) {
   )
 }
 export function Avatar({ chat }: { chat: Chat }) {
+  const demo = useContext(Demo)
+  if (demo && chat.avatar !== null) return <demo.Portrait i={chat.avatar} className="avatar" />
   if (chat.avatar === null)
     return <LinkedAvatar key={chat.id + String(chat.hasPicture)} chat={chat} />
   if (chat.kind === 'group')

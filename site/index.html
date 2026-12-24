@@ -8,7 +8,7 @@
       name="description"
       content="Sift is a self-hosted WhatsApp client for one person. Open to personal chats, catch up on groups when you choose and reply from your phone or desktop."
     />
-    <title>Sift — Attention is all you have.</title>
+    <title>Sift — WhatsApp. Just chats.</title>
     <link rel="icon" href="./sift.svg" />
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -42,7 +42,7 @@
       </header>
       <main class="hero wrap" id="main">
         <div class="intro">
-          <h1>Attention is<br /><em>all you have.</em></h1>
+          <h1>WhatsApp.<br /><em>Just chats.</em></h1>
           <p>
             A self-hosted WhatsApp client that opens to personal chats. Catch up on groups when you
             choose.
@@ -102,6 +102,26 @@
             documents from your phone or desktop.
           </p>
         </article>
+      </div>
+    </section>
+    <section class="wrap purpose" id="philosophy" aria-labelledby="why">
+      <div>
+        <div class="kicker">Why Sift?</div>
+        <h2 id="why">What we left out.</h2>
+      </div>
+      <div>
+        <p>
+          I built Sift because I kept opening WhatsApp to reply to one person and getting pulled
+          into everything else.
+        </p>
+        <p>
+          Sift opens to personal conversations. Groups are one tap away. Search looks for the words
+          you type in synced chats. There’s no AI assistant, chatbot or generated summary.
+        </p>
+        <p>
+          You won’t find a Status feed, Channels, Communities hub, broadcast tools or ads. Replies
+          to a status can still appear in a chat. Use WhatsApp itself for view once messages.
+        </p>
       </div>
     </section>
     <section class="wrap section compare" id="compare">
@@ -249,9 +269,18 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
           <summary>Where do my demo messages go?</summary>
           <p>
             The <a href="/demo/">interactive demo</a> runs in this browser tab. Try up to 50
-            messages, including 30-second voice notes. Contacts use scripted replies. Recordings
-            stay on your device and are never transcribed. Reset or reload to clear conversations.
-            Your appearance settings can persist.
+            messages, including 30-second voice notes. Try a photo, video, audio file or document up
+            to 5 MiB each, with 25 MiB total for files and recordings. The Silicon Valley
+            conversations use scripted replies. Your files stay on this device. Reset or reload to
+            clear conversations. Appearance settings can persist.
+          </p>
+        </details>
+        <details>
+          <summary>Can I install the demo?</summary>
+          <p>
+            Open <a href="/demo/">Sift Demo</a> and choose Install Sift Demo. It opens separately
+            from your own inbox and needs a connection at launch. It never asks you to link
+            WhatsApp.
           </p>
         </details>
         <details>

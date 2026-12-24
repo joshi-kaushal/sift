@@ -6,7 +6,7 @@ type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'di
 let pending: InstallPrompt | undefined
 let installed = false
 
-export function initializeInstall() {
+export function initializeInstall(registerWorker = true) {
   const display = window.matchMedia('(display-mode: standalone)')
   installed = display.matches || ('standalone' in navigator && navigator.standalone === true)
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -18,13 +18,20 @@ export function initializeInstall() {
     pending = undefined
     installed = true
   })
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  if (registerWorker && import.meta.env.PROD && 'serviceWorker' in navigator) {
     // Browser policy can disable workers. Sign-in and messaging still work online.
     void navigator.serviceWorker.register('/sw.js').catch(() => {})
   }
 }
 
-export function InstallButton({ compact = false }: { compact?: boolean }) {
+export function InstallButton({
+  compact = false,
+  demo = false,
+}: {
+  compact?: boolean
+  demo?: boolean
+}) {
+  const label = demo ? 'Install Sift Demo' : 'Install Sift'
   const [hidden, hide] = useState(installed)
   const [guide, showGuide] = useState(false)
   const launcher = useRef<HTMLButtonElement | null>(null)
@@ -61,10 +68,10 @@ export function InstallButton({ compact = false }: { compact?: boolean }) {
         }}
       >
         <Download size={compact ? 16 : 18} />
-        Install Sift
+        {label}
       </button>
       {guide && (
-        <Modal title="Install Sift" onClose={() => showGuide(false)}>
+        <Modal title={label} onClose={() => showGuide(false)}>
           <div className="space-y-5">
             <section>
               <h3 className="flex items-center gap-2">
@@ -93,8 +100,14 @@ export function InstallButton({ compact = false }: { compact?: boolean }) {
               </p>
             </section>
             <p className="rounded-xl bg-[var(--shade)] p-3">
-              This device needs access to the Sift server. If WhatsApp is already linked, just sign
-              in to Sift.
+              {demo ? (
+                'The demo needs an internet connection to open. Your files and messages stay in memory and clear on reload.'
+              ) : (
+                <>
+                  This device needs access to the Sift server. If WhatsApp is already linked, just
+                  sign in to Sift.
+                </>
+              )}
             </p>
           </div>
         </Modal>

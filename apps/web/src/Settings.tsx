@@ -295,7 +295,7 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
                         </button>
                       ),
                     )}
-                    {!demo && <InstallButton />}
+                    <InstallButton demo={!!demo} />
                   </nav>
                   {demo ? (
                     <section className="mock-info">

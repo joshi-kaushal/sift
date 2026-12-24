@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { Demo } from './demo'
+import { Copy, Reply, SmilePlus } from 'lucide-react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Forward, Pencil, Trash2, Search } from 'lucide-react'
 import {
   actionResult,
@@ -16,6 +18,7 @@ import { linkRequest } from './linkRequest'
 import { Modal } from './ui'
 
 function DestinationPicker({ source, choose }: { source: string; choose: (chat: Chat) => void }) {
+  const demo = useContext(Demo)
   const [scope, switchTo] = useState<'Personal' | 'Groups'>('Personal')
   const [query, search] = useState('')
   const [chats, list] = useState<Chat[]>([])
@@ -26,8 +29,16 @@ function DestinationPicker({ source, choose }: { source: string; choose: (chat: 
   useEffect(() => {
     const controller = new AbortController()
     setStatus('loading')
-    void linkRequest('personal?offset=' + offset + '&scope=' + scope, undefined, controller.signal)
-      .then(async (response) => overviewSchema.parse(await response.json()))
+    const result = demo
+      ? demo
+          .chats()
+          .then((chats) => ({ chats: chats.filter((c) => !c.preferences?.archived), next: null }))
+      : linkRequest(
+          'personal?offset=' + offset + '&scope=' + scope,
+          undefined,
+          controller.signal,
+        ).then(async (response) => overviewSchema.parse(await response.json()))
+    void result
       .then((page) => {
         if (controller.signal.aborted) return
         list((current) => {
@@ -44,7 +55,7 @@ function DestinationPicker({ source, choose }: { source: string; choose: (chat: 
         if (!controller.signal.aborted) setStatus('failed')
       })
     return () => controller.abort()
-  }, [offset, scope, attempt, source])
+  }, [offset, scope, attempt, source, demo])
   const shown = chats.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))
   return (
     <>
@@ -114,7 +125,11 @@ export function MessageActions({
   writable,
   close,
   changed,
+  quote,
+  react,
 }: {
+  quote?: () => void
+  react?: () => void
   message: Message
   name: string
   online: boolean
@@ -123,6 +138,8 @@ export function MessageActions({
   changed: (message: Message) => void
   anchor?: HTMLElement
 }) {
+  const demo = useContext(Demo)
+  const [copyFailed, failed] = useState(false)
   const [mode, setMode] = useState<MessageAction['action'] | 'menu'>('menu')
   const [text, edit] = useState(message.text)
   const [recipient, choose] = useState<Chat>()
@@ -140,11 +157,11 @@ export function MessageActions({
   const titles = {
     menu: 'Message actions',
     edit: 'Edit message',
-    delete: 'Delete for everyone?',
+    delete: demo ? 'Delete this demo message?' : 'Delete for everyone?',
     forward: recipient ? 'Confirm forward' : 'Forward message',
   }
   async function submit() {
-    if (!online || !navigator.onLine || busy.current || mode === 'menu') return
+    if (!online || (!demo && !navigator.onLine) || busy.current || mode === 'menu') return
     if (mode === 'edit' && Date.now() >= deadline) {
       setExpired(true)
       return
@@ -169,7 +186,8 @@ export function MessageActions({
     busy.current = true
     status('working')
     try {
-      actionResult.parse(await (await linkRequest('action', request)).json())
+      if (demo) demo.action(request)
+      else actionResult.parse(await (await linkRequest('action', request)).json())
       if (mode === 'forward') {
         status('sent')
         return
@@ -212,7 +230,37 @@ export function MessageActions({
         </p>
       ) : mode === 'menu' ? (
         <div className="organize-actions">
-          {options.forward && (
+          {quote && (
+            <button onClick={quote}>
+              <Reply />
+              Reply
+            </button>
+          )}
+          {react && (
+            <button onClick={react}>
+              <SmilePlus />
+              React
+            </button>
+          )}
+          {message.type === 'text' && (
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(message.text)
+                  close()
+                } catch {
+                  failed(true)
+                }
+              }}
+            >
+              <Copy />
+              Copy text
+            </button>
+          )}
+          {copyFailed && (
+            <small role="alert">Clipboard unavailable. Select the text to copy it.</small>
+          )}
+          {options.forward && !demo?.full() && (
             <button onClick={() => setMode('forward')}>
               <Forward />
               Forward message
@@ -227,7 +275,7 @@ export function MessageActions({
           {writable && options.delete && (
             <button onClick={() => setMode('delete')}>
               <Trash2 />
-              Delete for everyone
+              {demo ? 'Delete message' : 'Delete for everyone'}
             </button>
           )}
           {writable && options.edit && expired && (
@@ -258,10 +306,16 @@ export function MessageActions({
               </p>
             </>
           ) : mode === 'delete' ? (
-            <p>
-              Ask WhatsApp to remove this message for everyone in <bdi>{name}</bdi>. People may
-              already have seen or saved it. This cannot be undone.
-            </p>
+            demo ? (
+              <p>
+                Remove this message from your demo conversation with <bdi>{name}</bdi>?
+              </p>
+            ) : (
+              <p>
+                Ask WhatsApp to remove this message for everyone in <bdi>{name}</bdi>. People may
+                already have seen or saved it. This cannot be undone.
+              </p>
+            )
           ) : (
             recipient && (
               <>
@@ -292,7 +346,9 @@ export function MessageActions({
                 ? 'Save edit'
                 : mode === 'forward'
                   ? 'Forward'
-                  : 'Delete for everyone'}
+                  : demo
+                    ? 'Delete message'
+                    : 'Delete for everyone'}
             </button>
           </div>
         </>

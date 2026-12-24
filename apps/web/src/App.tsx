@@ -1,3 +1,5 @@
+import { Organize, OrganizedRow } from './Organize'
+import { Archive, ArrowLeft } from 'lucide-react'
 import { Demo } from './demo'
 import { memo, useContext, useEffect, useState, useCallback } from 'react'
 import { Search, CheckCheck, X, Image, Mic, FlaskConical, Pin, BellOff } from 'lucide-react'
@@ -217,7 +219,10 @@ export function App() {
     [],
   )
   const active = chats.find((c) => c.id === id)
-  const shown = filterChats(chats, filter, query)
+  const [organizing, organize] = useState<{ chat: Chat; anchor: HTMLElement }>()
+  const [archived, viewArchive] = useState(false)
+  const visible = demo ? chats.filter((c) => !!c.preferences?.archived === archived) : chats
+  const shown = filterChats(visible, filter, query)
   function openChat(chatId: string, match?: SearchTarget) {
     jump(match)
     if (matchMedia('(max-width: 760px)').matches && !history.state?.thread)
@@ -228,20 +233,24 @@ export function App() {
     jump(undefined)
     setFilter(value)
     if (active && !filterChats([active], value, '').length)
-      select(filterChats(chats, value, query)[0]?.id)
+      select(filterChats(visible, value, query)[0]?.id)
   }
   function back() {
     if (history.state?.thread) history.back()
     else select(undefined)
   }
   const navigation = useChatNavigation(!!active, back, () => setQuery(''))
-  const sent = useCallback((message: Message) => {
-    setChats((items) =>
-      items
-        .map((c) => (c.id === message.chatId ? { ...c, last: message } : c))
-        .sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0)),
-    )
-  }, [])
+  const sent = useCallback(
+    (message: Message) => {
+      if (demo) return
+      setChats((items) =>
+        items
+          .map((c) => (c.id === message.chatId ? { ...c, last: message } : c))
+          .sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0)),
+      )
+    },
+    [demo],
+  )
   useEffect(() => {
     if (!online) return
     let stale = false
@@ -270,9 +279,23 @@ export function App() {
     <main className={'shell ' + (active ? 'selected' : '')}>
       <aside className="sidebar" aria-label="Chats" onKeyDown={navigation.navigate}>
         <div className="brand">
-          <img src={demo?.assets.logo ?? '/sift.svg'} alt="" width="32" height="32" />
-          Sift
+          <img src={demo?.logo ?? '/sift.svg'} alt="" width="32" height="32" />
+          {archived ? 'Archived' : 'Sift'}
           <SettingsButton mock />
+          {demo && (
+            <Button
+              aria-label={archived ? 'Back to inbox' : 'Archived chats'}
+              title={archived ? 'Back to inbox' : 'Archived chats'}
+              onClick={() => {
+                viewArchive(!archived)
+                select(undefined)
+                setFilter(archived ? 'Personal' : 'All')
+                setQuery('')
+              }}
+            >
+              {archived ? <ArrowLeft size={19} /> : <Archive size={19} />}
+            </Button>
+          )}
         </div>
         <div className="tools">
           <label className="search">
@@ -292,13 +315,13 @@ export function App() {
               </Button>
             )}
           </label>
-          <ChatFilters active={filter} choose={updateFilter} chats={chats} />
+          <ChatFilters active={filter} choose={updateFilter} chats={visible} />
         </div>
         <div className="list">
           <MessageSearch
             key={query.trim()}
             term={query.trim()}
-            mock={chats}
+            mock={visible}
             open={(chat, hit) => openChat(chat.id, hit)}
           />
           {status === 'loading' ? (
@@ -308,9 +331,19 @@ export function App() {
               Couldn’t load chats. <button onClick={() => retry((n) => n + 1)}>Retry</button>
             </p>
           ) : shown.length ? (
-            shown.map((c) => (
-              <ChatRow key={c.id} chat={c} active={c.id === id} open={() => openChat(c.id)} />
-            ))
+            shown.map((c) =>
+              demo ? (
+                <OrganizedRow
+                  key={c.id}
+                  chat={c}
+                  active={c.id === id}
+                  open={() => openChat(c.id)}
+                  organize={(anchor) => organize({ anchor, chat: c })}
+                />
+              ) : (
+                <ChatRow key={c.id} chat={c} active={c.id === id} open={() => openChat(c.id)} />
+              ),
+            )
           ) : (
             <p className="notice no-chat-results">No matching chats</p>
           )}
@@ -322,6 +355,18 @@ export function App() {
           </div>
         )}
       </aside>
+      {demo && organizing && (
+        <Organize
+          anchor={organizing.anchor}
+          chat={organizing.chat}
+          online
+          close={() => organize(undefined)}
+          saved={(p) => {
+            if (p.archived !== archived && organizing.chat.id === id) select(undefined)
+            organize(undefined)
+          }}
+        />
+      )}
       {active ? (
         <Thread
           key={active.id}
@@ -340,7 +385,7 @@ export function App() {
         />
       ) : (
         <section className="welcome">
-          <img width="44" src={demo?.assets.logo ?? '/sift.svg'} alt="" />
+          <img width="44" src={demo?.logo ?? '/sift.svg'} alt="" />
           Select a chat
         </section>
       )}

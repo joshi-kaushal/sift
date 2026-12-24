@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Demo } from './demo'
+import { Demo, demoSendLimit } from './demo'
 import { Highlight, type SearchTarget } from './MessageSearch'
 import { ReadPrivacy } from './readPrivacy'
 import { ReadControls } from './Settings'
@@ -123,6 +123,42 @@ function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
     </blockquote>
   )
 }
+function DemoFile({
+  file,
+  src,
+  voice,
+  text,
+}: {
+  file: { mime: string; name: string }
+  src?: string
+  voice?: boolean
+  text: string
+}) {
+  if (!src) return <>File unavailable</>
+  const kind = file.mime.split('/')[0]
+  return (
+    <div className="demo-file">
+      {kind === 'audio' ? (
+        <audio
+          aria-label={voice ? 'Voice note' : file.name}
+          controls
+          preload="metadata"
+          src={src}
+        />
+      ) : kind === 'video' ? (
+        <video playsInline preload="metadata" controls src={src} aria-label={file.name} />
+      ) : kind === 'image' ? (
+        <img src={src} alt={file.name} />
+      ) : null}
+      {!voice && (
+        <a href={src} download={file.name} className="underline" title="Save a local copy">
+          {text}
+        </a>
+      )}
+    </div>
+  )
+}
+
 export function Thread(props: Props) {
   const { chat, online, back } = props
   const demo = useContext(Demo)
@@ -181,7 +217,10 @@ export function Thread(props: Props) {
   const writable = !group || (!!details.info?.canPost && !details.failed)
   const canReact = !group || (!details.failed && details.people.members.some((person) => person.me))
   const title = details.info?.name || chat.name
-  const attachment = useAttachment(live && writable, !online || !page || !!pending || voiceOpen)
+  const attachment = useAttachment(
+    (live || !!demo) && writable && !demo?.full(),
+    !online || !page || !!pending || voiceOpen,
+  )
   const viewWarning = useViewed(
     log,
     chat,
@@ -449,7 +488,7 @@ export function Thread(props: Props) {
     }
   }
   async function sendAttachment(file: File, caption: string, voice?: true) {
-    if (!live || !writable || !page || !online || pending || submitting.current) return
+    if ((!live && !demo) || !writable || !page || !online || pending || submitting.current) return
     const { setPending, sent } = props
     const operationId = crypto.randomUUID()
     const quote = props.quote
@@ -461,6 +500,11 @@ export function Thread(props: Props) {
       voice,
       text: voice ? 'Voice note' : attachmentLabel(file.name, caption),
       state: 'sending',
+    }
+    if (demo) {
+      demo.send({ chatId: id, operationId, text: item.text }, quote, { file, voice })
+      props.setQuote?.()
+      return
     }
     submitting.current = true
     bottom.current = true
@@ -564,7 +608,7 @@ export function Thread(props: Props) {
   return (
     <section
       className="thread"
-      {...(live ? attachment.handlers : {})}
+      {...(live || demo ? attachment.handlers : {})}
       aria-label={'Chat with ' + chat.name}
       onPointerDownCapture={(event) => {
         if (event.pointerType !== 'mouse' && !(event.target as Element).closest('.row'))
@@ -751,14 +795,12 @@ export function Thread(props: Props) {
             const previous = results[index - 1]
             const photo =
               message.type === 'attachment' && message.art && message.id !== failedImage
-                ? {
-                    ...images[message.art],
-                    src: demo?.assets[message.art] ?? images[message.art].src,
-                  }
+                ? images[message.art]
                 : undefined
             const separate = !previous || dayLabel(previous.at) !== date
             const options = messageOptions(message)
-            const moreActions = live && (options.forward || (writable && options.delete))
+            const moreActions =
+              (live || !!demo) && (options.forward || (writable && options.delete))
             const actions =
               moreActions ||
               ((live || demo) && ((canReact && message.canReact) || (writable && message.canQuote)))
@@ -771,6 +813,21 @@ export function Thread(props: Props) {
                   (!separate && previous.from === message.from ? ' together' : '')
                 }
                 key={message.id}
+                onContextMenu={(event) => {
+                  if (
+                    !actions ||
+                    window.getSelection()?.toString() ||
+                    (event.target as HTMLElement).closest('audio,video,a')
+                  )
+                    return
+                  event.preventDefault()
+                  anchorActions(
+                    event.currentTarget.querySelector<HTMLElement>(
+                      '.row-actions button:last-child',
+                    ) ?? event.currentTarget,
+                  )
+                  showActions(message)
+                }}
                 onPointerDown={(event) => {
                   if (event.pointerType !== 'mouse') touch(message.id)
                 }}
@@ -794,12 +851,12 @@ export function Thread(props: Props) {
                   )}
                   {message.quote && <QuoteBlock quote={message.quote} name={chat.name} />}
                   {message.type === 'attachment' ? (
-                    demo && message.voice ? (
-                      <audio
-                        aria-label="Voice note"
-                        controls
-                        preload="metadata"
-                        src={demo.audio(message.id)}
+                    demo && message.file ? (
+                      <DemoFile
+                        file={message.file}
+                        src={demo.media(message.id)}
+                        voice={message.voice}
+                        text={message.text}
                       />
                     ) : message.viewOnce ? (
                       <span className="flex items-center gap-2">
@@ -1019,7 +1076,7 @@ export function Thread(props: Props) {
       {group && details.open && <GroupPanel chat={chat} state={details} />}
       {demo?.full() ? (
         <div role="status" className="foot justify-center">
-          You’ve sent 50 messages. Reset the demo to start again.
+          You’ve sent {demoSendLimit} messages. Reset the demo to start again.
         </div>
       ) : !writable ? (
         <div className="foot justify-center" role="status">
@@ -1145,16 +1202,7 @@ export function Thread(props: Props) {
           close={() => setVoiceOpen(false)}
           send={(file) => {
             setVoiceOpen(false)
-            if (demo) {
-              props.sent(
-                demo.send(
-                  { chatId: id, text: 'Voice note', operationId: crypto.randomUUID() },
-                  props.quote,
-                  file,
-                ),
-              )
-              props.setQuote?.()
-            } else void sendAttachment(file, '', true)
+            void sendAttachment(file, '', true)
           }}
         />
       )}
@@ -1163,10 +1211,32 @@ export function Thread(props: Props) {
           <ReadControls />
         </Modal>
       )}
-      {actionTarget && live && (
+      {actionTarget && (live || demo) && (
         <MessageActions
           anchor={actionAnchor}
           message={actionTarget}
+          quote={
+            writable && actionTarget.canQuote
+              ? () => {
+                  props.setQuote?.({
+                    id: actionTarget.id,
+                    from: actionTarget.from,
+                    sender: actionTarget.sender,
+                    text: quoteExcerpt(actionTarget.text),
+                  })
+                  showActions(undefined)
+                  composer.current?.focus()
+                }
+              : undefined
+          }
+          react={
+            canReact && actionTarget.canReact
+              ? () => {
+                  chooseTarget(actionTarget.id)
+                  showActions(undefined)
+                }
+              : undefined
+          }
           name={title}
           online={online}
           writable={writable}

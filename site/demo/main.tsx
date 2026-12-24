@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeft, RotateCcw, Info } from 'lucide-react'
+import { initializeInstall, InstallButton } from '../../apps/web/src/Install'
 import { App } from '../../apps/web/src/App'
 import { Demo } from '../../apps/web/src/demo'
 import { Modal } from '../../apps/web/src/ui'
@@ -29,9 +30,12 @@ function Playground() {
         <button onClick={() => show('about')} aria-label="About this demo">
           <Info size={16} /> <b>Demo</b> <span>· Scripted replies</span> · This tab only
         </button>
-        <button onClick={() => show('reset')}>
-          <RotateCcw size={15} /> Reset
-        </button>
+        <div className="demo-controls">
+          <InstallButton compact demo />
+          <button onClick={() => show('reset')}>
+            <RotateCcw size={15} /> Reset
+          </button>
+        </div>
       </div>
       <App key={version} />
       {panel && (
@@ -39,21 +43,24 @@ function Playground() {
           {panel === 'about' ? (
             <>
               <p>
-                Try asking Maya for a blue print, finding a message or recording a voice note. Tap
-                the microphone in an empty composer to start.
+                Ask Richard about production, send Erlich a logo or forward a message to Pied Piper
+                Engineering. Try a right-click or hold a chat to see more options.
               </p>
               <p>
-                These contacts are fictional. Replies follow a script. Sift never uploads or
-                transcribes your recordings.
+                These Silicon Valley conversations are fictional. Replies follow a script. Sift
+                never uploads, analyzes or transcribes your files.
               </p>
               <p>
-                Send up to 50 messages, including voice notes of up to 30 seconds each. Reset or
-                reload to clear this tab’s conversations. Your theme can stay saved on this device.
+                Send up to 50 messages, including voice notes of up to 30 seconds each. Attach files
+                up to 5 MiB each, with 25 MiB total for files and recordings. Reset or reload to
+                clear this tab’s conversations. Your theme can stay saved on this device.
               </p>
             </>
           ) : (
             <>
-              <p>This clears your messages, drafts, reactions and voice notes in this tab.</p>
+              <p>
+                This clears your messages, drafts, reactions, files and voice notes in this tab.
+              </p>
               <div className="demo-actions">
                 <button onClick={close}>Cancel</button>
                 <button className="attach-send" onClick={reset}>
@@ -68,6 +75,7 @@ function Playground() {
   )
 }
 initializeTheme()
+initializeInstall(false)
 const root = createRoot(document.getElementById('root')!)
 root.render(<Playground />)
 window.addEventListener('pageshow', (event) => {

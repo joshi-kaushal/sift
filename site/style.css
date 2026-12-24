@@ -647,6 +647,36 @@ footer .brand {
   font-size: 28px;
   margin-right: auto;
 }
+.purpose {
+  border-top: 1px solid var(--rule);
+  padding-block: clamp(54px, 7vw, 94px);
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  gap: 7%;
+}
+.purpose p {
+  color: var(--muted);
+  margin-bottom: 16px;
+  max-width: 56ch;
+}
+.purpose p:first-child {
+  color: var(--ink);
+  font:
+    1.55rem/1.35 Georgia,
+    serif;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 760px) {
+  .purpose {
+    display: block;
+  }
+  .purpose h2 {
+    margin-bottom: 26px;
+  }
+  .purpose p:first-child {
+    font-size: 1.28rem;
+  }
+}
 .compare {
   border-top: 1px solid var(--rule);
 }

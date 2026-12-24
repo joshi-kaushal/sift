@@ -1,115 +1,64 @@
-import type { Message } from '@sift/shared'
-import type { DemoInbox } from '../../apps/web/src/demo'
-import { fixtures } from '../../packages/whatsapp-adapter/src/fixtures'
+import { Portrait } from '../Portrait'
+import { changedMessage, fileInfo, pinLimit, type Chat, type Message } from '@sift/shared'
+import {
+  demoFileLimit,
+  demoSessionLimit,
+  demoSendLimit,
+  type DemoInbox,
+} from '../../apps/web/src/demo'
+import { scenes } from '../cast'
 import logo from '../sift.svg'
-import alpine from '../../apps/web/public/lake.svg'
-import beach from '../../apps/web/public/beach.jpg'
-
-const scripts: Record<string, string[]> = {
-  'maya@demo': [
-    'I put a print aside for you. Want the blue one or the orange one?',
-    'I’ll bring it to the studio tomorrow.',
-    'We should sketch by the lake again. Sunday?',
-  ],
-  'arjun@demo': [
-    'I found a tiny noodle place by the station.',
-    'How about seven? I’ll grab a table.',
-    'I’m saving room for mango ice cream.',
-  ],
-  'sofia@demo': [
-    'Start with track three. It feels like summer.',
-    'I made the whole thing on the train home.',
-    'What would you add to it?',
-  ],
-  'noah@demo': [
-    'Meet by the big clock?',
-    'I’ll bring the tickets.',
-    'I’m in the front row, just left of the aisle.',
-  ],
-  'isha@demo': [
-    'I’ve been meaning to try the new bakery.',
-    'Want to split a cinnamon roll?',
-    'They open at nine.',
-  ],
-  'eli@demo': [
-    'He went straight for the waves 🐾',
-    'Took me ten minutes to get him out!',
-    'Come along for his next walk?',
-  ],
-  'lena@demo': [
-    'That last chapter took me by surprise.',
-    'What should I read next?',
-    'I’ll look for it at the library.',
-  ],
-  'adam@demo': [
-    'I’ll bring a picnic blanket.',
-    'Let’s get there before the park fills up.',
-    'See you by the fountain!',
-  ],
-  'zoe@demo': [
-    'Have you packed yet?',
-    'Leave space for a souvenir!',
-    'Send me a postcard when you get there.',
-  ],
-  'coffee@g': [
-    'I can bring the grinder ☕',
-    'Count me in. Who’s bringing milk?',
-    'I’ve got oat milk!',
-  ],
-  'studio@g': [
-    'Can we check the reds in daylight?',
-    'I’ll lay them out by the window.',
-    'The paper samples are on the desk.',
-  ],
-}
 
 function reply(id: string, text: string, turn: number) {
-  const lines = scripts[id] ?? ['Tell me more!']
+  const lines = scenes.find((s) => s.id === id)!.replies
   const next = lines[turn % lines.length]
-  if (/\b(blue|orange)\b/i.test(text) && id === 'maya@demo')
-    return /blue/i.test(text)
-      ? 'Blue it is! It looks just like the lake.'
-      : 'Orange it is! I love that sunset.'
-  if (/\b(coffee|café|cafe)\b/i.test(text))
-    return 'Coffee sounds great. How about the café by the station?'
-  if (/\b(what time|when)\b/i.test(text))
-    return id === 'coffee@g' ? 'Sunday at ten ☕' : 'Does six tomorrow work for you?'
-  if (/\b(no|can’t|cannot|cancel)\b/i.test(text)) return 'No worries. Let’s try another day.'
-  if (/\b(hi|hello|hey|hiya)\b/i.test(text)) return 'Hey! 👋 ' + next
-  if (/\b(bye|goodnight|see you)\b/i.test(text)) return 'Talk soon 👋'
-  if (/\b(thanks?|thank you)\b/i.test(text)) return 'Of course! 😊'
-  if (/\b(how are you|how’s it going)\b/i.test(text)) return 'Doing well! ' + next
+  if (/\b(when|what time)\b/i.test(text)) return 'At three. In the garage.'
+  if (/\b(logo|design|orange)\b/i.test(text) && id === 'erlich')
+    return 'Bigger. And put it on a hoodie.'
+  if (/\b(deploy|rollback|production|server|build)\b/i.test(text) && id === 'richard')
+    return 'I rolled it back. Can you refresh?'
+  if (/\b(hi|hello|hey|hiya)\b/i.test(text)) return 'Hey! ' + next
+  if (/\b(thanks?|thank you)\b/i.test(text)) return 'Anytime!'
+  if (/\b(bye|goodnight|see you)\b/i.test(text)) return 'See you at the demo.'
   return next
 }
 
 export function createInbox(): DemoInbox & { dispose: () => void } {
-  const rows = fixtures(Date.now())
-  // Replace the mock's 300-message pagination stress case with a small group conversation.
-  const club = row('coffee@g')
-  const discussion = [
-    ['Mira', 'The café is closed for the weekend.'],
-    ['Jay', 'How about a picnic in the park?'],
-    ['Sofia', 'I’ll bring the beans.'],
-    ['Jay', 'Count me in!'],
-    ['Mira', 'Sunday at ten?'],
-  ]
-  club.messages = discussion.map(([sender, text], i) => ({
-    id: 'picnic-' + i,
-    chatId: club.chat.id,
-    type: 'text',
-    from: 'them',
-    sender,
-    text,
-    at: Date.now() - (discussion.length - i) * 60000,
-  }))
-  club.chat.last = club.messages.at(-1)!
-  club.unseen = new Set(club.messages.slice(1).map((m) => m.id))
-  club.chat.unread = club.unseen.size
-  const clips = new Map<string, string>()
+  const now = Date.now()
+  const rows = scenes.map(({ id, name, minutes, lines, group, unread = 0 }, avatar) => {
+    const messages: Message[] = lines.map((text, i) => ({
+      id: id + '-' + i,
+      chatId: id,
+      text,
+      type: 'text',
+      from: 'them',
+      sender: group?.[i % group.length],
+      at: now - (minutes + lines.length - 1 - i) * 60000,
+      canReact: true,
+      canQuote: true,
+      newInSift: i >= lines.length - unread,
+    }))
+    const chat: Chat = {
+      id,
+      name,
+      kind: group ? 'group' : 'personal',
+      avatar,
+      last: messages.at(-1)!,
+      unread,
+    }
+    return { chat, messages, unseen: new Set(messages.filter((m) => m.newInSift).map((m) => m.id)) }
+  })
+  const media = new Map<string, string>()
   const timers = new Map<string, number>()
   const turns = new Map<string, number>()
   let update: Parameters<DemoInbox['subscribe']>[0] | undefined
   let sent = 0
+  let bytes = 0
+  function checkFile(size: number) {
+    if (size > demoFileLimit) return 'Choose a file up to 5 MiB.'
+    if (bytes + size > demoSessionLimit)
+      return 'This demo holds 25 MiB of files and voice notes. Reset to start again.'
+  }
   function row(id: string) {
     const found = rows.find((r) => r.chat.id === id)
     if (!found) throw new Error('Unknown demo chat')
@@ -118,7 +67,11 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
   function list() {
     return rows
       .map(({ chat }) => ({ ...chat }))
-      .sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0))
+      .sort(
+        (a, b) =>
+          Number(!!b.preferences?.pinned) - Number(!!a.preferences?.pinned) ||
+          (b.last?.at ?? 0) - (a.last?.at ?? 0),
+      )
   }
   function append(message: Message) {
     const entry = row(message.chatId)
@@ -131,15 +84,44 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
     }
     update?.(list())
   }
-  for (const { messages, unseen } of rows) {
-    for (const m of messages) {
-      if (unseen.has(m.id)) m.newInSift = true
-      m.canReact = true
-      m.canQuote = true
-    }
+  function post(message: Message) {
+    if (sent >= demoSendLimit) throw new Error('Demo limit reached')
+    sent++
+    const { chatId, text } = message
+    window.clearTimeout(timers.get(chatId))
+    const answer =
+      message.type === 'attachment'
+        ? message.voice
+          ? 'Got your voice note 🎙️'
+          : 'Got the file. I’ll take a look.'
+        : reply(chatId, text, turns.get(chatId) ?? 0)
+    timers.set(
+      chatId,
+      window.setTimeout(() => {
+        timers.delete(chatId)
+        const turn = turns.get(chatId) ?? 0
+        turns.set(chatId, turn + 1)
+        const group = scenes.find((s) => s.id === chatId)?.group
+        append({
+          type: 'text',
+          chatId,
+          id: crypto.randomUUID(),
+          at: Date.now(),
+          from: 'them',
+          sender: group?.[turn % group.length],
+          text: answer,
+          canQuote: true,
+          canReact: true,
+        })
+      }, 1100),
+    )
+    append(message)
+    return message
   }
   return {
-    assets: { logo, alpine, beach },
+    logo,
+    Portrait,
+    checkFile,
     chats: async () => list(),
     history: async (id, before) => {
       const { messages } = row(id)
@@ -148,64 +130,97 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
       return { messages: chunk, next: end > 24 ? chunk[0].id : null, earlierUnavailable: false }
     },
     read: async (id, ids) => {
-      const { chat, unseen } = row(id)
+      const { chat, unseen, messages } = row(id)
       for (const key of ids) unseen.delete(key)
-      for (const m of row(id).messages) if (!unseen.has(m.id)) delete m.newInSift
+      for (const m of messages) if (!unseen.has(m.id)) delete m.newInSift
       chat.unread = unseen.size
       return { ...chat }
     },
-    send({ chatId, text, operationId }, quote, voice) {
-      if (sent >= 50) throw new Error('Demo limit reached')
+    send(request, quote, attachment) {
       const fields = {
+        ...request,
         id: crypto.randomUUID(),
-        chatId,
-        operationId,
         at: Date.now(),
         from: 'me' as const,
-        text,
         canQuote: true as const,
         canReact: true as const,
         quote,
       }
-      const message: Message = voice
-        ? { ...fields, type: 'attachment', voice: true }
-        : { ...fields, type: 'text' }
-      if (voice) clips.set(message.id, URL.createObjectURL(voice))
-      sent++
-      window.clearTimeout(timers.get(chatId))
-      const answer = voice ? 'Got your voice note 🎙️' : reply(chatId, text, turns.get(chatId) ?? 0)
-      timers.set(
-        chatId,
-        window.setTimeout(() => {
-          timers.delete(chatId)
-          const turn = turns.get(chatId) ?? 0
-          turns.set(chatId, turn + 1)
-          const sender =
-            row(chatId).chat.kind === 'group' ? ['Mira', 'Jay', 'Sofia'][turn % 3] : undefined
-          append({
-            type: 'text',
-            chatId,
-            id: crypto.randomUUID(),
-            at: Date.now(),
-            from: 'them',
-            sender,
-            text: answer,
-            canQuote: true,
-            canReact: true,
-          })
-        }, 1100),
+      if (!attachment) return post({ ...fields, type: 'text' })
+      const { file, voice } = attachment
+      const error = checkFile(file.size)
+      if (error) throw new Error(error)
+      const mime = voice ? file.type : fileInfo(file.name)!.mime
+      media.set(fields.id, URL.createObjectURL(file.slice(0, file.size, mime)))
+      bytes += file.size
+      return post({
+        ...fields,
+        type: 'attachment',
+        voice,
+        file: { name: file.name, size: file.size, mime },
+      })
+    },
+    organize(id, setting) {
+      const { chat } = row(id)
+      const p = { ...(chat.preferences ?? { pinned: false, muted: false, archived: false }) }
+      if (
+        setting === 'pinned' &&
+        !p.pinned &&
+        rows.filter((r) => r.chat.preferences?.pinned).length >= pinLimit
       )
-      append(message)
-      return message
+        throw 422
+      p[setting] = !p[setting]
+      if (p.archived) p.pinned = false
+      chat.preferences = p
+      update?.(list())
+    },
+    action(request) {
+      const { chat, messages } = row(request.chatId)
+      const i = messages.findIndex((m) => m.id === request.messageId)
+      const original = messages[i]
+      if (!original || original.deleted || original.text !== request.expected) throw 409
+      if (request.action === 'forward') {
+        if (sent >= demoSendLimit) throw 422
+        const id = crypto.randomUUID()
+        const clip = media.get(original.id)
+        if (clip) media.set(id, clip)
+        post({
+          ...original,
+          id,
+          chatId: request.destination,
+          at: Date.now(),
+          from: 'me',
+          sender: undefined,
+          quote: undefined,
+          myReaction: undefined,
+          newInSift: false,
+          operationId: request.operationId,
+        })
+        return
+      }
+      messages[i] = changedMessage(original, request.action === 'edit' ? request.text : undefined)
+      if (request.action === 'delete') {
+        const url = media.get(original.id)
+        media.delete(original.id)
+        if (url && ![...media.values()].includes(url)) {
+          URL.revokeObjectURL(url)
+          if (original.type === 'attachment') bytes -= original.file?.size ?? 0
+        }
+        if (chat.last?.id === original.id) {
+          window.clearTimeout(timers.get(chat.id))
+          timers.delete(chat.id)
+        }
+      }
+      chat.last = messages.at(-1)!
+      update?.(list())
     },
     react(message, reaction) {
-      const { messages } = row(message.chatId)
-      const target = messages.find((m) => m.id === message.id)
+      const target = row(message.chatId).messages.find((m) => m.id === message.id)
       if (target) target.myReaction = reaction || undefined
     },
     typing: (id) => timers.has(id),
-    audio: (id) => clips.get(id),
-    full: () => sent >= 50,
+    media: (id) => media.get(id),
+    full: () => sent >= demoSendLimit,
     subscribe(listener) {
       update = listener
       return () => {
@@ -214,9 +229,9 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
     },
     dispose() {
       for (const timer of timers.values()) window.clearTimeout(timer)
-      for (const url of clips.values()) URL.revokeObjectURL(url)
+      for (const url of new Set(media.values())) URL.revokeObjectURL(url)
       timers.clear()
-      clips.clear()
+      media.clear()
       rows.length = 0
     },
   }

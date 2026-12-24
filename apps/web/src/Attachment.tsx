@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type DragEvent, type ClipboardEvent } from 'react'
+import { Demo } from './demo'
+import { useContext, useEffect, useRef, useState, type DragEvent, type ClipboardEvent } from 'react'
 import { ArrowUp, FileText, Paperclip, Upload } from 'lucide-react'
 import {
   acceptFiles,
@@ -82,6 +83,7 @@ function Review({
   disabled: boolean
   quoted: boolean
 }) {
+  const demo = useContext(Demo)
   const [caption, write] = useState('')
   const info = fileInfo(file.name)!
   const size =
@@ -98,6 +100,7 @@ function Review({
           {file.name}
         </div>
         <div className="text-sm text-[var(--quiet)]">
+          {demo && 'This tab only · '}
           {info.method === 'sendFile'
             ? info.kind === 'Document'
               ? 'Document'
@@ -132,13 +135,17 @@ function Review({
 }
 
 export function useAttachment(active: boolean, disabled: boolean) {
+  const demo = useContext(Demo)
   const input = useRef<HTMLInputElement>(null)
   const [file, select] = useState<File>()
   const [error, warn] = useState('')
   const [dragging, drag] = useState(false)
   function choose(files: FileList | null) {
     if (!files?.length || !active || disabled || file) return
-    const reason = files.length === 1 ? fileError(files[0]) : 'Choose one attachment at a time.'
+    const reason =
+      files.length === 1
+        ? (demo?.checkFile(files[0].size) ?? fileError(files[0]))
+        : 'Choose one attachment at a time.'
     if (reason) {
       warn(reason)
       return
@@ -182,7 +189,7 @@ export function useAttachment(active: boolean, disabled: boolean) {
       />
       <Button
         disabled={disabled}
-        title="Attach file"
+        title={demo ? 'Attach file · 5 MiB per file · 25 MiB per session' : 'Attach file'}
         aria-label="Attach file"
         onClick={() => input.current?.click()}
       >
@@ -196,10 +203,17 @@ export function useAttachment(active: boolean, disabled: boolean) {
       return (
         <Modal title="Can’t attach file" onClose={() => warn('')}>
           <p role="alert">{error}</p>
-          <p>
-            JPG and PNG up to 8 MiB. MP4, MOV, WebM, MP3, WAV, M4A, OGG, Opus, FLAC, PDF, TXT, CSV,
-            DOCX, XLSX and PPTX up to 16 MiB.
-          </p>
+          {demo ? (
+            <p>
+              Photos, videos, audio and documents stay in this tab. Up to 5 MiB per file and 25 MiB
+              total, including voice notes.
+            </p>
+          ) : (
+            <p>
+              JPG and PNG up to 8 MiB. MP4, MOV, WebM, MP3, WAV, M4A, OGG, Opus, FLAC, PDF, TXT,
+              CSV, DOCX, XLSX and PPTX up to 16 MiB.
+            </p>
+          )}
           <button className="confirm" onClick={() => warn('')}>
             Got it
           </button>

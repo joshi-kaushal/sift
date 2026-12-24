@@ -1,90 +1,23 @@
+import { Portrait } from './Portrait'
 import { useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  ArrowLeft,
-  ArrowRight,
-  BatteryFull,
-  CheckCheck,
-  Coffee,
-  Palette,
-  Search,
-  Signal,
-  Wifi,
-  Sun,
-  Moon,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, BatteryFull, Search, Signal, Wifi, Sun, Moon } from 'lucide-react'
 import mark from './sift.svg'
 
-const chats = [
-  ['Maya Chen', 'I think we have a winner 🌞', '9:41', 'I finally finished the print ✨'],
-  ['Arjun Mehta', 'Dinner tonight?', '9:32', 'Hey, just checking in.', '2'],
-  ['Sofia Reyes', 'Sent you the playlist!', '9:18', 'Start with track three.', '1'],
-  ['Noah Brooks', 'That works for me', '8:56', 'How about half past six?'],
-  ['Isha Patel', 'Let’s catch up this weekend', '8:34', 'How was your week?'],
-  ['Eli Parker', 'Photo', '8:02', 'We made it to the beach!'],
-  ['Coffee Club', 'Mira: Sunday at ten?', '9:40', 'Jay: Count me in!', '4'],
-  ['Print Studio', 'Jay: The proofs are ready', '9:22', 'Mira: I’ll be there soon.'],
-]
-const groups = 6
+import { scenes } from './cast'
+const chats = scenes.map(({ name, lines, minutes, unread, group }) => {
+  const at = 9 * 60 + 41 - minutes
+  const line = (i: number) => (group ? group[i % group.length] + ': ' : '') + lines[i]
+  return [
+    name,
+    line(lines.length - 1),
+    Math.floor(at / 60) + ':' + String(at % 60).padStart(2, '0'),
+    line(lines.length - 2),
+    unread?.toString(),
+  ] as const
+})
+const groups = scenes.findIndex((scene) => scene.group)
 const filters = ['All', 'Personal', 'Groups']
-const portraits = [
-  ['#e9bd91', '#312327', '#d99567', '#992f23'],
-  ['#a7babc', '#2a2527', '#a96843', '#37555b'],
-  ['#e1ae98', '#52362d', '#f1ba8e', '#537451'],
-  ['#bcbcca', '#653932', '#e4a77a', '#364461'],
-  ['#bbac9b', '#27201d', '#ad6c4e', '#b56343'],
-  ['#98ada0', '#151c28', '#cca079', '#f2d798'],
-]
-function Portrait({ i }: { i: number }) {
-  if (i >= groups) {
-    const Icon = [Coffee, Palette][i - groups]
-    return (
-      <span className="portrait group">
-        <Icon size={20} />
-      </span>
-    )
-  }
-  const [bg, hair, skin, shirt] = portraits[i]
-  return (
-    <svg className="portrait" viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" fill={bg} />
-      {i % 2 === 0 && <path d="M6 40Q11 28 10 22C8 1 37 0 38 19Q38 30 43 40Z" fill={hair} />}
-      {i === 0 && <circle cx="14" cy="10" r="7" fill={hair} />}
-      <path d="M4 50Q7 36 20 36H28Q41 36 44 50" fill={shirt} />
-      <path d="M20 30H28V38Q24 44 20 38Z" fill={skin} />
-      <g transform={'rotate(' + (i % 3 === 0 ? -8 : 6) + ' 24 22)'}>
-        <path
-          d="M12 19C12 4 36 4 36 20Q41 18 36 26L34 27Q31 35 24 35Q17 35 14 27Q7 18 12 19"
-          fill={skin}
-        />
-        <path
-          fill={hair}
-          d={
-            i % 2 === 0
-              ? 'M12 23Q7 6 24 6Q39 6 36 23L29 13Q24 19 12 21'
-              : 'M12 21Q6 5 16 9Q20 2 28 6Q39 6 36 22L32 15Q24 18 16 15Z'
-          }
-        />
-        {i === 1 && <path fill={hair} d="M13 23Q16 31 24 30Q32 31 35 23Q34 36 24 36Q14 36 13 23" />}
-        <path stroke="#301e20" strokeWidth="1.7" strokeLinecap="round" d="M19 22v1m10-1v1" />
-        <path
-          stroke="#682d22"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          fill="none"
-          d="M21 28q3 3 6-1"
-        />
-        {(i === 2 || i === 3) && (
-          <g fill="none" stroke="#37272a" strokeWidth="1.25">
-            <circle cx="18.5" cy="23" r="4" />
-            <circle cx="29.5" cy="23" r="4" />
-            <path d="M22.5 22H25" />
-          </g>
-        )}
-      </g>
-    </svg>
-  )
-}
 function Inbox() {
   const [filter, choose] = useState(1)
   const [light, toggle] = useState(false)
@@ -174,7 +107,6 @@ function Inbox() {
                     <time>{chats[i][2]}</time>
                   </span>
                   <span>
-                    {i === 3 && <CheckCheck size={14} />}
                     <span>{chats[i][1]}</span>
                     {count(i) && <small>{count(i)} new</small>}
                   </span>

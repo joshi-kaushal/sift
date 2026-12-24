@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { Demo } from './demo'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Archive, ArchiveRestore, Bell, BellOff, Ellipsis, Pin, PinOff } from 'lucide-react'
 import {
   organizeResult,
@@ -22,6 +23,7 @@ export function OrganizedRow({
   open: () => void
   organize: (anchor: HTMLElement) => void
 }) {
+  const demo = useContext(Demo)
   const trigger = useRef<HTMLButtonElement>(null)
   const press = useRef<{ id: number; x: number; y: number; timer: number } | null>(null)
   const suppressClick = useRef(false)
@@ -79,7 +81,7 @@ export function OrganizedRow({
         }
       }}
     >
-      <ChatRow chat={chat} active={active} open={open} readOnly />
+      <ChatRow chat={chat} active={active} open={open} readOnly={!demo} />
       <Button
         className="organize-button"
         ref={trigger}
@@ -107,6 +109,7 @@ export function Organize({
   saved: (preferences: ChatPreferences, counts: ChatCounts) => void
   anchor: HTMLElement
 }) {
+  const demo = useContext(Demo)
   const [busy, setBusy] = useState(false)
   const [error, fail] = useState('')
   const { pinned, muted, archived } = chat.preferences ?? {}
@@ -115,6 +118,12 @@ export function Organize({
     setBusy(true)
     fail('')
     try {
+      if (demo) {
+        demo.organize(chat.id, setting)
+        const current = (await demo.chats()).find((c) => c.id === chat.id)!
+        saved(current.preferences!, { personal: 0, group: 0 })
+        return
+      }
       const response = await linkRequest('organize', {
         chatId: chat.id,
         setting,

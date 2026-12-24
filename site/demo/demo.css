@@ -1,6 +1,53 @@
 @import '../../apps/web/src/style.css';
 @import '../../apps/web/src/settings.css';
 @source '../../apps/web/src';
+.demo-bar {
+  position: relative;
+}
+@media (min-width: 840px) {
+  .demo-bar > button {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+.demo-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.demo-bar .install-compact {
+  margin: 0;
+  color: var(--ink);
+  padding: 0;
+  font-size: inherit;
+}
+.demo-file {
+  max-width: min(260px, 52vw);
+  overflow-wrap: anywhere;
+}
+.demo-file img,
+.demo-file video,
+.demo-file audio {
+  width: 100%;
+  max-height: 32dvh;
+  object-fit: contain;
+  border-radius: 10px;
+}
+@media (max-width: 690px) {
+  .demo-controls {
+    gap: 10px;
+  }
+  .demo-bar .install-compact {
+    width: 32px;
+    overflow: hidden;
+    white-space: nowrap;
+    justify-content: flex-start;
+    font-size: 0;
+    gap: 0;
+    padding-inline: 8px;
+  }
+}
 #root {
   height: 100dvh;
   display: grid;
