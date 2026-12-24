@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { Demo } from './demo'
 import { Highlight, type SearchTarget } from './MessageSearch'
 import { ReadPrivacy } from './readPrivacy'
 import { ReadControls } from './Settings'
@@ -124,7 +125,9 @@ function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
 }
 export function Thread(props: Props) {
   const { chat, online, back } = props
-  const historyLoader = props.history ?? api.history
+  const demo = useContext(Demo)
+  const inbox = demo ?? api
+  const historyLoader = props.history ?? inbox.history
   const live = !!props.history
   const group = live && chat.kind === 'group'
   const { draft, pending, onRead, revision, reconcile } = props
@@ -133,7 +136,7 @@ export function Thread(props: Props) {
   const [own, confirmOwn] = useState<Message[]>([])
   const submitting = useRef(false)
   const [page, setPage] = useState<Page>()
-  const [openingCount] = useState(props.initialSearch ? 0 : chat.newInSift)
+  const [openingCount] = useState(props.initialSearch ? 0 : demo ? chat.unread : chat.newInSift)
   const [divider, setDivider] = useState<{ id: string; count: number; partial: boolean }>()
   const jumpToDivider = useRef(false)
   const [failure, fail] = useState(false)
@@ -291,13 +294,13 @@ export function Thread(props: Props) {
   }, [live, busy, online, page, revision, historyLoader, id, reconcile])
 
   useEffect(() => {
-    if (!props.history && latest?.from === 'me')
+    if (!props.history && latest && (demo || latest.from === 'me'))
       setPage((p) => {
         if (!p || p.messages.some((m) => m.id === latest.id)) return p
         bottom.current = true
         return { ...p, messages: mergeMessages(p.messages, [latest]) }
       })
-  }, [latest, props.history])
+  }, [latest, props.history, demo])
   useLayoutEffect(() => {
     const el = log.current
     if (!el || !page || busy) return
@@ -360,7 +363,7 @@ export function Thread(props: Props) {
       if (!atEnd || !seen.size) return
       const ids = [...seen]
       seen.clear()
-      api
+      inbox
         .read(id, ids)
         .then((result) => {
           if (!stopped) onRead?.(result)
@@ -379,7 +382,7 @@ export function Thread(props: Props) {
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }
-  }, [page, online, id, latest, chat.unread, onRead, search, resend, showArt, live])
+  }, [page, online, id, latest, chat.unread, onRead, search, resend, showArt, live, inbox])
 
   async function older() {
     if (!page?.next || busy || !online) return
@@ -429,7 +432,9 @@ export function Thread(props: Props) {
     try {
       const message = await (live
         ? sendReply({ ...request, replyTo: quote?.id })
-        : api.send(request))
+        : demo
+          ? demo.send(request, quote)
+          : api.send(request))
       if (quote) message.quote = { text: quote.text, from: quote.from, sender: quote.sender }
       if (live) confirmOwn((current) => mergeMessages(current, [message]))
       sent(message)
@@ -586,7 +591,14 @@ export function Thread(props: Props) {
             </Button>
           </>
         ) : (
-          <h1 className="truncate">{chat.name}</h1>
+          <h1 className="truncate">
+            {chat.name}
+            {demo?.typing(id) && (
+              <span role="status" className="block text-xs font-normal text-[var(--quiet)]">
+                Typing…
+              </span>
+            )}
+          </h1>
         )}
         {live && (
           <Button
@@ -739,14 +751,17 @@ export function Thread(props: Props) {
             const previous = results[index - 1]
             const photo =
               message.type === 'attachment' && message.art && message.id !== failedImage
-                ? images[message.art]
+                ? {
+                    ...images[message.art],
+                    src: demo?.assets[message.art] ?? images[message.art].src,
+                  }
                 : undefined
             const separate = !previous || dayLabel(previous.at) !== date
             const options = messageOptions(message)
             const moreActions = live && (options.forward || (writable && options.delete))
             const actions =
               moreActions ||
-              (live && ((canReact && message.canReact) || (writable && message.canQuote)))
+              ((live || demo) && ((canReact && message.canReact) || (writable && message.canQuote)))
             return (
               <div
                 className={
@@ -779,7 +794,14 @@ export function Thread(props: Props) {
                   )}
                   {message.quote && <QuoteBlock quote={message.quote} name={chat.name} />}
                   {message.type === 'attachment' ? (
-                    message.viewOnce ? (
+                    demo && message.voice ? (
+                      <audio
+                        aria-label="Voice note"
+                        controls
+                        preload="metadata"
+                        src={demo.audio(message.id)}
+                      />
+                    ) : message.viewOnce ? (
                       <span className="flex items-center gap-2">
                         <EyeOff size={18} className="shrink-0" aria-hidden />
                         <span>
@@ -856,7 +878,7 @@ export function Thread(props: Props) {
                     {time(message.at)}
                     {live && message.from === 'me' && <DeliveryMark value={message.delivery} />}
                     {!live && message.from === 'me' && (
-                      <CheckCheck size={16} aria-label="Sent in mock" />
+                      <CheckCheck size={16} aria-label={demo ? 'Sent in demo' : 'Sent in mock'} />
                     )}
                   </time>
                   {actions && (
@@ -915,7 +937,7 @@ export function Thread(props: Props) {
                     </span>
                   )}
                 </div>
-                {live &&
+                {(live || demo) &&
                   (message.reaction || message.myReaction || !!message.groupReactions?.length) && (
                     <div className="reaction">
                       {group && <GroupReactions message={message} people={details.people} />}
@@ -979,7 +1001,7 @@ export function Thread(props: Props) {
           )}
         </div>
       </div>
-      {live && props.quote && (
+      {(live || demo) && props.quote && (
         <div className="quote-draft" aria-label="Replying to" role="group">
           <Reply size={18} aria-hidden="true" />
           <QuoteBlock quote={props.quote} name={chat.name} />
@@ -995,7 +1017,11 @@ export function Thread(props: Props) {
         </div>
       )}
       {group && details.open && <GroupPanel chat={chat} state={details} />}
-      {!writable ? (
+      {demo?.full() ? (
+        <div role="status" className="foot justify-center">
+          You’ve sent 50 messages. Reset the demo to start again.
+        </div>
+      ) : !writable ? (
         <div className="foot justify-center" role="status">
           {details.failed ? (
             <button className="underline" onClick={details.reload}>
@@ -1082,7 +1108,7 @@ export function Thread(props: Props) {
                 }
               }}
             />
-            {live && !draft.trim() ? (
+            {(live || demo) && !draft.trim() ? (
               <Button
                 className="send"
                 variant="default"
@@ -1111,7 +1137,7 @@ export function Thread(props: Props) {
         </div>
       )}
       {attachment.review(title, !!props.quote, sendAttachment)}
-      {voiceOpen && live && writable && (
+      {voiceOpen && (live || demo) && writable && (
         <VoiceNote
           name={title}
           quoted={!!props.quote}
@@ -1119,7 +1145,16 @@ export function Thread(props: Props) {
           close={() => setVoiceOpen(false)}
           send={(file) => {
             setVoiceOpen(false)
-            void sendAttachment(file, '', true)
+            if (demo) {
+              props.sent(
+                demo.send(
+                  { chatId: id, text: 'Voice note', operationId: crypto.randomUUID() },
+                  props.quote,
+                  file,
+                ),
+              )
+              props.setQuote?.()
+            } else void sendAttachment(file, '', true)
           }}
         />
       )}
@@ -1148,7 +1183,7 @@ export function Thread(props: Props) {
           }}
         />
       )}
-      {target && live && (
+      {target && (live || demo) && (
         <ReactionPicker
           anchor={actionAnchor}
           message={target}

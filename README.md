@@ -31,7 +31,9 @@ Start in Personal. Try filtering by name, switching chats with an unfinished dra
 
 ## Public homepage
 
-After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [site](site/index.html) has its own fictional inbox. It requires neither the API nor a WhatsApp link.
+After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [comparison](http://127.0.0.1:4174/#compare) links to the client documentation. The [full-screen demo](http://127.0.0.1:4174/demo/) reuses the app’s inbox with a separate in-memory data source for each tab. Try chatting with Maya about a blue print, replying in Coffee Club, searching, reacting or changing the theme.
+
+The static demo needs no account or API. Contacts follow scripts and acknowledge voice notes without listening to them. Each session allows 50 sends including recordings of up to 30 seconds each. Recording requires localhost or HTTPS and microphone permission. Reset or reload to clear chats and recordings. Appearance preferences can persist. The development mock at port 5173 still shares state through its own server.
 
 Run `npm run site:build` for the standalone static build. Stop the development server before running `npm run site:preview` on the same port. Only `site/dist/` belongs on the public website host. Keep that host separate from the authenticated inbox. Before launch, verify anonymous access to the repository and add the source, read rules, releases and GitHub Issues links.
 

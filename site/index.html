@@ -30,6 +30,7 @@
         <a class="brand" href="#top"><img src="./sift.svg" alt="" width="37" height="37" />Sift</a>
         <nav aria-label="Main">
           <a href="#features">Features</a>
+          <a href="#compare">Compare</a>
           <a href="#setup">Self-hosting</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -52,14 +53,14 @@
               <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 12h17m-7-7 7 7-7 7" /></svg
             ></a>
-            <button class="pill outline" id="tour" type="button" aria-haspopup="dialog">
+            <a class="pill outline" href="/demo/">
               <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
                 <path
                   d="M5 3.5Q5 2 6.5 3L17 9Q18.5 10 17 11L6.5 17Q5 18 5 16.5Z"
                   fill="currentColor"
                 /></svg
               >Try demo
-            </button>
+            </a>
           </div>
         </div>
         <div id="preview" aria-label="Interactive example inbox"></div>
@@ -102,6 +103,70 @@
           </p>
         </article>
       </div>
+    </section>
+    <section class="wrap section compare" id="compare">
+      <div class="kicker">Compare</div>
+      <h2>Which inbox fits you?</h2>
+      <p>
+        To use your own chats, you’ll need a WhatsApp account with any of these clients.
+        <a href="/demo/">Try Sift with fictional contacts</a> without linking a phone.
+      </p>
+      <table aria-label="WhatsApp clients compared">
+        <thead>
+          <tr>
+            <th scope="col">Client</th>
+            <th scope="col">How it works</th>
+            <th scope="col">Why choose it?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><a href="#setup">Sift</a><small>AGPL-3.0-only · Pre-release</small></th>
+            <td>Self-hosted web app and private gateway. One account per server setup.</td>
+            <td>
+              Start with personal chats on phone and desktop, then catch up on groups separately.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a href="https://faq.whatsapp.com/378279804439436">WhatsApp ↗</a
+              ><small>Official · Closed source</small>
+            </th>
+            <td>Use the official phone app and link WhatsApp Web or the desktop app.</td>
+            <td>Keep the official experience and skip running a server.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a href="https://github.com/rafatosta/zapzap">ZapZap ↗</a><small>Open source</small>
+            </th>
+            <td>A dedicated desktop window for WhatsApp Web.</td>
+            <td>
+              Switch between WhatsApp accounts with desktop notifications and a system tray icon.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a href="https://github.com/crmne/zapfast">ZapFast ↗</a><small>Open source</small>
+            </th>
+            <td>A native desktop app that links directly to your phone as a companion device.</td>
+            <td>Use a desktop client without a browser engine and read saved chats offline.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a
+                href="https://support.rambox.app/faqs/how-can-i-open-multiple-accounts-for-the-same-app.html"
+                >Rambox ↗</a
+              ><small><a href="https://rambox.app/terms/">Proprietary</a> workspace</small>
+            </th>
+            <td>A desktop workspace that opens WhatsApp Web alongside other services.</td>
+            <td>Keep work and personal WhatsApp accounts alongside email and other apps.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="sources">
+        Based on project documentation reviewed in December 2026. Follow the client names for
+        details. Sift, ZapZap, ZapFast and Rambox are independent of WhatsApp.
+      </p>
     </section>
     <section id="setup" class="setup">
       <div class="wrap section">
@@ -181,6 +246,15 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
       </div>
       <div>
         <details>
+          <summary>Where do my demo messages go?</summary>
+          <p>
+            The <a href="/demo/">interactive demo</a> runs in this browser tab. Try up to 50
+            messages, including 30-second voice notes. Contacts use scripted replies. Recordings
+            stay on your device and are never transcribed. Reset or reload to clear conversations.
+            Your appearance settings can persist.
+          </p>
+        </details>
+        <details>
           <summary>Is Sift an official WhatsApp app?</summary>
           <p>
             No. Sift is independent of WhatsApp and Meta. It uses an unofficial linked device
@@ -224,7 +298,8 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
     </section>
     <footer class="wrap">
       <a class="brand" href="#top"><img src="./sift.svg" alt="" width="29" height="29" />Sift</a>
-      <a href="#read-rules">Read receipts</a><a href="#project">Project &amp; support</a>
+      <a href="#compare">Compare</a><a href="#read-rules">Read receipts</a
+      ><a href="#project">Project &amp; support</a>
       <a href="#top">Back to top ↑</a>
     </footer>
     <script type="module" src="./main.tsx"></script>

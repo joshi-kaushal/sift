@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { Demo } from './demo'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { ArrowUp, Mic, Square } from 'lucide-react'
 import { voiceFormats, voiceLimit } from '@sift/shared'
 import { Modal } from './ui'
 
-const maxSeconds = 300
 const release = (stream?: MediaStream) => stream?.getTracks().forEach((track) => track.stop())
 
-function useRecording() {
+function useRecording(maxSeconds: number) {
   const stopCapture = useRef<() => void>(() => {})
   const [seconds, setSeconds] = useState(0)
   const [recording, setRecording] = useState(false)
@@ -106,7 +106,7 @@ function useRecording() {
       stop()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [])
+  }, [maxSeconds])
   return {
     recording,
     seconds,
@@ -129,7 +129,8 @@ export function VoiceNote({
   close: () => void
   send: (file: File) => void
 }) {
-  const { recording, seconds, clip, error, stop } = useRecording()
+  const demo = useContext(Demo)
+  const { recording, seconds, clip, error, stop } = useRecording(demo ? 30 : 300)
   const [broken, fail] = useState(false)
   const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   return (
@@ -152,7 +153,9 @@ export function VoiceNote({
           <p>
             {disabled
               ? 'Sending is unavailable right now.'
-              : 'Only you can hear this until you send it.'}
+              : demo
+                ? 'This note stays in this tab. Scripted replies never use the audio.'
+                : 'Only you can hear this until you send it.'}
           </p>
         </>
       ) : recording ? (
@@ -161,12 +164,19 @@ export function VoiceNote({
             <Mic size={18} className="text-[var(--action)]" /> Recording
           </div>
           <div className="mt-1 text-3xl tabular-nums font-medium">{time}</div>
-          <p>Stop to preview · 5 minute limit</p>
+          <p>Stop to preview · {demo ? '30 second' : '5 minute'} limit</p>
         </div>
       ) : (
         <p role="status">Waiting for microphone access…</p>
       )}
-      {!error && !broken && (recording || clip) && <p>Switching tabs discards this note.</p>}
+      {!error &&
+        !broken &&
+        (recording || clip) &&
+        (demo ? (
+          recording && <p>Switching tabs stops recording.</p>
+        ) : (
+          <p>Switching tabs discards this note.</p>
+        ))}
       <div className="mt-5 flex items-center justify-end gap-3">
         <button className="px-3 py-2" onClick={close}>
           {recording || clip ? 'Discard' : 'Cancel'}

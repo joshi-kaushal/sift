@@ -6,6 +6,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Replace the homepage’s guided tour with a full-screen demo using the app inbox, scripted fictional replies, search, reactions, quotes and local voice notes. Add a comparison with official WhatsApp and other desktop clients.
 - Add a standalone Sift homepage with a fictional interactive inbox, setup instructions, read receipt defaults, privacy guidance and known limitations. The site can be built separately from the linked app.
 
 - Label replies to WhatsApp status updates and view once messages. Show a placeholder for view once content and explain the limits in Settings. Restore hover actions for mice on touch-capable devices.

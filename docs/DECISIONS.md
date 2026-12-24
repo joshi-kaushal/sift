@@ -223,3 +223,9 @@ Use the status broadcast address in the reply context or explicit view once meta
 ## D45 · Separate static homepage and support
 
 Build the homepage from `site/` with the existing Vite toolchain. Its interactive example uses fictional conversations and browser memory only. Keep the website out of the Railway app bundle. The owner chose GitHub Issues for support once the repository is public. Until then, describe availability and withhold inaccessible links. Keep the push operator’s contact private.
+
+## D46 · Browser-only public demo
+
+Reuse the app inbox, settings, search, voice recorder and fictional fixtures in a separate static entry point under `/demo/`. Each tab runs a local conversation script. Keep the API-backed development mock separate so visitors cannot see each other’s messages. The published demo blocks network connections through its content security policy and plays recordings from browser object URLs. No WhatsApp pairing, service worker, transcription or model provider is involved.
+
+Cap each session at 50 outgoing messages including voice notes up to 30 seconds each. Reset cancels pending replies and revokes recording URLs. Reload starts fresh. Only appearance preferences can persist. The comparison cites the projects’ own documentation and should be reviewed again before publication.

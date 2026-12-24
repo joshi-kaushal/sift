@@ -301,6 +301,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 ### 7 · Public website
 
 - [x] Build the separate [static homepage](README.md#public-homepage) with an interactive fictional inbox, features, setup, hosting, privacy, read defaults and known limitations. Check the production build on mobile and desktop without access to the app API.
+- [x] Compare official WhatsApp, ZapZap, ZapFast, Rambox and Sift with links to the projects. Replace the guided tour with the app inbox at `/demo/`. Check tab-only conversations, scripted replies, quotes, reactions, search, local voice recording, playback and reset on mobile and desktop layouts.
+- [ ] Recheck client activity and comparison links before publishing. Test recording with a physical phone over HTTPS.
 - [ ] When the repository is public, verify and add links for source, read rules, releases and GitHub Issues. Check the first release notes. Publish only after approval and domain verification.
 
 ### Read receipt launch checklist

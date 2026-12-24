@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { Demo } from './demo'
+import { useContext, useRef, useState } from 'react'
 import { reactions, reactionResult, type Message } from '@sift/shared'
 import { linkRequest } from './linkRequest'
 import { Modal } from './ui'
@@ -17,8 +18,15 @@ export function ReactionPicker({
   anchor?: HTMLElement
 }) {
   const [status, setStatus] = useState<'ready' | 'sending' | 'unknown'>('ready')
+  const demo = useContext(Demo)
   const submitted = useRef(false)
   async function send(reaction: string) {
+    if (demo) {
+      demo.react(message, reaction)
+      changed(reaction)
+      close()
+      return
+    }
     if (submitted.current || !online || !navigator.onLine) return
     submitted.current = true
     setStatus('sending')

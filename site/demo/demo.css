@@ -1,0 +1,53 @@
+@import '../../apps/web/src/style.css';
+@import '../../apps/web/src/settings.css';
+@source '../../apps/web/src';
+#root {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#root .shell {
+  height: 100%;
+}
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(10px, 2vw, 28px);
+  background: var(--selection);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.demo-bar button,
+.demo-bar a,
+.demo-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.demo-bar button:hover,
+.demo-bar a:hover {
+  text-decoration: underline;
+}
+.demo-actions {
+  justify-content: flex-end;
+  gap: 22px;
+  margin-top: 20px;
+}
+.thread audio {
+  width: min(260px, 53vw);
+  display: block;
+}
+@media (max-width: 540px) {
+  .demo-bar {
+    font-size: 12px;
+  }
+  .demo-bar button,
+  .demo-bar a {
+    gap: 4px;
+  }
+  .demo-bar button span {
+    display: none;
+  }
+}

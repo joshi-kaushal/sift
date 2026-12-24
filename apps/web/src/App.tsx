@@ -1,5 +1,6 @@
-import { memo, useEffect, useState, useCallback } from 'react'
-import { Search, CheckCheck, X, Image, FlaskConical, Pin, BellOff } from 'lucide-react'
+import { Demo } from './demo'
+import { memo, useContext, useEffect, useState, useCallback } from 'react'
+import { Search, CheckCheck, X, Image, Mic, FlaskConical, Pin, BellOff } from 'lucide-react'
 import type { Chat, ChatCounts, Message, Send, QuoteDraft } from '@sift/shared'
 import { Button } from './ui'
 import { SettingsButton } from './Settings'
@@ -128,7 +129,9 @@ const ChatPreview = memo(function ChatPreview({
             ) : (
               <CheckCheck size={16} />
             ))}
-          {last?.type === 'attachment' && !last.viewOnce && <Image size={15} />}
+          {last?.type === 'attachment' &&
+            !last.viewOnce &&
+            (last.voice ? <Mic size={15} /> : <Image size={15} />)}
           <span className="truncate">
             {last?.sender && last.sender + ': '}
             {last?.quote?.kind && last.quote.text + ' · '}
@@ -157,7 +160,11 @@ const ChatPreview = memo(function ChatPreview({
   )
 })
 export function App() {
+  const demo = useContext(Demo)
+  const inbox = demo ?? api
+  const [quotes, setQuotes] = useState<Record<string, QuoteDraft | undefined>>({})
   const [chats, setChats] = useState<Chat[]>([])
+  useEffect(() => demo?.subscribe(setChats), [demo])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [filter, setFilter] = useState<Filter>('Personal')
   const [query, setQuery] = useState('')
@@ -165,11 +172,11 @@ export function App() {
   const [target, jump] = useState<SearchTarget>()
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [pending, setPending] = useState<Record<string, Pending | undefined>>({})
-  const [online, setOnline] = useState(navigator.onLine)
+  const [online, setOnline] = useState(!!demo || navigator.onLine)
   const [attempt, retry] = useState(0)
   useEffect(() => {
     function connect() {
-      setOnline(navigator.onLine)
+      setOnline(!!demo || navigator.onLine)
     }
     function back() {
       select(undefined)
@@ -182,11 +189,11 @@ export function App() {
       window.removeEventListener('offline', connect)
       window.removeEventListener('popstate', back)
     }
-  }, [])
+  }, [demo])
   useEffect(() => {
     let stale = false
     setStatus('loading')
-    api
+    inbox
       .chats()
       .then((items) => {
         if (stale) return
@@ -201,7 +208,7 @@ export function App() {
     return () => {
       stale = true
     }
-  }, [attempt])
+  }, [attempt, inbox])
   const onRead = useCallback(
     (updated: Chat) =>
       setChats((items) =>
@@ -240,7 +247,7 @@ export function App() {
     let stale = false
     for (const item of Object.values(pending)) {
       if (item?.state !== 'unknown') continue
-      api
+      inbox
         .history(item.chatId)
         .then(({ messages }) => {
           const match = messages.find(
@@ -258,12 +265,12 @@ export function App() {
     return () => {
       stale = true
     }
-  }, [online, pending, sent])
+  }, [online, pending, sent, inbox])
   return (
     <main className={'shell ' + (active ? 'selected' : '')}>
       <aside className="sidebar" aria-label="Chats" onKeyDown={navigation.navigate}>
         <div className="brand">
-          <img src="/sift.svg" alt="" width="32" height="32" />
+          <img src={demo?.assets.logo ?? '/sift.svg'} alt="" width="32" height="32" />
           Sift
           <SettingsButton mock />
         </div>
@@ -308,15 +315,19 @@ export function App() {
             <p className="notice no-chat-results">No matching chats</p>
           )}
         </div>
-        <div className="foot">
-          <FlaskConical size={15} /> Mock mode{' '}
-          <span className="ml-auto">{online ? 'Fictional chats' : 'Offline'}</span>
-        </div>
+        {!demo && (
+          <div className="foot">
+            <FlaskConical size={15} /> Mock mode{' '}
+            <span className="ml-auto">{online ? 'Fictional chats' : 'Offline'}</span>
+          </div>
+        )}
       </aside>
       {active ? (
         <Thread
           key={active.id}
           initialSearch={target}
+          quote={quotes[active.id]}
+          setQuote={demo ? (quote) => setQuotes((q) => ({ ...q, [active.id]: quote })) : undefined}
           chat={active}
           back={navigation.leaveChat}
           online={online}
@@ -329,7 +340,7 @@ export function App() {
         />
       ) : (
         <section className="welcome">
-          <img width="44" src="/sift.svg" alt="" />
+          <img width="44" src={demo?.assets.logo ?? '/sift.svg'} alt="" />
           Select a chat
         </section>
       )}

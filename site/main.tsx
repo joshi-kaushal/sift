@@ -6,42 +6,24 @@ import {
   BatteryFull,
   CheckCheck,
   Coffee,
-  Mountain,
-  Music2,
+  Palette,
   Search,
   Signal,
   Wifi,
-  X,
   Sun,
   Moon,
-  ArrowUp,
 } from 'lucide-react'
 import mark from './sift.svg'
 
 const chats = [
-  ['Maya Chen', 'Coffee at 4? ☕', '9:41', 'Let’s meet at our usual spot.', 'See you there!', '2'],
-  [
-    'Sam Rivera',
-    'Sent you the trail map',
-    '9:32',
-    'It starts right by the station.',
-    'Got it, thanks!',
-    '1',
-  ],
-  ['Mom', 'See you on Sunday ❤️', '9:18', 'I’ll make your favorite.', 'Can’t wait!'],
-  ['Theo Bell', 'That sounds perfect!', '8:56', 'I’ll book a table for four.', 'Thank you!'],
-  ['Nora Ali', 'Love this one 🎶', '8:34', 'Adding it to the playlist.', 'I knew you would!'],
-  ['Eli Brooks', 'On my way', '8:02', 'Just got off the bus.', 'See you soon!'],
-  ['Trail crew', 'Sam: Sunday at sunrise?', '9:36', 'Maya: I’m in!', 'Count me in!', '8'],
-  [
-    'Coffee club',
-    'Nora: A new café opened',
-    '9:22',
-    'Sam: Meet there on Friday?',
-    'Friday works!',
-    '3',
-  ],
-  ['On repeat', 'Theo: The playlist is ready', '8:45', 'Maya: Perfect for the train.', 'Love it!'],
+  ['Maya Chen', 'I think we have a winner 🌞', '9:41', 'I finally finished the print ✨'],
+  ['Arjun Mehta', 'Dinner tonight?', '9:32', 'Hey, just checking in.', '2'],
+  ['Sofia Reyes', 'Sent you the playlist!', '9:18', 'Start with track three.', '1'],
+  ['Noah Brooks', 'That works for me', '8:56', 'How about half past six?'],
+  ['Isha Patel', 'Let’s catch up this weekend', '8:34', 'How was your week?'],
+  ['Eli Parker', 'Photo', '8:02', 'We made it to the beach!'],
+  ['Coffee Club', 'Mira: Sunday at ten?', '9:40', 'Jay: Count me in!', '4'],
+  ['Print Studio', 'Jay: The proofs are ready', '9:22', 'Mira: I’ll be there soon.'],
 ]
 const groups = 6
 const filters = ['All', 'Personal', 'Groups']
@@ -55,7 +37,7 @@ const portraits = [
 ]
 function Portrait({ i }: { i: number }) {
   if (i >= groups) {
-    const Icon = [Mountain, Coffee, Music2][i - groups]
+    const Icon = [Coffee, Palette][i - groups]
     return (
       <span className="portrait group">
         <Icon size={20} />
@@ -103,15 +85,14 @@ function Portrait({ i }: { i: number }) {
     </svg>
   )
 }
-function Inbox({ onChange }: { onChange?: (i: number) => void }) {
+function Inbox() {
   const [filter, choose] = useState(1)
   const [light, toggle] = useState(false)
   const [open, select] = useState(-1)
   const [query, search] = useState('')
-  const [sent, reply] = useState<number[]>([])
   const [read, seen] = useState<number[]>([])
   const focus = useRef<HTMLButtonElement>(null)
-  const count = (i: number) => (read.includes(i) ? undefined : chats[i][5])
+  const count = (i: number) => (read.includes(i) ? undefined : chats[i][4])
   const filtered = chats
     .map((_, i) => i)
     .filter(
@@ -125,7 +106,6 @@ function Inbox({ onChange }: { onChange?: (i: number) => void }) {
   const chat = chats[open]
   function show(i: number) {
     select(i)
-    onChange?.(i)
     if (i >= 0) seen((list) => (list.includes(i) ? list : [...list, i]))
     window.requestAnimationFrame(() => focus.current?.focus({ preventScroll: true }))
   }
@@ -172,7 +152,6 @@ function Inbox({ onChange }: { onChange?: (i: number) => void }) {
                 onClick={() => {
                   choose(i)
                   search('')
-                  onChange?.(i === 2 ? -2 : -1)
                 }}
               >
                 {name}
@@ -195,8 +174,8 @@ function Inbox({ onChange }: { onChange?: (i: number) => void }) {
                     <time>{chats[i][2]}</time>
                   </span>
                   <span>
-                    {(i === 3 || i === 5 || sent.includes(i)) && <CheckCheck size={14} />}
-                    <span>{sent.includes(i) ? chats[i][4] : chats[i][1]}</span>
+                    {i === 3 && <CheckCheck size={14} />}
+                    <span>{chats[i][1]}</span>
                     {count(i) && <small>{count(i)} new</small>}
                   </span>
                 </span>
@@ -218,77 +197,17 @@ function Inbox({ onChange }: { onChange?: (i: number) => void }) {
             <small>Fictional conversation</small>
             <p>{chat[3]}</p>
             <p>{chat[1]}</p>
-            {sent.includes(open) && (
-              <p className="mine">
-                {chat[4]} <CheckCheck size={14} />
-              </p>
-            )}
           </div>
-          {sent.includes(open) ? (
-            <button className="reply" onClick={() => show(-1)}>
-              Back to chats <ArrowLeft size={16} />
-            </button>
-          ) : (
-            <button
-              className="reply"
-              aria-label={'Try reply: ' + chat[4]}
-              onClick={() => reply([...sent, open])}
-            >
-              {chat[4]} <ArrowUp size={22} />
-            </button>
-          )}
+          <a href="/demo/" className="reply">
+            Open full demo <ArrowRight size={17} />
+          </a>
         </>
       )}
       <div className="home-line" />
     </div>
   )
 }
-function Tour() {
-  const [active, step] = useState(-1)
-  return (
-    <>
-      <div className="guide">
-        <div className="kicker">Interactive demo</div>
-        <h2>
-          {active >= 0 ? 'Try a reply.' : active === -2 ? 'Groups can wait.' : 'Personal first.'}
-        </h2>
-        <p>
-          {active >= 0
-            ? 'Tap the suggested reply at the bottom of the chat. It stays inside this demo.'
-            : active === -2
-              ? 'Choose Personal to return to friends and family, or open a group to catch up.'
-              : 'Open a chat or switch to Groups. Everything here is fictional. You don’t need a WhatsApp account.'}
-        </p>
-        <button className="pill dark" onClick={() => document.querySelector('dialog')?.close()}>
-          Done <ArrowRight size={16} />
-        </button>
-      </div>
-      <Inbox onChange={step} />
-    </>
-  )
-}
 createRoot(document.getElementById('preview')!).render(<Inbox />)
-const demo = document.createElement('dialog')
-demo.setAttribute('aria-label', 'Try Sift')
-document.body.append(demo)
-const root = createRoot(demo)
-document.querySelector('#tour')!.addEventListener('click', () => {
-  root.render(
-    <>
-      <button className="close" aria-label="Close demo" onClick={() => demo.close()}>
-        <X />
-      </button>
-      <div className="tour-content">
-        <Tour />
-      </div>
-    </>,
-  )
-  demo.showModal()
-})
-demo.addEventListener('click', (e) => {
-  if (e.target === demo) demo.close()
-})
-demo.addEventListener('close', () => root.render(null))
 const copy = document.querySelector<HTMLButtonElement>('#copy')!
 copy.onclick = async () => {
   try {

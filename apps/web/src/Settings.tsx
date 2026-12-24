@@ -1,3 +1,4 @@
+import { Demo } from './demo'
 import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ReadPrivacy } from './readPrivacy'
@@ -158,6 +159,7 @@ const sections = [
 type Page = 'Settings' | (typeof sections)[number][0]
 
 export function SettingsButton({ mock = false }: { mock?: boolean }) {
+  const demo = useContext(Demo)
   const [page, show] = useState<Page>()
   const launcher = useRef<HTMLElement | null>(null)
   const panel = useRef<HTMLElement>(null)
@@ -293,16 +295,26 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
                         </button>
                       ),
                     )}
-                    <InstallButton />
+                    {!demo && <InstallButton />}
                   </nav>
-                  {mock && (
+                  {demo ? (
                     <section className="mock-info">
-                      <h3>Mock mode</h3>
+                      <h3>Fictional inbox</h3>
                       <p>
-                        These conversations are fictional. Messages stay in memory on this server
-                        until it restarts. Reloading clears drafts. WhatsApp is disconnected.
+                        Replies are scripted. Messages and recordings stay in this tab until you
+                        reset or reload. Only your appearance preferences can persist.
                       </p>
                     </section>
+                  ) : (
+                    mock && (
+                      <section className="mock-info">
+                        <h3>Mock mode</h3>
+                        <p>
+                          These conversations are fictional. Messages stay in memory on this server
+                          until it restarts. Reloading clears drafts. WhatsApp is disconnected.
+                        </p>
+                      </section>
+                    )
                   )}
                 </>
               )}

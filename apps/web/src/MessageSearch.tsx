@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { Demo } from './demo'
+import { memo, useContext, useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { overviewSchema, searchMessages, searchPage, type Chat } from '@sift/shared'
 import { api, dayLabel, time } from './api'
@@ -29,6 +30,7 @@ export function MessageSearch({
   archived?: boolean
   open: (chat: Chat, target: SearchTarget) => void
 }) {
+  const inbox = useContext(Demo) ?? api
   const [hits, show] = useState<Hit[]>([])
   const [partial, warn] = useState(false)
   const [state, setState] = useState<'idle' | 'working' | 'failed' | 'more' | 'done'>('idle')
@@ -86,7 +88,7 @@ export function MessageSearch({
         const pages = mock
           ? await Promise.all(
               batch.map(async (task) =>
-                searchMessages(await api.history(task.chat.id, task.before), term),
+                searchMessages(await inbox.history(task.chat.id, task.before), term),
               ),
             )
           : searchPage
