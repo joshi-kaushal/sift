@@ -6,13 +6,13 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
-- Try the installable Sift Demo with original Silicon Valley conversations, file attachments and local chat and message menus. Each demo session holds up to 25 MiB including voice notes, with a 5 MiB file limit.
+- Try the installable Sift Demo with scripted replies, file attachments and local chat and message menus. Each demo session holds up to 25 MiB including voice notes, with a 5 MiB file limit.
 - Add right-click message actions to the linked inbox, including copy, reply and react where available.
 
 ### Changed
 
 - Adopt the three-bubble logo and “Make messaging boring again!” across Sift, the website, demo and README. Use brighter orange in dark mode and refresh the install icons.
-- Separate the quick start from the full handbook.
+- Explain why Sift exists, what it supports and when to use WhatsApp. Link the README to the public website and demo. Keep the quick start separate from the full handbook.
 - Replace the homepage’s guided tour with a full-screen demo using the app inbox, scripted fictional replies, search, reactions, quotes and local voice notes. Add a comparison with official WhatsApp and other desktop clients.
 - Add a standalone Sift homepage with a fictional interactive inbox, setup instructions, read receipt defaults, privacy guidance and known limitations. The site can be built separately from the linked app.
 

@@ -44,12 +44,12 @@ function Playground() {
             <>
               <strong>Make messaging boring again!</strong>
               <p>
-                Ask Richard about production, send Erlich a logo or forward a message to Pied Piper
-                Engineering. Try a right-click or hold a chat to see more options.
+                Ask about the last deploy, send a photo or forward a message to a group. Right-click
+                or hold a chat to see more options.
               </p>
               <p>
-                These Silicon Valley conversations are fictional. Replies follow a script. Sift
-                never uploads, analyzes or transcribes your files.
+                Conversations are fictional and replies are scripted. Sift never uploads, analyzes
+                or transcribes your files.
               </p>
               <p>
                 Send up to 50 messages, including voice notes of up to 30 seconds each. Attach files

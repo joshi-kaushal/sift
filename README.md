@@ -3,9 +3,10 @@
 </p>
 <h1 align="center">Sift</h1>
 <p align="center"><strong>Make messaging boring again!</strong></p>
-<p align="center">A self-hosted WhatsApp client that opens to the people you came to talk to.</p>
+<p align="center">A self-hosted WhatsApp client that strips away the clutter so you can focus on your conversations.</p>
 <p align="center">
-  <a href="#try-the-demo">Try the demo</a> ·
+  <a href="https://sift.kshl.link/">Website</a> ·
+  <a href="https://sift.kshl.link/demo/">Try the demo</a> ·
   <a href="#self-host-sift">Self-host</a> ·
   <a href="docs/GUIDE.md">Handbook</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a> ·
@@ -16,25 +17,31 @@
 
 ## Why Sift?
 
-I built Sift because I wanted to open WhatsApp, reply to someone and get on with my day. Each time I opened the app, there was more competing for my attention.
+I built Sift because I was tired of opening WhatsApp to reply to a friend and getting sidetracked. It felt like a new feature showed up every day. Between the AI prompts, Channels and broadcasts, more and more of the app was devoted to things neither I nor the people I talk to cared about. I just wanted to have a conversation.
 
-Sift starts in **Personal** every time. If a group gets 300 messages overnight, it stays in **Groups** until you decide to catch up. **All** brings both lists together.
+Sift opens in **Personal** every time. If a group gets 300 messages overnight, you can still find the friend who asked if you’re free for lunch. **Groups** is one tap away, and **All** brings both lists together.
 
-- **Catch up** from the first new message Sift observed. Find a phrase across synced conversations or search inside one thread.
-- **Reply** with a quote, reaction, voice note, photo, video or document. Pin important chats and mute or archive the rest.
-- **Make it yours** with ten color palettes, light and dark modes, true black and keyboard shortcuts. Install it on your phone or desktop.
-- **Keep search simple.** Sift matches text. There’s no AI assistant, chatbot, generated summary, Status feed, Channels, Communities hub, broadcast manager or advertising.
+### What you can do in Sift
+
+- **Catch up** on personal and group chats. Jump to the first new message Sift saw, search one conversation or find a phrase across synced chats.
+- **Reply** with text, a quote, an emoji reaction or a voice note. Mention someone in a group, share a photo or send a video, audio file or document.
+- **Organize your inbox.** Pin, mute or archive chats and choose which notifications you get. These settings stay in Sift.
+- **Make it yours.** Install Sift on your phone or desktop, use keyboard shortcuts and choose from ten palettes with light, dark and true black options.
+
+### What you can’t do in Sift
+
+- **Make or answer voice and video calls.** Use WhatsApp for calls. You can still send and play voice notes in Sift.
+- **Post or view Status updates (stories).** Sift can label a reply to a story. Open WhatsApp to see the original.
+- **Open view-once messages.** When the synced message includes enough information, Sift shows a placeholder and labels replies.
+- **Browse Channels, manage Communities or send broadcasts.** Sift focuses on personal and group chats.
+
+There’s no AI assistant, chatbot, generated summary or advertising. Search looks for the words you type.
 
 ## Try the demo
 
-From a checkout with Node.js 22.12+ on the 22.x line or Node.js 24.x and npm, run
+[Open the demo](https://sift.kshl.link/demo/) and try replying to a message, recording a voice note or forwarding a file to a group. The conversations are fictional and the replies are scripted. You don’t need a WhatsApp account or a sign-in.
 
-```sh
-npm ci
-npm run site:dev
-```
-
-Open [Sift Demo](http://127.0.0.1:4174/demo/). Ask Richard about the last deploy, send Erlich your logo or forward a message to Pied Piper Engineering. The fictional *Silicon Valley* conversations use original, scripted replies. You can try the inbox without Docker, a sign-in or a WhatsApp account.
+While the public site is being set up, you can [run the demo locally](docs/GUIDE.md#public-homepage).
 
 | Demo limit | What to expect |
 | --- | --- |
@@ -53,14 +60,14 @@ Each instance serves **one owner and one WhatsApp account**. Sift’s server and
 
 ### Local pairing
 
-With Docker running, install dependencies with `npm ci` if needed. Run the setup helper once from the project root, then start the two local services.
+Use Node.js 22.12+ on the 22.x line or Node.js 24.x, npm and Docker. From the repository root, run `npm ci` to install dependencies. Run the setup helper once, then start the two local services.
 
 ```sh
 node scripts/setup-link.mjs
 docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --build --wait
 ```
 
-1. Open [localhost:3120](http://localhost:3120/). Use the code in `.local/pairing/setup-code.txt` and choose a unique passphrase.
+1. Open `http://localhost:3120/`. Use the code in `.local/pairing/setup-code.txt` and choose a unique passphrase.
 2. In WhatsApp, open **Linked devices**. Use the phone number code on one screen or scan the QR code from another.
 3. Review **Settings → Privacy** before opening a chat. Keep everything in `.local/` private.
 
@@ -77,21 +84,17 @@ Tab badges count chats with new messages that Sift observed. Five new messages i
 
 Sift is in pre-release. The linked client works locally. The public sign-in flow has been rehearsed in isolation. A hosted Railway trial, recovery on persistent volumes and physical phone checks remain open.
 
-| Available in Sift | Keep WhatsApp handy for |
-| --- | --- |
-| Personal chats, groups, mentions and message search | Calls, status updates and opening view once messages |
-| Attachment previews, voice notes and reactions | Expired media, missing history and reactions sent while disconnected |
-| Separate notification controls, mute, pin and archive | WhatsApp’s own mute and archive settings |
+Keep WhatsApp handy for gaps in synced history, expired attachments and reactions sent while Sift was disconnected.
 
 See [known limitations](docs/GUIDE.md#settings-and-known-issues) and the [roadmap](docs/ROADMAP.md).
 
 ## Public homepage
 
-The [homepage](http://127.0.0.1:4174/) and [client comparison](http://127.0.0.1:4174/#compare) run with the same command as the demo. Build both with `npm run site:build`. Serve only `site/dist/` on a separate origin from the private inbox. [Website guide](docs/GUIDE.md#public-homepage)
+The [homepage](https://sift.kshl.link/), [client comparison](https://sift.kshl.link/#compare) and [demo](https://sift.kshl.link/demo/) share one static build. After `npm ci`, use `npm run site:dev` to preview them locally or `npm run site:build` to build them. Serve only `site/dist/` on a separate origin from the private inbox. [Website guide](docs/GUIDE.md#public-homepage)
 
 ## Development
 
-`npm run dev` starts the [development mock](http://127.0.0.1:5173/) and a local API. Its fictional chats are shared between browsers until the API restarts. Use the standalone demo above for per-tab isolation.
+`npm run dev` starts the [development mock](docs/GUIDE.md#run-locally) and a local API. Its fictional chats are shared between browsers until the API restarts. Use the standalone demo above for per-tab isolation.
 
 | Working on | Start here |
 | --- | --- |

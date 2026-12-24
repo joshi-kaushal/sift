@@ -19,7 +19,7 @@ Start in Personal. Try filtering by name, switching chats with an unfinished dra
 
 ## Public homepage
 
-After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [comparison](http://127.0.0.1:4174/#compare) links to the client documentation. The [full-screen demo](http://127.0.0.1:4174/demo/) reuses the app’s inbox with a separate in-memory data source for each tab. Try asking Richard about production, replying in Pied Piper Engineering, searching, reacting or changing the theme.
+After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [comparison](http://127.0.0.1:4174/#compare) links to the client documentation. The [full-screen demo](http://127.0.0.1:4174/demo/) reuses the app’s inbox with a separate in-memory data source for each tab. Try asking about the last deploy, replying in a group, searching, reacting or changing the theme.
 
 The static demo needs no account or API. Contacts follow scripts and acknowledge voice notes without listening to them. Each session allows 50 sends, including recordings of up to 30 seconds each. Files are limited to 5 MiB each and 25 MiB in total, including voice recordings. Drop or paste a file, or choose the paperclip. The demo previews supported images, video and audio. Click the filename to save a local copy of a document. Install Sift Demo to open it separately from a linked inbox. It needs a connection at launch. Recording requires localhost or HTTPS and microphone permission. Reset or reload to clear chats and recordings. Appearance preferences can persist. The development mock at port 5173 still shares state through its own server.
 
