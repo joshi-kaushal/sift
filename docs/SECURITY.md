@@ -1,6 +1,6 @@
 # Security and operations
 
-The [pairing preview](../README.md#local-pairing-preview) implements local access for device management and personal and group messaging. Production access, backups and recovery remain future requirements.
+The [pairing preview](GUIDE.md#local-pairing-preview) implements local access for device management and personal and group messaging. Production access, backups and recovery remain future requirements.
 
 ## Local pairing
 

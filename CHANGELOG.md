@@ -4,7 +4,14 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+### Added
+
+- Try the installable Sift Demo with original Silicon Valley conversations, file attachments and local chat and message menus. Each demo session holds up to 25 MiB including voice notes, with a 5 MiB file limit.
+- Add right-click message actions to the linked inbox, including copy, reply and react where available.
+
 ### Changed
+
+- Introduce the split S mark and “WhatsApp. Just chats.” across the site and project documentation. Separate the quick start from the full handbook.
 
 - Replace the homepage’s guided tour with a full-screen demo using the app inbox, scripted fictional replies, search, reactions, quotes and local voice notes. Add a comparison with official WhatsApp and other desktop clients.
 - Add a standalone Sift homepage with a fictional interactive inbox, setup instructions, read receipt defaults, privacy guidance and known limitations. The site can be built separately from the linked app.
