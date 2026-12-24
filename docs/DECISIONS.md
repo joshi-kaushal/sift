@@ -200,7 +200,7 @@ The owner chose their Railway account for both Sift and the WhatsApp gateway. Bo
 
 ## D40 · Public HTTPS with two factors
 
-On 2026-12-22 the owner selected Railway Hobby and `https://app.sift.kshl.link` with a passphrase plus an authenticator app code. This replaces the private browser route proposed in D06 and D35. Keep the gateway private and the marketing site separate. Preserve local development access as a separate mode.
+On 2026-12-22 the owner selected Railway Hobby for the inbox, with a passphrase plus an authenticator app code. Keep the owner’s custom hostname in local deployment notes and out of public examples. Assume anyone can find the sign-in page. This replaces the private browser route proposed in D06 and D35. Keep the gateway private and the marketing site separate. Preserve local development access as a separate mode.
 
 Provision both factors offline to avoid a public setup flow. Use [OTPAuth](https://github.com/hectorm/otpauth) in the API to validate time-based codes. The deployment needs a protected shared secret and a persistent counter for replay prevention. This adds a dependency and places trust in the hosting account. The owner must safeguard recovery material. Use one writer for the counter and keep local credentials separate.
 
