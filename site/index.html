@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcf9f2" />
+    <meta
+      name="description"
+      content="Sift is a self-hosted WhatsApp client for one person. Open to personal chats, catch up on groups when you choose and reply from your phone or desktop."
+    />
+    <title>Sift — Attention is all you have.</title>
+    <link rel="icon" href="./sift.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <div class="opening" id="top">
+      <div class="scenery" aria-hidden="true">
+        <div class="sun"></div>
+        <svg class="birds" viewBox="0 0 240 130" fill="currentColor">
+          <path d="M103 50q11-3 19 4q6-11 24-13q-17 5-23 18q-7-8-20-9" />
+          <path d="M158 20q13-1 18 5q6-7 14-6q-8 2-14 10q-6-6-18-9" />
+          <path d="M42 87q8-2 16 1q5-7 15-7q-10 3-14 11q-8-5-17-5" />
+          <path d="M88 12q9-2 13 3q4-5 11-5q-6 3-10 8q-5-5-14-6" />
+          <path d="M161 77q5-2 12 2q6-6 13-6q-8 4-12 9q-6-4-13-5" />
+        </svg>
+        <div class="valley"></div>
+      </div>
+      <header class="wrap">
+        <a class="brand" href="#top"><img src="./sift.svg" alt="" width="37" height="37" />Sift</a>
+        <nav aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#setup">Self-hosting</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <a class="pill dark" href="#setup"
+          >Get started
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 19 19 5M5 5h14v14" /></svg
+        ></a>
+      </header>
+      <main class="hero wrap" id="main">
+        <div class="intro">
+          <h1>Attention is<br /><em>all you have.</em></h1>
+          <p>
+            A self-hosted WhatsApp client that opens to personal chats. Catch up on groups when you
+            choose.
+          </p>
+          <div class="actions">
+            <a class="pill primary" href="#setup"
+              >Self-host Sift
+              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12h17m-7-7 7 7-7 7" /></svg
+            ></a>
+            <button class="pill outline" id="tour" type="button" aria-haspopup="dialog">
+              <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M5 3.5Q5 2 6.5 3L17 9Q18.5 10 17 11L6.5 17Q5 18 5 16.5Z"
+                  fill="currentColor"
+                /></svg
+              >Try demo
+            </button>
+          </div>
+        </div>
+        <div id="preview" aria-label="Interactive example inbox"></div>
+      </main>
+    </div>
+    <section class="wrap section" id="features">
+      <div class="kicker">Features</div>
+      <h2>Make time for people.</h2>
+      <div class="features">
+        <article>
+          <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M26 18a11 11 0 1 0-20 3l-2 7 8-2a11 11 0 0 0 14-8Z" />
+            <path d="M11 13h10m-10 5h6" />
+          </svg>
+          <h3>Personal comes first</h3>
+          <p>
+            Every launch starts with one-to-one conversations. Switch to Groups or All when you’re
+            ready for the rest.
+          </p>
+        </article>
+        <article>
+          <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="14" cy="14" r="10" />
+            <path d="m22 22 6 6M10 14h8" />
+          </svg>
+          <h3>Pick up where you left off</h3>
+          <p>
+            Jump to the first new message Sift saw arrive. Search across synced chats to find the
+            address, link or plan you need.
+          </p>
+        </article>
+        <article>
+          <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M4 14v4m6-9v14m6-19v24m6-17v10m6-7v4" />
+          </svg>
+          <h3>Reply your way</h3>
+          <p>
+            Quote a message, react with an emoji or record a voice note. Share photos, videos and
+            documents from your phone or desktop.
+          </p>
+        </article>
+      </div>
+    </section>
+    <section id="setup" class="setup">
+      <div class="wrap section">
+        <div class="kicker">Self-hosting</div>
+        <h2>Run your own Sift.</h2>
+        <div class="setup-grid">
+          <div>
+            <p>
+              Sift is an experimental, unofficial client for one owner and one WhatsApp account. Run
+              the app and its private gateway on a host you trust. Both can access decrypted
+              messages, and linking carries a risk of account restrictions.
+            </p>
+            <p>
+              Try the fictional inbox first. If you have the source, use Node.js 22.12+ on the 22.x
+              line or Node.js 24 and run these commands from the project folder.
+            </p>
+            <div class="terminal">
+              <pre><code>npm ci
+npm run dev</code></pre>
+              <button id="copy" type="button">Copy</button>
+            </div>
+            <p>
+              Open <code>http://127.0.0.1:5173</code> on the same computer. This demo uses fictional
+              chats and needs no WhatsApp account.
+            </p>
+          </div>
+          <div class="steps">
+            <details>
+              <summary>Link a test account locally</summary>
+              <p>
+                Use a trusted computer with Docker running. From a fresh checkout with dependencies
+                installed, run the first command once. Keep the files it creates private.
+              </p>
+              <pre><code>node scripts/setup-link.mjs
+docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --build --wait</code></pre>
+              <p>
+                Visit <code>http://localhost:3120</code>. Use the code in
+                <code>.local/pairing/setup-code.txt</code> to set a unique passphrase. With a
+                secondary account, follow the pairing instructions in WhatsApp’s Linked devices. Use
+                a phone number code on one screen or scan a QR code from a second screen.
+              </p>
+            </details>
+            <details>
+              <summary>Host it on a server</summary>
+              <p>
+                Use two always-on services with separate persistent storage. Expose only Sift
+                through authenticated HTTPS. Keep WAHA on the private network. Sift’s Railway setup
+                uses a passphrase and an authenticator app. Hosted testing is still pending.
+              </p>
+            </details>
+            <details>
+              <summary>Install on phone or desktop</summary>
+              <p>
+                Open your own Sift address in a browser. Choose Install Sift on the sign-in screen
+                or in Settings. On an iPhone, open the site in Safari and choose Share, then Add to
+                Home Screen. Your server needs to stay online.
+              </p>
+            </details>
+            <aside id="read-rules">
+              <h3>Before opening your first chat</h3>
+              <p>
+                Personal and group read receipts start <strong>on</strong> across your Sift
+                browsers. Reaching the newest message can clear unread reminders on your phone and
+                show senders, including group members, that you read their texts. Turn either switch
+                off in <strong>Settings → Privacy</strong> before opening a chat.
+              </p>
+              <a href="#counts">How Sift counts new messages ↓</a>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="wrap section faq" id="faq">
+      <div>
+        <div class="kicker">FAQ</div>
+        <h2>Good to know.</h2>
+      </div>
+      <div>
+        <details>
+          <summary>Is Sift an official WhatsApp app?</summary>
+          <p>
+            No. Sift is independent of WhatsApp and Meta. It uses an unofficial linked device
+            through WAHA. WhatsApp can change how linking works or restrict accounts. Keep the
+            official app on your phone.
+          </p>
+        </details>
+        <details>
+          <summary>Who can see my messages?</summary>
+          <p>
+            The Sift server and gateway have access to decrypted messages. Choose a host you trust,
+            protect both volumes and keep the gateway private. Everyone signed into one Sift
+            instance shares the same account.
+          </p>
+        </details>
+        <details id="counts">
+          <summary>Why can unread counts differ?</summary>
+          <p>
+            Sift counts arrivals it observes after sign-in, even with the app closed. The server
+            keeps up to eight hours of activity in memory. Restarts clear it and disconnected
+            periods can leave gaps. A chat with five new messages adds one to its tab.
+          </p>
+        </details>
+        <details>
+          <summary>What still needs WhatsApp?</summary>
+          <p>
+            Use WhatsApp to see status updates and view once content. Sift labels replies when the
+            details are available. Some older messages, reactions and read confirmations may be
+            missing. Phone mute settings don’t sync to Sift.
+          </p>
+        </details>
+        <details id="project">
+          <summary>Where are the source and releases?</summary>
+          <p>
+            Sift is licensed under AGPL-3.0-only. The first public release is pending. Source code,
+            release notes and support through GitHub Issues will be available here once the
+            repository is public.
+          </p>
+        </details>
+      </div>
+    </section>
+    <footer class="wrap">
+      <a class="brand" href="#top"><img src="./sift.svg" alt="" width="29" height="29" />Sift</a>
+      <a href="#read-rules">Read receipts</a><a href="#project">Project &amp; support</a>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

@@ -14,6 +14,9 @@
     "packages/*"
   ],
   "scripts": {
+    "site:dev": "vite site --host 127.0.0.1 --port 4174 --strictPort",
+    "site:build": "vite build site",
+    "site:preview": "vite preview site --host 127.0.0.1 --port 4174 --strictPort",
     "build:core": "tsc -b packages/shared packages/whatsapp-adapter apps/api",
     "dev": "npm run build:core && concurrently -k \"tsc -b apps/api -w\" \"node --watch apps/api/dist/server.js\" \"npm run dev -w sift-web\"",
     "build": "npm run build:core && npm run build -w sift-web",

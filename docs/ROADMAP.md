@@ -9,7 +9,7 @@ The first usable release is **personal text**. The mock build is a development c
 3. Reopening sent audio is verified. Check read behavior next and document gaps the gateway cannot recover.
 4. [Appearance](../README.md#settings-and-known-issues) includes ten curated palettes, WhatsApp-inspired Classic and a separate True black switch. Check the full-screen settings on a phone. Custom accent colors can follow later.
 5. Rehearse [Railway Hobby](RAILWAY.md) locally. Use the generated domain and two factors for the first approved trial. Keep the WhatsApp gateway private and [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
-6. Build the public Sift homepage at `sift.kshl.link` with setup, documentation, limitations, privacy guidance and support. Keep the private inbox separate.
+6. The [standalone homepage](../README.md#public-homepage) is ready for local review. Add source, release and GitHub Issues links after the repository becomes public. The proposed address is `sift.kshl.link`. Keep the private inbox separate.
 
 ## Delivery sequence
 

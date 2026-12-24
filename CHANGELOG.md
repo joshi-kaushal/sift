@@ -6,6 +6,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Changed
 
+- Add a standalone Sift homepage with a fictional interactive inbox, setup instructions, read receipt defaults, privacy guidance and known limitations. The site can be built separately from the linked app.
+
 - Label replies to WhatsApp status updates and view once messages. Show a placeholder for view once content and explain the limits in Settings. Restore hover actions for mice on touch-capable devices.
 
 - Keep the chat badge and new-message divider working for messages that arrive while every Sift tab is closed, even with notifications off.

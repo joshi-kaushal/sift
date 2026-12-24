@@ -2,9 +2,9 @@
 
 **Attention is all you have.**
 
-Sift is a planned self-hosted WhatsApp client for one person. Open it, catch up with someone, reply and leave. Even if a group received 300 messages overnight, a fresh launch opens Personal. The Groups tab shows how many chats have new arrivals in Sift.
+Sift is an experimental self-hosted WhatsApp client for one person. Open it, catch up with someone, reply and leave. Even if a group received 300 messages overnight, a fresh launch opens Personal. The Groups tab shows how many chats have new arrivals in Sift.
 
-The official app stays on your phone. Sift will use an unofficial linked device through WAHA. It has no affiliation with WhatsApp or Meta. Linking carries risks of account restrictions and unexpected protocol changes. The gateway and Sift server can read decrypted conversations.
+The official app stays on your phone. Sift uses an unofficial linked device through WAHA. It has no affiliation with WhatsApp or Meta. Linking carries risks of account restrictions and unexpected protocol changes. The gateway and Sift server can read decrypted conversations.
 
 ## Project status
 
@@ -28,6 +28,12 @@ npm run dev
 Open [the Vite inbox](http://127.0.0.1:5173). The dev server proxies `/api` to Express on port 3100. For a built preview instead, stop the dev process, run `npm run build` and then `npm start`. Open [the built inbox](http://127.0.0.1:3100). Both modes work without Docker, environment variables or WhatsApp credentials.
 
 Start in Personal. Try filtering by name, switching chats with an unfinished draft, scrolling up in Maya’s thread or opening the print. Use Enter to send on desktop and Shift+Enter for a new line. Thread search covers loaded messages. Settings controls the theme. Sending changes only the mock server. Other tabs need a refresh.
+
+## Public homepage
+
+After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [site](site/index.html) has its own fictional inbox. It requires neither the API nor a WhatsApp link.
+
+Run `npm run site:build` for the standalone static build. Stop the development server before running `npm run site:preview` on the same port. Only `site/dist/` belongs on the public website host. Keep that host separate from the authenticated inbox. Before launch, verify anonymous access to the repository and add the source, read rules, releases and GitHub Issues links.
 
 ## Verification
 

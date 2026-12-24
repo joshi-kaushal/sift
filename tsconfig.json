@@ -12,6 +12,7 @@
   },
   "include": [
     "apps/web/src",
+    "site",
     "apps/web/vite.config.ts",
     "tests",
     "playwright.config.ts",

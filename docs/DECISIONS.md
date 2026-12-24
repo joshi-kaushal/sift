@@ -219,3 +219,7 @@ The final browser stream used to take arrival tracking with it when push was off
 ## D44 · Label status and view once replies
 
 Use the status broadcast address in the reply context or explicit view once metadata to show a fixed label beside the reply text. A matching view once original in the same history page can also identify the reply. Preserve the exclusion of status feeds and view once media from the viewer. Explain these limits in Settings and the README.
+
+## D45 · Separate static homepage and support
+
+Build the homepage from `site/` with the existing Vite toolchain. Its interactive example uses fictional conversations and browser memory only. Keep the website out of the Railway app bundle. The owner chose GitHub Issues for support once the repository is public. Until then, describe availability and withhold inaccessible links. Keep the push operator’s contact private.

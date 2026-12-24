@@ -300,7 +300,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 
 ### 7 · Public website
 
-- [ ] Build `sift.kshl.link` as the public home for features, installation, hosting, privacy, known issues, source, releases and contact. Complete the disclosure checklist below before public launch.
+- [x] Build the separate [static homepage](README.md#public-homepage) with an interactive fictional inbox, features, setup, hosting, privacy, read defaults and known limitations. Check the production build on mobile and desktop without access to the app API.
+- [ ] When the repository is public, verify and add links for source, read rules, releases and GitHub Issues. Check the first release notes. Publish only after approval and domain verification.
 
 ### Read receipt launch checklist
 
