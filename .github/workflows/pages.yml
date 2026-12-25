@@ -36,9 +36,18 @@ jobs:
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
       - run: npm run site:build
-      - name: Publish only the static build to the existing Pages project
+      - name: Publish static assets to the existing Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: node scripts/deploy-pages.mjs
+        run: |
+          set -euo pipefail
+          url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=sift.kshi.link&service=sift-website"
+          curl -fsS --max-time 15 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$url" -o "$RUNNER_TEMP/domains.json"
+          jq -e '.success == true and (.result | length == 1)' "$RUNNER_TEMP/domains.json"
+          jq -e '.result[0].hostname == "sift.kshi.link"' "$RUNNER_TEMP/domains.json"
+          jq -e '.result[0].service == "sift-website"' "$RUNNER_TEMP/domains.json"
+          jq -e '.result[0].environment == "production"' "$RUNNER_TEMP/domains.json"
+          jq -e '.result[0].enabled == true' "$RUNNER_TEMP/domains.json"
+          npx --yes wrangler@4.177.0 deploy --name sift-website --assets site/dist --compatibility-date 2026-12-25 --strict
