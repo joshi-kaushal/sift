@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">Sift</h1>
 <p align="center"><strong>Make messaging boring again!</strong></p>
-<p align="center">A self-hosted WhatsApp client that strips away the clutter so you can focus on your conversations.</p>
+<p align="center">An open-source, self-hosted WhatsApp client that debloats your inbox. No stories, channels or communities. And definitely no AI.</p>
 <p align="center">
   <a href="https://sift.kshl.link/">Website</a> ·
   <a href="https://sift.kshl.link/demo/">Try the demo</a> ·
@@ -41,7 +41,7 @@ There’s no AI assistant, chatbot, generated summary or advertising. Search loo
 
 [Open the demo](https://sift.kshl.link/demo/) and try replying to a message, recording a voice note or forwarding a file to a group. The conversations are fictional and the replies are scripted. You don’t need a WhatsApp account or a sign-in.
 
-While the public site is being set up, you can [run the demo locally](docs/GUIDE.md#public-homepage).
+You can also [run the demo locally](docs/GUIDE.md#public-homepage).
 
 | Demo limit | What to expect |
 | --- | --- |

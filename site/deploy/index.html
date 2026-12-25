@@ -4,12 +4,45 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fcf9f2" />
-    <title>Deploy Sift on Railway · Self-hosting guide</title>
+    <title>Deploy Sift on Railway — Self-hosting guide</title>
+    <link rel="canonical" href="https://sift.kshl.link/deploy/" />
     <meta
       name="description"
-      content="Run your own Sift inbox on Railway. Set up the private WAHA gateway, persistent volumes, authenticator codes, HTTPS and a custom domain."
+      content="Run your own open-source WhatsApp client on Railway. Set up the private WAHA gateway, environment variables, two-factor sign-in, storage and a custom domain."
     />
-    <link rel="canonical" href="https://sift.kshl.link/deploy/" />
+    <meta
+      name="keywords"
+      content="Sift deployment, Railway, self-host WhatsApp, WAHA gateway, authenticator, WhatsApp PWA"
+    />
+    <meta name="author" content="Kaushal Joshi" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Sift" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Deploy Sift on Railway — Self-hosting guide" />
+    <meta
+      property="og:description"
+      content="Run your own open-source WhatsApp client on Railway. Set up the private WAHA gateway, environment variables, two-factor sign-in, storage and a custom domain."
+    />
+    <meta property="og:url" content="https://sift.kshl.link/deploy/" />
+    <meta property="og:image" content="https://sift.kshl.link/social/deploy.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Deploy Sift on Railway. A self-hosting guide for the Sift app and private gateway."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Deploy Sift on Railway — Self-hosting guide" />
+    <meta
+      name="twitter:description"
+      content="Run your own open-source WhatsApp client on Railway. Set up the private WAHA gateway, environment variables, two-factor sign-in, storage and a custom domain."
+    />
+    <meta name="twitter:image" content="https://sift.kshl.link/social/deploy.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Deploy Sift on Railway. A self-hosting guide for the Sift app and private gateway."
+    />
     <link rel="icon" href="../sift.svg" />
     <link rel="stylesheet" href="../style.css" />
     <link rel="stylesheet" href="./guide.css" />
@@ -23,7 +56,16 @@
           <a href="/#features">Features</a><a href="/#compare">Compare</a>
           <a aria-current="page" href="/deploy/">Self-hosting</a><a href="/#faq">FAQ</a>
         </nav>
-        <a class="pill dark" href="/demo/">Try demo ↗</a>
+        <div class="header-links">
+          <a
+            class="github-link"
+            href="https://github.com/joshi-kaushal/sift"
+            aria-label="Sift on GitHub"
+            title="Sift on GitHub"
+            ><img src="../github.svg" width="25" height="25" alt=""
+          /></a>
+          <a class="pill dark" href="/demo/">Try demo ↗</a>
+        </div>
       </header>
       <div class="guide-title wrap">
         <div class="kicker">Self-hosting guide</div>
@@ -63,9 +105,13 @@
             with volumes, a password manager and an authenticator app.
           </p>
           <aside>
-            <strong>Don’t have the source yet?</strong> The repository is private during
-            pre-release. <a href="/demo/">Try the browser demo</a> without a server or a WhatsApp
-            login.
+            <strong>Get the source.</strong> Sift is open source under
+            <a href="https://github.com/joshi-kaushal/sift/blob/main/LICENSE">AGPL-3.0-only</a>.
+            <a href="https://github.com/joshi-kaushal/sift">Open Sift on GitHub</a> and choose
+            <strong>Fork</strong> to deploy from your own account. Clone your fork to your computer
+            and review the
+            <a href="https://github.com/joshi-kaushal/sift/releases">release notes</a>. Use the same
+            revision locally and on Railway.
           </aside>
           <p>
             Sift uses an unofficial integration. Linking can put an account at risk of restrictions.
@@ -192,9 +238,9 @@ WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT=100</code></pre
           <h2>Deploy the Sift app</h2>
           <ol>
             <li>
-              In the same project, add a second service called <code>sift</code>. Connect the
-              trusted Sift GitHub repository. Select the branch you reviewed and keep the repository
-              root as the build directory. Disable
+              In the same project, add a second service called <code>sift</code>. Connect the GitHub
+              fork you prepared earlier. Select the branch you reviewed and keep the repository root
+              as the build directory. Disable
               <a href="https://docs.railway.com/deployments/github-autodeploys"
                 >automatic deployments</a
               >
@@ -406,12 +452,47 @@ WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT=100</code></pre
               minute before trying again.
             </p>
           </details>
+          <aside class="support">
+            <h3>Still stuck?</h3>
+            <p>
+              I’m <a href="https://kaushaljoshi.life/">Kaushal Joshi</a>, the developer behind Sift.
+              <a href="https://github.com/joshi-kaushal/sift/issues"
+                >Search GitHub Issues or open a new issue</a
+              >
+              with your Sift version, the step that failed and the error you saw.
+            </p>
+            <p>
+              Leave out passwords, keys, pairing codes, phone numbers, messages and raw logs. For
+              security concerns, check the
+              <a href="https://github.com/joshi-kaushal/sift/blob/main/docs/SECURITY.md"
+                >security guide</a
+              >
+              before sharing details.
+            </p>
+            <div class="profiles">
+              <a href="https://kaushaljoshi.life/">Portfolio</a
+              ><a href="https://github.com/joshi-kaushal">GitHub</a
+              ><a href="https://www.linkedin.com/in/7JKaushal">LinkedIn</a>
+            </div>
+          </aside>
         </section>
       </article>
     </main>
     <footer class="wrap">
       <a href="/" class="brand"><img src="../sift.svg" width="29" height="29" alt="" />Sift</a>
-      <a href="/#setup">Local setup</a><a href="/demo/">Try demo</a><a href="#top">Back to top ↑</a>
+      <a href="/#setup">Local setup</a><a href="/demo/">Try demo</a>
+      <a href="https://github.com/joshi-kaushal/sift">Source code</a
+      ><a href="https://github.com/joshi-kaushal/sift/releases">Releases</a>
+      <a href="https://github.com/joshi-kaushal/sift/issues">Issues</a
+      ><a href="#top">Back to top ↑</a>
+      <div class="credit">
+        <span>Built in frustration by <a href="https://kaushaljoshi.life/">Kaushal Joshi</a>.</span>
+        <div class="profiles">
+          <a href="https://kaushaljoshi.life/">Portfolio</a
+          ><a href="https://github.com/joshi-kaushal">GitHub</a
+          ><a href="https://www.linkedin.com/in/7JKaushal">LinkedIn</a>
+        </div>
+      </div>
     </footer>
     <script type="module" src="./guide.ts"></script>
   </body>

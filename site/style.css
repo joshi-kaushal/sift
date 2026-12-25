@@ -116,6 +116,32 @@ header {
   height: 100px;
   justify-content: space-between;
 }
+.header-links,
+.github-link,
+.profiles,
+.credit {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.github-link {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.github-link:hover {
+  background: #1e262310;
+}
+.intro p a {
+  color: var(--rust);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.intro p a:hover {
+  text-decoration-thickness: 2px;
+}
 .brand {
   gap: 6px;
   font-weight: 700;
@@ -645,9 +671,32 @@ aside a:hover {
   text-decoration: underline;
 }
 footer {
+  flex-wrap: wrap;
   gap: 28px;
   padding-block: 34px;
   border-top: 1px solid var(--rule);
+}
+.credit {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+  padding-top: 24px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.credit span a {
+  font-weight: 600;
+  color: var(--ink);
+}
+.profiles {
+  flex-wrap: wrap;
+  font-weight: 500;
+}
+.support .profiles {
+  margin-top: 16px;
+  font-size: 15px;
 }
 footer .brand {
   font-size: 28px;
@@ -768,6 +817,16 @@ footer .brand {
   }
 }
 @media (max-width: 1050px) {
+  header nav {
+    gap: 22px;
+    margin-left: 0;
+  }
+  .header-links {
+    gap: 8px;
+  }
+  footer {
+    gap: 16px;
+  }
   .wrap {
     width: 89%;
   }
@@ -795,6 +854,18 @@ footer .brand {
   .setup-grid,
   .faq {
     gap: 6%;
+  }
+}
+@media (max-width: 890px) {
+  header nav {
+    display: none;
+  }
+  footer .brand {
+    width: 100%;
+  }
+  .credit {
+    margin-top: 10px;
+    gap: 12px;
   }
 }
 @media (max-width: 780px) {
@@ -900,6 +971,12 @@ footer .brand {
   }
 }
 @media (max-width: 370px) {
+  .header-links {
+    gap: 2px;
+  }
+  header .pill {
+    padding: 0 12px;
+  }
   .actions .pill {
     font-size: 14px;
     padding: 0 13px;

@@ -8,6 +8,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Added
 
+- Link the website and demo to the public GitHub project. Add maintainer links, troubleshooting contacts and custom link previews for the homepage, deployment guide and demo.
 - Try the installable Sift Demo with scripted replies, file attachments and local chat and message menus. Each demo session holds up to 25 MiB including voice notes, with a 5 MiB file limit.
 - Add right-click message actions to the linked inbox, including copy, reply and react where available.
 

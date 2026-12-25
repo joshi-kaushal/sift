@@ -56,6 +56,17 @@ function Playground() {
                 up to 5 MiB each, with 25 MiB total for files and recordings. Reset or reload to
                 clear this tab’s conversations. Your theme can stay saved on this device.
               </p>
+              <p>
+                Sift is open source.{' '}
+                <a
+                  href="https://github.com/joshi-kaushal/sift"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  View the code on GitHub ↗
+                </a>
+              </p>
             </>
           ) : (
             <>

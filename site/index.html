@@ -4,12 +4,64 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fcf9f2" />
+    <title>Sift — Open-source, self-hosted WhatsApp client</title>
+    <link rel="canonical" href="https://sift.kshl.link/" />
     <meta
       name="description"
-      content="Sift is a self-hosted WhatsApp client for one person. Open to personal chats, catch up on groups when you choose and reply from your phone or desktop."
+      content="Make messaging boring again! Sift opens to personal chats and keeps groups one tap away. No stories, channels or communities. And definitely no AI."
     />
-    <title>Sift — Make messaging boring again!</title>
-    <link rel="canonical" href="https://sift.kshl.link/" />
+    <meta
+      name="keywords"
+      content="Sift, open-source WhatsApp client, self-hosted WhatsApp, personal chats, WhatsApp without AI"
+    />
+    <meta name="author" content="Kaushal Joshi" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sift" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Sift — Open-source, self-hosted WhatsApp client" />
+    <meta
+      property="og:description"
+      content="Make messaging boring again! Sift opens to personal chats and keeps groups one tap away. No stories, channels or communities. And definitely no AI."
+    />
+    <meta property="og:url" content="https://sift.kshl.link/" />
+    <meta property="og:image" content="https://sift.kshl.link/social/sift.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Sift’s personal inbox beside the words “Make messaging boring again!” over a mountain sunset."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sift — Open-source, self-hosted WhatsApp client" />
+    <meta
+      name="twitter:description"
+      content="Make messaging boring again! Sift opens to personal chats and keeps groups one tap away. No stories, channels or communities. And definitely no AI."
+    />
+    <meta name="twitter:image" content="https://sift.kshl.link/social/sift.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Sift’s personal inbox beside the words “Make messaging boring again!” over a mountain sunset."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "Sift",
+        "description": "An open-source, self-hosted WhatsApp client for personal and group chats.",
+        "url": "https://sift.kshl.link/",
+        "image": "https://sift.kshl.link/social/sift.jpg",
+        "codeRepository": "https://github.com/joshi-kaushal/sift",
+        "programmingLanguage": "TypeScript",
+        "license": "https://spdx.org/licenses/AGPL-3.0-only.html",
+        "author": {
+          "@type": "Person",
+          "name": "Kaushal Joshi",
+          "url": "https://kaushaljoshi.life/",
+          "sameAs": ["https://github.com/joshi-kaushal", "https://www.linkedin.com/in/7JKaushal"]
+        }
+      }
+    </script>
     <link rel="icon" href="./sift.svg" />
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -35,18 +87,28 @@
           <a href="#setup">Self-hosting</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <a class="pill dark" href="/deploy/"
-          >Get started
-          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 19 19 5M5 5h14v14" /></svg
-        ></a>
+        <div class="header-links">
+          <a
+            class="github-link"
+            href="https://github.com/joshi-kaushal/sift"
+            aria-label="Sift on GitHub"
+            title="Sift on GitHub"
+            ><img src="./github.svg" width="25" height="25" alt=""
+          /></a>
+          <a class="pill dark" href="/deploy/"
+            >Get started
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 19 19 5M5 5h14v14" /></svg
+          ></a>
+        </div>
       </header>
       <main class="hero wrap" id="main">
         <div class="intro">
           <h1>Make messaging <em>boring again!</em></h1>
           <p>
-            A self-hosted WhatsApp client that opens to personal chats. Catch up on groups when you
-            choose.
+            An <a href="https://github.com/joshi-kaushal/sift">open-source</a>, self-hosted WhatsApp
+            client that debloats your inbox. No stories, channels or communities. And definitely no
+            AI.
           </p>
           <div class="actions">
             <a class="pill primary" href="/deploy/"
@@ -208,8 +270,10 @@
               Set up the private gateway, two-factor sign-in and your own domain.
             </p>
             <p>
-              To run the fictional inbox locally from source, use Node.js 22.12+ on the 22.x line or
-              Node.js 24 and run these commands from the project folder.
+              To run the fictional inbox locally, download the
+              <a href="https://github.com/joshi-kaushal/sift/releases">source code from GitHub</a>
+              and extract it. Use Node.js 22.12+ on the 22.x line or Node.js 24 and run these
+              commands from the project folder.
             </p>
             <div class="terminal">
               <pre><code>npm ci
@@ -325,20 +389,37 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
           </p>
         </details>
         <details id="project">
-          <summary>Where are the source and releases?</summary>
+          <summary>Is Sift open source?</summary>
           <p>
-            Sift is licensed under AGPL-3.0-only. The first public release is pending. Source code,
-            release notes and support through GitHub Issues will be available here once the
-            repository is public.
+            Yes. <a href="https://github.com/joshi-kaushal/sift">Sift is on GitHub</a> under the
+            <a href="https://github.com/joshi-kaushal/sift/blob/main/LICENSE"
+              >AGPL-3.0-only license</a
+            >. Browse the <a href="https://github.com/joshi-kaushal/sift/releases">releases</a>,
+            read the
+            <a href="https://github.com/joshi-kaushal/sift/blob/main/docs/SECURITY.md"
+              >security guide</a
+            >
+            or report a bug in
+            <a href="https://github.com/joshi-kaushal/sift/issues">GitHub Issues</a>.
           </p>
         </details>
       </div>
     </section>
     <footer class="wrap">
       <a class="brand" href="#top"><img src="./sift.svg" alt="" width="29" height="29" />Sift</a>
-      <a href="/deploy/">Deployment guide</a><a href="#read-rules">Read receipts</a
-      ><a href="#project">Project &amp; support</a>
-      <a href="#top">Back to top ↑</a>
+      <a href="/deploy/">Deployment guide</a><a href="#read-rules">Read receipts</a>
+      <a href="https://github.com/joshi-kaushal/sift">Source code</a
+      ><a href="https://github.com/joshi-kaushal/sift/releases">Releases</a>
+      <a href="https://github.com/joshi-kaushal/sift/issues">Issues</a
+      ><a href="#top">Back to top ↑</a>
+      <div class="credit">
+        <span>Built in frustration by <a href="https://kaushaljoshi.life/">Kaushal Joshi</a>.</span>
+        <div class="profiles">
+          <a href="https://kaushaljoshi.life/">Portfolio</a
+          ><a href="https://github.com/joshi-kaushal">GitHub</a
+          ><a href="https://www.linkedin.com/in/7JKaushal">LinkedIn</a>
+        </div>
+      </div>
     </footer>
     <script type="module" src="./main.tsx"></script>
   </body>

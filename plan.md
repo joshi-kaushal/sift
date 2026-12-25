@@ -308,9 +308,11 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Use the three-bubble logo across the app, site, demo, install icons and README. Use “Make messaging boring again!” on the homepage and welcome surfaces.
 - [x] Local release rehearsal on 2026-12-24 passed 103 offline and 50 browser tests, type, lint, formatting, both production builds, isolated owner recovery and private unlinked gateway access. Chrome reported no demo installability errors at 320, 390 and 1280 px. Local file checks covered the 25 MiB cap and retaining a forwarded file after deleting its original. These checks used fictional data and a simulated microphone.
 - [x] Add a step-by-step Railway guide, review comparison links and prepare a separate static build for Cloudflare Pages Direct Upload.
-- [ ] Owner uploads the static build in the Pages dashboard and attaches the site domain. Verify the public README links to the homepage, comparison, deployment guide and demo over HTTPS. Remove the temporary demo setup note after launch.
+- [x] Confirm the homepage, demo and deployment guide respond on the public site domain and remove the temporary demo setup note.
+- [x] Verify the public repository, releases and Issues links. Add project and author links, troubleshooting contacts, static page metadata and three social previews.
+- [ ] Verify the updated site and social cards over HTTPS after the owner uploads the new Pages archive. Recheck certificate dates with a synchronized clock.
 - [ ] Test recording and installation on a physical phone over HTTPS.
-- [ ] Keep the repository private pending explicit approval. Review personal Git author metadata and enable private security reporting before opening it. When the repository is public, verify and add links for source, read rules, releases and GitHub Issues. Check the first release notes. Publish only after approval and domain verification.
+- [ ] Review public Git author metadata and confirm private security reporting is enabled. Check the first stable release notes before publication.
 
 ### Read receipt launch checklist
 

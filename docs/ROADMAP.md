@@ -9,7 +9,7 @@ The first usable release is **personal text**. The mock build is a development c
 3. Reopening sent audio is verified. Check read behavior next and document gaps the gateway cannot recover.
 4. [Appearance](GUIDE.md#settings-and-known-issues) includes ten curated palettes, WhatsApp-inspired Classic and a separate True black switch. Check the full-screen settings on a phone. Custom accent colors can follow later.
 5. Complete the [Railway Hobby trial](RAILWAY.md) on the generated domain. Sign-in and private gateway status checks work. Verify live updates and recovery with [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
-6. The [static site](../README.md#public-homepage) includes a client comparison, Railway deployment guide and independently installable demo. Publish through the Cloudflare Pages dashboard and verify the three pages at `sift.kshl.link`, including voice recording on a physical phone. Add source, release and GitHub Issues links after the repository becomes public. Keep the private inbox separate.
+6. The [static site](../README.md#public-homepage) includes a client comparison, Railway guide, independently installable demo and links to the public repository. Verify link previews after the next Cloudflare Pages upload and test installation and voice recording on a physical phone. Keep the private inbox separate.
 
 ## Delivery sequence
 
