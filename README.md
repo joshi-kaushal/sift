@@ -5,9 +5,10 @@
 <p align="center"><strong>Make messaging boring again!</strong></p>
 <p align="center">An open-source, self-hosted WhatsApp client that debloats your inbox. No stories, channels or communities. And definitely no AI.</p>
 <p align="center">
-  <a href="https://sift.kshl.link/">Website</a> ·
+  <a href="https://sift.kshl.link/">sift.kshl.link</a> ·
   <a href="https://sift.kshl.link/demo/">Try the demo</a> ·
   <a href="#self-host-sift">Self-host</a> ·
+  <a href="https://sift.kshl.link/deploy/">Railway guide</a> ·
   <a href="docs/GUIDE.md">Handbook</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a> ·
   <a href="CHANGELOG.md">Changelog</a>

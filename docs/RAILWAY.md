@@ -50,6 +50,8 @@ Use a separate project with two services and one replica each. Disable sleeping 
 
 ## Acceptance and rollback
 
+For a GitHub-connected Sift service, set [Railway watch paths](https://docs.railway.com/builds/build-configuration) to `/apps/**`, `/packages/**`, `/infrastructure/docker/Dockerfile`, `/.dockerignore`, `/package.json`, `/package-lock.json`, `/tsconfig.build.json` and `/railway.json`. Keep these aligned with Docker build inputs. Changes confined to the website, tests or documentation then skip app deployment.
+
 - Verify [health checks](https://docs.railway.com/deployments/healthchecks) reach `/api/health`. This checks app startup only. Separately check HTTPS, redirects, secure cookies, alternate host denial and the private gateway connection. Verify request logs exclude credentials, identifiers and content using fictional data.
 - Check fresh sign-in, passphrase-only denial, expired and reused codes, throttling and recovery after the shared one-minute limit. Arrange upstream abuse protection before live use. Confirm a restart invalidates old sessions and preserves the last accepted counter.
 - Rehearse [backup and rollback](SECURITY.md#recovery-and-removal-checklist) on disposable data first. Retain a known-good app bundle and matching gateway digest. Stop writers before restoring matching snapshots. Keep the service closed until earlier authenticator codes expire. Never run a duplicate linked gateway.

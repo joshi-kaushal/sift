@@ -310,7 +310,9 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Add a step-by-step Railway guide, review comparison links and prepare a separate static build for Cloudflare Pages Direct Upload.
 - [x] Confirm the homepage, demo and deployment guide respond on the public site domain and remove the temporary demo setup note.
 - [x] Verify the public repository, releases and Issues links. Add project and author links, troubleshooting contacts, static page metadata and three social previews.
-- [ ] Verify the updated site and social cards over HTTPS after the owner uploads the new Pages archive. Recheck certificate dates with a synchronized clock.
+- [x] Verify the published site and social images. Recheck HTTPS after clock synchronization.
+- [x] Set Railway app watch paths and add a path-filtered Pages workflow for main.
+- [ ] Configure the GitHub Actions variables and Pages token, then verify the first automated website deployment.
 - [ ] Test recording and installation on a physical phone over HTTPS.
 - [ ] Review public Git author metadata and confirm private security reporting is enabled. Check the first stable release notes before publication.
 
