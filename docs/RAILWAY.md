@@ -31,7 +31,7 @@ Use a separate project with two services and one replica each. Disable sleeping 
 | Source | Reviewed build directory, including root [railway.json](../railway.json) | Upstream GOWS image pinned by digest in [Compose](../compose.link.yaml) |
 | Service name | `sift` | `sift-gateway` |
 | Volume | `/sift/state` | `/app/.sessions` |
-| Networking | One generated HTTPS domain, listen on Railway's `PORT` | Private only, port 3000, no public domain or TCP proxy |
+| Networking | One generated HTTPS domain, listen on Railway's `PORT` | Private only, set `PORT=3000` and `WHATSAPP_API_PORT=3000`, no public domain or TCP proxy |
 | Authentication | Fresh [owner enrollment](SECURITY.md#owner-enrollment) and matching gateway key | `WAHA_API_KEY` equal to the app's `SIFT_GATEWAY_KEY` |
 
 **Gateway.** Copy the non-secret gateway environment values from the rehearsal file. Set the actual key separately. Use the following [image start command](https://docs.railway.com/deployments/start-command) to preserve signal handling and suppress raw gateway output. This trades server log detail for privacy. Rely on version, session status and authenticated connectivity checks. Verify the platform actually honors this command before linking.
@@ -39,6 +39,8 @@ Use a separate project with two services and one replica each. Disable sleeping 
 ```sh
 /usr/bin/tini -- /bin/sh -c 'exec /entrypoint.sh >/dev/null 2>&1'
 ```
+
+**Gateway port.** Set both port variables on `sift-gateway` itself. [WAHA accepts either variable](https://waha.devlike.pro/docs/how-to/config/), and Sift connects to port 3000 on the private network. A successful deployment can still leave `/api/link/session` returning 502. Verify that a signed-in tab receives 200 after the gateway restarts. Never expose the gateway to troubleshoot it.
 
 **App.** Generate the domain and attach storage before expecting a healthy deploy. Leave `SIFT_PUBLIC_ORIGIN`, `SIFT_PRIVATE_ORIGIN`, `SIFT_SETUP_DIGEST` and `SIFT_PUSH_CONTACT` unset. Confirm a working contact before enabling push. The [service variables](https://docs.railway.com/variables/reference) provide the hostname and volume mount path. The app accepts one exact generated host under `up.railway.app`. An explicit custom origin replaces that host later. A changed origin requires a new browser login, installation and notification consent.
 

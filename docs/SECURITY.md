@@ -80,7 +80,7 @@ The [Web Push library](https://github.com/web-push-libs/web-push) encrypts paylo
 
 ## Railway public sign-in
 
-The [owner's plan](DECISIONS.md#d40--public-https-with-two-factors) uses two services in one Railway Hobby environment. Production requires separate approval. The hosted trial has verified the public sign-in page and unauthenticated access controls. Successful sign-in and recovery have been tested only in isolation.
+The [owner's plan](DECISIONS.md#d40--public-https-with-two-factors) uses two services in one Railway Hobby environment. Production requires separate approval. The hosted trial has verified owner sign-in, unauthenticated access controls and private session status. Recovery has been tested only in isolation.
 
 - **Sift** serves the web client and API together. For the [temporary Railway address](RAILWAY.md), leave `SIFT_PUBLIC_ORIGIN` unset. Sift validates the generated hostname in Railway service metadata. A future explicit canonical HTTPS origin without a trailing slash replaces the generated origin. Only the selected host can sign in. Keep `SIFT_PRIVATE_ORIGIN` and `SIFT_SETUP_DIGEST` unset. Verify HTTPS routing, certificates and rejection of alternate hosts before linking.
 - **sift-gateway** has no public route. With `SIFT_GATEWAY_NETWORK=railway`, REST and WebSocket traffic use `sift-gateway.railway.internal:3000` on [Railway private networking](https://docs.railway.com/networking/private-networking/how-it-works). Compose retains `sift-gateway:3000`. Match the pinned gateway image, API key and privacy settings in `compose.link.yaml`. Verify internal resolution, WebSocket authentication, media handling and log suppression before linking.

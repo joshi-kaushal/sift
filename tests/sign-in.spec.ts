@@ -9,6 +9,7 @@ test('public sign-in asks for both factors and never offers first-time setup', a
     })
   })
   let attempts = 0
+  let gatewayReady = false
   await page.route('**/api/link/**', (route) => {
     const req = route.request()
     if (req.url().endsWith('/owner'))
@@ -21,9 +22,9 @@ test('public sign-in asks for both factors and never offers first-time setup', a
         !fields.code
       return route.fulfill({ status: ++attempts > 1 && valid ? 200 : 401, json: {} })
     }
-    return req.url().endsWith('/session')
-      ? route.fulfill({ json: { state: 'unlinked' } })
-      : route.abort()
+    if (!req.url().endsWith('/session')) return route.abort()
+    if (!gatewayReady) return route.fulfill({ status: 502 })
+    return route.fulfill({ json: { state: 'unlinked' } })
   })
   await page.goto('/')
   await expect(page.getByLabel('Setup code')).toHaveCount(0)
@@ -43,5 +44,13 @@ test('public sign-in asks for both factors and never offers first-time setup', a
   await expect(page.getByRole('alert')).toContainText('fresh authenticator code')
   await otp.fill('012345')
   await login.click()
-  await expect(page.getByRole('button', { name: 'Link account' })).toBeVisible()
+  const status = page.getByRole('status')
+  await expect(status).toContainText('Couldn’t reach the WhatsApp gateway')
+  for (const width of [320, 1366]) {
+    await page.setViewportSize({ width, height: 700 })
+    expect(await status.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  gatewayReady = true
+  await expect(page.getByRole('button', { name: 'Link account' })).toBeVisible({ timeout: 8000 })
+  await expect(status).toHaveCount(0)
 })

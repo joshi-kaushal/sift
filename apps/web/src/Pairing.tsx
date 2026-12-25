@@ -114,8 +114,10 @@ export function Pairing() {
     warn('')
     try {
       await request(path, data)
-      if (path === 'login') account({ setup: false, signedIn: true })
-      else if (path === 'start') show(false)
+      if (path === 'login') {
+        reach(true)
+        account({ setup: false, signedIn: true })
+      } else if (path === 'start') show(false)
       else {
         clearReplies()
         account(undefined)
@@ -257,7 +259,11 @@ export function Pairing() {
             ) : (
               <>
                 <h1>Link WhatsApp</h1>
-                {state === 'failed' ? (
+                {!reachable && !state ? (
+                  <p className="pair-note" role="status">
+                    Couldn’t reach the WhatsApp gateway. Sift will retry automatically.
+                  </p>
+                ) : state === 'failed' ? (
                   <>
                     <p className="pair-note">
                       The connection failed. Check WhatsApp for restrictions first. You can restart

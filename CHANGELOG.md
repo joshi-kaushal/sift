@@ -99,6 +99,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ### Fixed
 
+- Document the private gateway port required on Railway. Show a retry message when the first gateway check fails and continue checking automatically.
+
 - Reopen supported sent files on demand when WhatsApp wraps their metadata in a document with or without a caption.
 
 - Match explicit read and played receipts when the gateway uses different verified phone and linked addresses for the same outgoing message. Keep earlier messages independent of later receipts.

@@ -8,7 +8,7 @@ The first usable release is **personal text**. The mock build is a development c
 2. Anchored chat and message menus, reactions and [message search](GUIDE.md#find-a-message) are available. Validate search latency on a large synced inbox and check mobile touch behavior on a phone.
 3. Reopening sent audio is verified. Check read behavior next and document gaps the gateway cannot recover.
 4. [Appearance](GUIDE.md#settings-and-known-issues) includes ten curated palettes, WhatsApp-inspired Classic and a separate True black switch. Check the full-screen settings on a phone. Custom accent colors can follow later.
-5. Complete the [Railway Hobby trial](RAILWAY.md) on the generated domain. Verify two-factor sign-in, private gateway connectivity and recovery with [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
+5. Complete the [Railway Hobby trial](RAILWAY.md) on the generated domain. Sign-in and private gateway status checks work. Verify live updates and recovery with [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
 6. The [standalone homepage](../README.md#public-homepage) includes a client comparison and an independently installable demo with scripted replies, local files, voice notes and chat menus. Recheck comparison sources and test the demo on a phone before publication. Add source, release and GitHub Issues links after the repository becomes public. Verify the homepage and demo at `sift.kshl.link` before launch. Keep the private inbox separate.
 
 ## Delivery sequence

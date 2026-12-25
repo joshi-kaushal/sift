@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint** — The [Railway trial](#6--production-readiness-and-deployment) serves the sign-in page on a generated hostname. Owner enrollment on the phone and authenticated gateway checks are pending. Verify the public site at `sift.kshl.link` before launch. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — The [Railway trial](#6--production-readiness-and-deployment) supports owner sign-in and private gateway status checks. Verify the public site at `sift.kshl.link` before launch. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -295,7 +295,8 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Test [public sign-in](docs/SECURITY.md#railway-public-sign-in) with synthetic credentials, exact-host checks, passphrase and authenticator code, including reuse after restart. Verify both private gateway addresses with simulated HTTP and WebSocket transports.
 - [x] Check generated-domain selection, startup refusal on missing settings or storage, permissions for the node user and isolated gateway REST and WebSocket access with no linked account. See the [Railway rehearsal](docs/RAILWAY.md).
 - [x] Deploy both services with separate [Railway volumes](https://docs.railway.com/volumes/reference) and a private gateway. Verify the app's unprivileged write probe, HTTPS redirect, health check, two-factor sign-in requirement, unsigned session denial and cross-origin rejection.
-- [ ] Complete owner enrollment and verify hosted sign-in, code replay protection, throttling and recovery. Check private REST and WebSocket connectivity before linking.
+- [x] Observe successful hosted owner sign-in and authenticated session status over private REST with the gateway pinned to port 3000.
+- [ ] Verify hosted code replay protection, throttling, recovery and private WebSocket connectivity.
 - [ ] Test persistence across restarts, backup, restore and rollback with disposable data.
 - [ ] Test mobile installation, notifications and recovery with the development PC off.
 
