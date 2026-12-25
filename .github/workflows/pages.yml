@@ -11,6 +11,7 @@ on:
       - 'packages/*/package.json'
       - 'package.json'
       - 'package-lock.json'
+      - 'scripts/deploy-pages.mjs'
       - '.github/workflows/pages.yml'
 
 permissions:
@@ -22,7 +23,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main' && vars.CLOUDFLARE_PROJECT_NAME != '' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    if: github.ref == 'refs/heads/main' && github.repository == 'joshi-kaushal/sift'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -38,14 +39,6 @@ jobs:
       - name: Publish only the static build to the existing Pages project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT: ${{ vars.CLOUDFLARE_PROJECT_NAME }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: |
-          set -euo pipefail
-          : "${CLOUDFLARE_API_TOKEN:?Set the Cloudflare Pages API token in GitHub Actions secrets}"
-          # Direct Upload projects can have a production branch other than main.
-          branch=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
-            | jq -er '.result.production_branch | select(type == "string" and length > 0)')
-          npx --yes wrangler@4.177.0 pages deploy site/dist --project-name "$PROJECT" --branch "$branch"
+        run: node scripts/deploy-pages.mjs
