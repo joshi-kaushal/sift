@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcf9f2" />
+    <title>Deploy Sift on Railway · Self-hosting guide</title>
+    <meta
+      name="description"
+      content="Run your own Sift inbox on Railway. Set up the private WAHA gateway, persistent volumes, authenticator codes, HTTPS and a custom domain."
+    />
+    <link rel="canonical" href="https://sift.kshl.link/deploy/" />
+    <link rel="icon" href="../sift.svg" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="./guide.css" />
+  </head>
+  <body class="guide" id="top">
+    <a class="skip" href="#prepare">Skip to instructions</a>
+    <div class="opening">
+      <header class="wrap">
+        <a href="/" class="brand"><img src="../sift.svg" width="37" height="37" alt="" />Sift</a>
+        <nav aria-label="Main">
+          <a href="/#features">Features</a><a href="/#compare">Compare</a>
+          <a aria-current="page" href="/deploy/">Self-hosting</a><a href="/#faq">FAQ</a>
+        </nav>
+        <a class="pill dark" href="/demo/">Try demo ↗</a>
+      </header>
+      <div class="guide-title wrap">
+        <div class="kicker">Self-hosting guide</div>
+        <h1>Deploy Sift <em>on Railway.</em></h1>
+        <p>
+          One inbox, two services. Give Sift a public address and keep its WhatsApp connection
+          private.
+        </p>
+      </div>
+      <div class="scenery" aria-hidden="true">
+        <div class="sun"></div>
+        <div class="valley"></div>
+      </div>
+    </div>
+    <main class="wrap layout">
+      <div class="index">
+        <div class="kicker">On this page</div>
+        <button class="jump" aria-expanded="false" aria-controls="chapters">Jump to a step</button>
+        <nav id="chapters" aria-label="Guide contents">
+          <a href="#prepare">Before you start</a>
+          <a href="#credentials">Owner credentials</a>
+          <a href="#gateway">Private gateway</a>
+          <a href="#app">Sift app</a>
+          <a href="#signin">First sign-in</a>
+          <a href="#domain">Custom domain</a>
+          <a href="#link">Link WhatsApp</a>
+          <a href="#recovery">Backups &amp; updates</a>
+          <a href="#troubleshooting">Troubleshooting</a>
+        </nav>
+      </div>
+      <article class="instructions">
+        <section id="prepare">
+          <h2>Before you start</h2>
+          <p>
+            This guide is for one person running one WhatsApp account. You’ll need access to the
+            Sift source, a trusted computer, a Railway account that supports two always-on services
+            with volumes, a password manager and an authenticator app.
+          </p>
+          <aside>
+            <strong>Don’t have the source yet?</strong> The repository is private during
+            pre-release. <a href="/demo/">Try the browser demo</a> without a server or a WhatsApp
+            login.
+          </aside>
+          <p>
+            Sift uses an unofficial integration. Linking can put an account at risk of restrictions.
+            Start with a secondary account. The server can read decrypted messages, so choose a host
+            you trust. Railway bills for usage, including storage.
+          </p>
+          <figure class="topology" aria-label="Service connections">
+            <div><strong>Browser</strong><small>Phone or desktop</small></div>
+            <span>HTTPS</span>
+            <div><strong>sift</strong><small>/sift/state</small></div>
+            <span>Private</span>
+            <div><strong>sift-gateway</strong><small>/app/.sessions</small></div>
+          </figure>
+          <p>
+            The app serves the inbox and API. The gateway runs WAHA and maintains your linked
+            device. Each needs its own
+            <a href="https://docs.railway.com/volumes">persistent volume</a>. No PostgreSQL service
+            is required.
+          </p>
+        </section>
+        <section id="credentials">
+          <h2>Create owner credentials</h2>
+          <p>
+            On your computer, open a terminal in a trusted checkout of Sift. Use Node.js 22.12 or
+            later in the 22.x series, or Node.js 24.x, with npm. Run these commands once for a new
+            deployment.
+          </p>
+          <pre data-label="Local terminal"><code>npm ci
+npm run build:core
+node scripts/setup-railway.mjs</code></pre>
+          <p>
+            The last command creates <code>.local/railway/</code> and refuses to overwrite an
+            existing folder. Restrict access to these plaintext files. Never run the helper in
+            Railway’s build or paste the output into a ticket.
+          </p>
+          <ol>
+            <li>
+              Save the contents of <code>passphrase.txt</code> in a password manager. The passphrase
+              stays off the server.
+            </li>
+            <li>
+              Open <code>app.env</code> privately. In your authenticator, choose manual setup, name
+              the entry Sift and paste only the value after <code>SIFT_TOTP_SECRET=</code>.
+            </li>
+            <li>
+              Select time-based (TOTP), SHA-1, six digits and a 30-second interval. Keep the phone’s
+              clock on automatic.
+            </li>
+            <li>
+              Keep a protected offline backup of <code>app.env</code> separate from your passphrase.
+              The gateway key also protects stored reactions and preferences. Replacing it can make
+              those records unreadable.
+            </li>
+          </ol>
+          <aside>
+            <strong>Three different secrets</strong>
+            <p>
+              You sign in with your passphrase and the changing six-digit code. The apps use the
+              gateway key to talk to each other. WhatsApp pairing happens separately.
+            </p>
+          </aside>
+        </section>
+        <section id="gateway">
+          <h2>Set up the private gateway</h2>
+          <p>
+            Open the <a href="https://railway.com/dashboard">Railway dashboard</a> and create an
+            empty project. Keep both services in the same environment. Use one replica each and turn
+            off sleeping. Configure storage and variables before starting either service.
+          </p>
+          <h3>Create the service</h3>
+          <p>
+            Add an empty service named exactly <code>sift-gateway</code>. Attach a volume at
+            <code>/app/.sessions</code>. Leave public networking empty. Do not generate a domain or
+            TCP proxy for this service.
+          </p>
+          <h3>Set the variables</h3>
+          <p>
+            In <strong>Variables → Raw Editor</strong>, add these settings. They pin the internal
+            port to 3000, limit history requests and turn off the dashboard, Swagger and QR
+            printing. The history settings are best effort and do not delete old messages.
+          </p>
+          <pre data-label="sift-gateway · Variables"><code>PORT=3000
+WHATSAPP_API_PORT=3000
+WHATSAPP_DEFAULT_ENGINE=GOWS
+WAHA_DASHBOARD_ENABLED=false
+WHATSAPP_SWAGGER_ENABLED=false
+WAHA_PRINT_QR=false
+WAHA_LOG_LEVEL=error
+WAHA_HTTP_LOG_LEVEL=error
+WAHA_EVENTS_DOWNLOAD_MEDIA=false
+WAHA_API_DOWNLOAD_MEDIA=false
+WAHA_GOWS_DEVICE_REQUIRE_FULL_SYNC=false
+WAHA_GOWS_DEVICE_HISTORY_SYNC_FULL_SYNC_DAYS_LIMIT=30
+WAHA_GOWS_DEVICE_HISTORY_SYNC_RECENT_SYNC_DAYS_LIMIT=30
+WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT=100</code></pre>
+          <p>
+            Add <code>WAHA_API_KEY</code> separately. Its value must exactly match
+            <code>SIFT_GATEWAY_KEY</code> from <code>app.env</code>. This is the only generated
+            secret the gateway needs. Only Sift needs the passphrase verifier and TOTP secret.
+          </p>
+          <h3>Set the start command and image</h3>
+          <p>
+            In <strong>Settings → Deploy</strong>, set this custom start command. It suppresses raw
+            gateway logs, which can contain private data. Verify that Railway applied it before
+            linking.
+          </p>
+          <pre
+            data-label="Start command"
+          ><code>/usr/bin/tini -- /bin/sh -c 'exec /entrypoint.sh &gt;/dev/null 2&gt;&amp;1'</code></pre>
+          <p>
+            In the service’s source settings, connect the Docker image pinned in
+            <code>compose.link.yaml</code>. For the current release candidate, use the full image
+            reference below. If your checkout differs, use its matching digest.
+          </p>
+          <pre
+            data-label="Docker image"
+          ><code>devlikeapro/waha:gows-2026.11.1@sha256:21fe3a3be3f500764ab7705609ad045e147845726423e896a90f7ba4ca179b76</code></pre>
+          <p>
+            Apply the staged changes and deploy. Check the volume mount and confirm the service
+            stays running. Sift will check the private connection after sign-in.
+          </p>
+        </section>
+        <section id="app">
+          <h2>Deploy the Sift app</h2>
+          <ol>
+            <li>
+              In the same project, add a second service called <code>sift</code>. Connect the
+              trusted Sift GitHub repository. Select the branch you reviewed and keep the repository
+              root as the build directory. Disable
+              <a href="https://docs.railway.com/deployments/github-autodeploys"
+                >automatic deployments</a
+              >
+              if you want to review each update before deploying.
+            </li>
+            <li>
+              Keep the root <code>railway.json</code>. It selects
+              <code>infrastructure/docker/Dockerfile</code> and the <code>/api/health</code> health
+              check. Leave the start command at the image default.
+            </li>
+            <li>
+              Mount a new volume at <code>/sift/state</code>. Never share the gateway’s volume.
+            </li>
+            <li>
+              Under <strong>Settings → Networking</strong>, generate a Railway domain for the app
+              with target port <code>3000</code>. Save this HTTPS address.
+            </li>
+            <li>
+              In the app’s <strong>Variables → Raw Editor</strong>, paste the six lines from your
+              own <code>app.env</code>. Add <code>PORT=3000</code> on a new line. Keep existing
+              Railway variables. Never paste the passphrase.
+            </li>
+          </ol>
+          <h3>Check the app variables</h3>
+          <dl class="variables">
+            <div>
+              <dt>SIFT_LINK</dt>
+              <dd><code>true</code> selects the linked client.</dd>
+            </div>
+            <div>
+              <dt>SIFT_CONTAINER</dt>
+              <dd><code>true</code> lets Railway reach the server.</dd>
+            </div>
+            <div>
+              <dt>SIFT_GATEWAY_NETWORK</dt>
+              <dd><code>railway</code> selects private networking.</dd>
+            </div>
+            <div>
+              <dt>SIFT_GATEWAY_KEY</dt>
+              <dd>Matches the gateway’s <code>WAHA_API_KEY</code>.</dd>
+            </div>
+            <div>
+              <dt>SIFT_OWNER_RECORD</dt>
+              <dd>Generated passphrase verifier.</dd>
+            </div>
+            <div>
+              <dt>SIFT_TOTP_SECRET</dt>
+              <dd>Same secret you added to your authenticator.</dd>
+            </div>
+            <div>
+              <dt>PORT</dt>
+              <dd><code>3000</code> matches the public target port.</dd>
+            </div>
+          </dl>
+          <p>
+            For the generated address, leave <code>SIFT_PUBLIC_ORIGIN</code> unset. Also leave
+            <code>SIFT_PRIVATE_ORIGIN</code>, <code>SIFT_SETUP_DIGEST</code> and
+            <code>SIFT_PUSH_CONTACT</code> unset. Push notifications are optional and need a
+            separate operator contact.
+          </p>
+          <p>
+            Review the staged changes, deploy and wait for a healthy result. A first build that
+            started before the settings were complete may fail. Redeploy once all settings are in
+            place.
+          </p>
+        </section>
+
+        <section id="signin">
+          <h2>Check your first sign-in</h2>
+          <p>
+            Open the generated HTTPS address. You should see <strong>Welcome back</strong> with
+            fields for a passphrase and an authenticator code. If you see a fictional inbox or a
+            setup code prompt, stop and check the app variables.
+          </p>
+          <p>
+            Enter the saved passphrase and a fresh six-digit code. Wait for
+            <strong>Link account</strong>. This confirms that Sift can reach the private gateway. A
+            green health check alone only confirms the app started.
+          </p>
+          <p>
+            Once your backup is safe, protect the sensitive values with Railway’s
+            <a href="https://docs.railway.com/variables">sealed variables</a>. Remove temporary
+            plaintext copies after confirming you can recover both factors. Set up rate limiting at
+            the public edge before using a real account.
+          </p>
+        </section>
+        <section id="domain">
+          <h2>Use your own domain</h2>
+          <p>
+            Optional. The generated address works on its own. If you want a permanent name, choose a
+            dedicated subdomain for the inbox, separate from your public website. Do this before
+            installing the app.
+          </p>
+          <ol>
+            <li>
+              Open <strong>sift → Settings → Networking → Custom Domain</strong>. Enter your
+              hostname and select port <code>3000</code>.
+            </li>
+            <li>
+              Copy the
+              <a href="https://docs.railway.com/networking/domains/working-with-domains"
+                >DNS records Railway provides</a
+              >
+              to your DNS provider, including the CNAME and verification TXT record when shown. Wait
+              for DNS verification and an active HTTPS certificate.
+            </li>
+            <li>
+              On <strong>sift</strong>, set the variable below with your own HTTPS address. Omit any
+              path and trailing slash. Redeploy only the app.
+            </li>
+          </ol>
+          <pre
+            data-label="Example · replace the hostname"
+          ><code>SIFT_PUBLIC_ORIGIN=https://inbox.example.com</code></pre>
+          <p>
+            Sign in at the new address with a fresh code. The old address should now return
+            <strong>403 Forbidden</strong> on the home page. Reinstall any existing shortcut and
+            renew notification permission on the new origin.
+          </p>
+        </section>
+        <section id="link">
+          <h2>Link WhatsApp</h2>
+          <p>
+            Choose <strong>Link account</strong> in Sift. On a single phone, request a pairing code
+            using your WhatsApp number and country code. In WhatsApp, open
+            <strong>Linked devices → Link a device → Link with phone number instead</strong> and
+            enter the code. On two screens, you can scan Sift’s QR code with your phone instead.
+          </p>
+          <p>
+            Keep the QR and pairing code private. They authorize a linked device. The authenticator
+            code is only for signing in to Sift.
+          </p>
+          <aside>
+            <strong>Before opening a chat</strong>
+            <p>
+              Personal and group read receipts start on. Reaching the newest message can mark it
+              read on your phone and tell senders you saw it. To opt out, open
+              <strong>Settings → Privacy</strong> in Sift first.
+            </p>
+          </aside>
+          <p>
+            Use <strong>Install Sift</strong> on your own server. On iPhone, open the address in
+            Safari and choose Share → Add to Home Screen. Your computer can be off while the two
+            Railway services stay online.
+          </p>
+        </section>
+        <section id="recovery">
+          <h2>Backups and updates</h2>
+          <p>
+            Keep the source revision, image digest, protected credentials and both volume backups
+            together in your recovery plan. Stop writes before taking matching snapshots. Test
+            restores on disposable data and keep the restored service closed until earlier
+            authenticator codes expire. Never run two copies of a linked gateway.
+          </p>
+          <p>
+            Before updating, review the new code and image, keep a rollback copy and plan for a
+            short interruption. Restarting the app signs browsers out. Afterward check the HTTPS
+            page, sign-in and gateway status before opening a chat.
+          </p>
+          <p>
+            If you lose a factor, recover it from your offline backup. There is no public password
+            reset. If you suspect a device is compromised, revoke the link from WhatsApp’s Linked
+            devices. Signing out of Sift only ends that browser session.
+          </p>
+        </section>
+        <section id="troubleshooting">
+          <h2>Troubleshooting</h2>
+          <details>
+            <summary>Railway requires the linked app and a private gateway</summary>
+            <p>
+              Check all six generated values on <code>sift</code>, especially
+              <code>SIFT_LINK=true</code>, <code>SIFT_CONTAINER=true</code>,
+              <code>SIFT_GATEWAY_NETWORK=railway</code> and the 64-character lowercase hexadecimal
+              gateway key. Check the volume and domain, then deploy the changes.
+            </p>
+          </details>
+          <details>
+            <summary>Startup fails with EPERM on /sift/state</summary>
+            <p>
+              Confirm the new app volume is mounted at <code>/sift/state</code>. If its root is
+              owned by root and <code>chmod</code> fails, set <code>RAILWAY_RUN_UID=0</code> on the
+              app only and redeploy. Sift checks the mount, updates its ownership and switches to
+              the node user before listening. Inspect existing files separately.
+            </p>
+          </details>
+          <details>
+            <summary>Stuck on “Checking gateway connection…”</summary>
+            <p>
+              Check that <code>sift-gateway</code> runs in the same environment, both port variables
+              are 3000 and the keys match. Redeploy the gateway after correcting it. Keep Sift in
+              the foreground while it retries. The signed-in session request should return 200. Keep
+              the gateway private.
+            </p>
+          </details>
+          <details>
+            <summary>The custom domain returns 403 Forbidden</summary>
+            <p>
+              If <code>/api/health</code> works but the sign-in page says Forbidden, compare the
+              browser address to <code>SIFT_PUBLIC_ORIGIN</code> on the app. Include
+              <code>https://</code> and remove the trailing slash. Redeploy the app. Only one
+              hostname is accepted at a time.
+            </p>
+          </details>
+          <details>
+            <summary>My authenticator code was rejected</summary>
+            <p>
+              Sync the phone’s clock, check the entry uses the correct secret and wait for a fresh
+              code. Accepted codes cannot be reused. After five attempts in a minute, wait a full
+              minute before trying again.
+            </p>
+          </details>
+        </section>
+      </article>
+    </main>
+    <footer class="wrap">
+      <a href="/" class="brand"><img src="../sift.svg" width="29" height="29" alt="" />Sift</a>
+      <a href="/#setup">Local setup</a><a href="/demo/">Try demo</a><a href="#top">Back to top ↑</a>
+    </footer>
+    <script type="module" src="./guide.ts"></script>
+  </body>
+</html>

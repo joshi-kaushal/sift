@@ -307,8 +307,9 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Add an independently installable demo, browser-local files and chat and message menus. Update the homepage, README and handbook.
 - [x] Use the three-bubble logo across the app, site, demo, install icons and README. Use “Make messaging boring again!” on the homepage and welcome surfaces.
 - [x] Local release rehearsal on 2026-12-24 passed 103 offline and 50 browser tests, type, lint, formatting, both production builds, isolated owner recovery and private unlinked gateway access. Chrome reported no demo installability errors at 320, 390 and 1280 px. Local file checks covered the 25 MiB cap and retaining a forwarded file after deleting its original. These checks used fictional data and a simulated microphone.
-- [ ] Verify the public README links to the homepage, comparison and demo over HTTPS. Remove the temporary demo setup note after launch.
-- [ ] Recheck client activity and comparison links before publishing. Test recording with a physical phone over HTTPS.
+- [x] Add a step-by-step Railway guide, review comparison links and prepare a separate static build for Cloudflare Pages Direct Upload.
+- [ ] Owner uploads the static build in the Pages dashboard and attaches the site domain. Verify the public README links to the homepage, comparison, deployment guide and demo over HTTPS. Remove the temporary demo setup note after launch.
+- [ ] Test recording and installation on a physical phone over HTTPS.
 - [ ] Keep the repository private pending explicit approval. Review personal Git author metadata and enable private security reporting before opening it. When the repository is public, verify and add links for source, read rules, releases and GitHub Issues. Check the first release notes. Publish only after approval and domain verification.
 
 ### Read receipt launch checklist

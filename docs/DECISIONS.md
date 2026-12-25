@@ -235,3 +235,7 @@ Cap each session at 50 outgoing messages including voice notes up to 30 seconds 
 Keep the demo independently installable under `/demo/` with its own manifest, name, scope and launcher colors. It needs a connection to launch. No service worker or offline message store is registered. The linked app retains its existing worker. Sift Demo uses scripted conversations, original illustrations and the same message controls as Sift. Files stay in browser memory with a 5 MiB individual and 25 MiB combined budget including recordings. Documents are available through a local download. Forwarding shares the same bytes. Reset revokes all object URLs.
 
 Keep the current repository private during preparation. Review author metadata, public security reporting, release links and support access before changing visibility.
+
+## D48 · Owner-managed static website upload
+
+The owner will publish the reviewed static build through the Cloudflare Pages dashboard. Direct Upload needs no repository connection or Railway secrets. Updates require another upload or a CI workflow. Cloudflare's built-in Git integration would require a new Pages project. Keep the authenticated app, private gateway and their DNS records separate from the public website.

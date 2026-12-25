@@ -9,6 +9,7 @@
       content="Sift is a self-hosted WhatsApp client for one person. Open to personal chats, catch up on groups when you choose and reply from your phone or desktop."
     />
     <title>Sift — Make messaging boring again!</title>
+    <link rel="canonical" href="https://sift.kshl.link/" />
     <link rel="icon" href="./sift.svg" />
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -34,7 +35,7 @@
           <a href="#setup">Self-hosting</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <a class="pill dark" href="#setup"
+        <a class="pill dark" href="/deploy/"
           >Get started
           <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 19 19 5M5 5h14v14" /></svg
@@ -48,7 +49,7 @@
             choose.
           </p>
           <div class="actions">
-            <a class="pill primary" href="#setup"
+            <a class="pill primary" href="/deploy/"
               >Self-host Sift
               <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 12h17m-7-7 7 7-7 7" /></svg
@@ -141,7 +142,9 @@
         </thead>
         <tbody>
           <tr>
-            <th scope="row"><a href="#setup">Sift</a><small>AGPL-3.0-only · Pre-release</small></th>
+            <th scope="row">
+              <a href="/deploy/">Sift</a><small>AGPL-3.0-only · Pre-release</small>
+            </th>
             <td>Self-hosted web app and private gateway. One account per server setup.</td>
             <td>
               Start with personal chats on phone and desktop, then catch up on groups separately.
@@ -169,7 +172,7 @@
               <a href="https://github.com/crmne/zapfast">ZapFast ↗</a><small>Open source</small>
             </th>
             <td>A native desktop app that links directly to your phone as a companion device.</td>
-            <td>Use a desktop client without a browser engine and read saved chats offline.</td>
+            <td>Switch between numbers and keep an encrypted chat archive on your computer.</td>
           </tr>
           <tr>
             <th scope="row">
@@ -200,8 +203,13 @@
               messages, and linking carries a risk of account restrictions.
             </p>
             <p>
-              Try the fictional inbox first. If you have the source, use Node.js 22.12+ on the 22.x
-              line or Node.js 24 and run these commands from the project folder.
+              <a href="/deploy/"><strong>Deploy Sift on Railway →</strong></a
+              ><br />
+              Set up the private gateway, two-factor sign-in and your own domain.
+            </p>
+            <p>
+              To run the fictional inbox locally from source, use Node.js 22.12+ on the 22.x line or
+              Node.js 24 and run these commands from the project folder.
             </p>
             <div class="terminal">
               <pre><code>npm ci
@@ -234,7 +242,8 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
               <p>
                 Use two always-on services with separate persistent storage. Expose only Sift
                 through authenticated HTTPS. Keep WAHA on the private network. Sift’s Railway setup
-                uses a passphrase and an authenticator app. Hosted testing is still pending.
+                uses a passphrase and an authenticator app.
+                <a href="/deploy/">Follow the Railway guide →</a>
               </p>
             </details>
             <details>
@@ -327,7 +336,7 @@ docker compose --env-file .local/pairing/link.env -f compose.link.yaml up -d --b
     </section>
     <footer class="wrap">
       <a class="brand" href="#top"><img src="./sift.svg" alt="" width="29" height="29" />Sift</a>
-      <a href="#compare">Compare</a><a href="#read-rules">Read receipts</a
+      <a href="/deploy/">Deployment guide</a><a href="#read-rules">Read receipts</a
       ><a href="#project">Project &amp; support</a>
       <a href="#top">Back to top ↑</a>
     </footer>

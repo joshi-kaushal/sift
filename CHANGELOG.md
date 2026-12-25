@@ -4,6 +4,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+- Add a Railway deployment guide at `/deploy/` with copyable commands, authenticator setup, private gateway settings, custom domains and troubleshooting. Package the public pages separately for Cloudflare Pages.
+
 ### Added
 
 - Try the installable Sift Demo with scripted replies, file attachments and local chat and message menus. Each demo session holds up to 25 MiB including voice notes, with a 5 MiB file limit.

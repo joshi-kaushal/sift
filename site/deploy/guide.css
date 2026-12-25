@@ -1,0 +1,344 @@
+.guide-title {
+  padding: 50px 0 120px;
+}
+.guide h1 {
+  font-size: clamp(58px, 6vw, 88px);
+}
+.guide h1 em {
+  display: inline;
+  letter-spacing: inherit;
+}
+.guide-title p {
+  font-size: 19px;
+  color: #414d46;
+  max-width: 455px;
+  margin-top: 23px;
+}
+.guide .sun {
+  left: 74%;
+  bottom: 15%;
+  width: clamp(135px, 15vw, 240px);
+}
+.guide .valley {
+  height: 58%;
+  background-size: 100% 100%;
+  mask-image: linear-gradient(105deg, transparent 18%, black 73%);
+}
+.guide header [aria-current] {
+  color: var(--rust);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 25%) minmax(0, 735px);
+  gap: 8%;
+  align-items: start;
+  padding: 70px 0 110px;
+}
+.index {
+  position: sticky;
+  top: 38px;
+}
+.jump {
+  display: none;
+}
+#chapters {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  counter-reset: step;
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
+}
+#chapters a {
+  counter-increment: step;
+  padding: 10px 0 10px 16px;
+  line-height: 1.4;
+  color: var(--muted);
+  border-left: 2px solid var(--rule);
+}
+#chapters a::before {
+  content: counter(step, decimal-leading-zero);
+  font: 13px monospace;
+  margin-right: 12px;
+  opacity: 0.78;
+}
+#chapters a[aria-current],
+#chapters a:hover {
+  color: var(--rust);
+  border-color: var(--rust);
+}
+#chapters a:focus-visible {
+  outline-offset: -3px;
+}
+.instructions {
+  min-width: 0;
+  font-size: 17px;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+.instructions section {
+  scroll-margin-top: 42px;
+}
+.instructions section + section {
+  border-top: 1px solid var(--rule);
+  margin-top: 52px;
+  padding-top: 48px;
+}
+.instructions h2 {
+  font-size: clamp(36px, 3.65vw, 52px);
+  letter-spacing: -0.044em;
+  margin-bottom: 22px;
+}
+.instructions h3 {
+  margin: 32px 0 10px;
+}
+.instructions p {
+  margin: 15px 0;
+}
+.instructions a {
+  color: var(--rust);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.instructions aside {
+  margin: 24px 0;
+  padding: 18px 22px;
+  background: #f8ecda;
+  border-radius: 0 10px 10px 0;
+  font-size: 16px;
+}
+.instructions aside p {
+  margin: 4px 0 0;
+}
+.instructions ol {
+  padding-left: 1.4em;
+  color: var(--muted);
+}
+.instructions li {
+  padding-left: 6px;
+  margin: 12px 0;
+}
+.instructions li::marker {
+  color: var(--rust);
+  font-weight: 650;
+}
+.instructions strong {
+  color: var(--ink);
+}
+.instructions code,
+.variables dt {
+  font:
+    0.87em/1.65 Consolas,
+    monospace;
+}
+.instructions :not(pre) > code {
+  background: #edece3;
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+.instructions pre {
+  background: #1d2c28;
+  color: #fdf8ee;
+  margin: 20px 0;
+  padding: 0 21px 21px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.instructions pre::before {
+  content: attr(data-label);
+  color: #cad6cd;
+  font: 500 14px/52px system-ui;
+}
+.instructions pre button {
+  float: right;
+  color: #ffb38a;
+  font: 600 14px/52px system-ui;
+  padding-inline: 5px;
+}
+.instructions pre code {
+  display: block;
+  border-top: 1px solid #ffffff30;
+  padding-top: 15px;
+  font-size: 14px;
+}
+.variables {
+  margin: 16px 0 28px;
+}
+.variables div {
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: baseline;
+}
+.variables dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+.topology {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 24px;
+  margin: 25px 0;
+  border: 1px solid #c7cfc5;
+  border-radius: 14px;
+  background: #f0f3eb;
+  text-align: center;
+}
+.topology small {
+  display: block;
+  color: var(--muted);
+}
+.topology span {
+  color: var(--rust);
+  font-size: 13px;
+  font-weight: 600;
+  flex: 1;
+}
+.topology span::after {
+  display: block;
+  content: '';
+  height: 1px;
+  background: currentColor;
+  margin: 5px 0 8px;
+}
+@media (max-width: 1050px) {
+  .layout {
+    gap: 5%;
+  }
+  .guide h1 em {
+    display: block;
+  }
+  .topology {
+    font-size: 15px;
+    padding: 16px;
+    gap: 9px;
+  }
+  .variables div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+@media (max-width: 850px) {
+  .layout {
+    display: block;
+    padding-top: 0;
+  }
+  .index {
+    background: var(--paper);
+    top: 0;
+    z-index: 2;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 40px;
+  }
+  .index .kicker {
+    display: none;
+  }
+  .jump {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 14px;
+    font-weight: 600;
+    height: 56px;
+    color: var(--rust);
+  }
+  .jump::before {
+    content: '☰';
+    font-weight: 400;
+  }
+  .jump::after {
+    content: '+';
+    margin-left: auto;
+    font-size: 22px;
+  }
+  .jump[aria-expanded='true']::after {
+    content: '−';
+  }
+  .jump[aria-expanded='false'] + #chapters {
+    display: none;
+  }
+  #chapters {
+    position: absolute;
+    top: 100%;
+    width: 100%;
+    padding: 10px 0 20px;
+    background: var(--paper);
+    box-shadow: 0 15px 14px -14px #18241e42;
+  }
+  .instructions {
+    font-size: 16px;
+  }
+  .instructions section {
+    scroll-margin-top: 64px;
+  }
+  .guide-title {
+    padding: 32px 0 138px;
+  }
+  .guide-title p {
+    font-size: 17px;
+    max-width: 360px;
+  }
+  .guide h1 {
+    font-size: clamp(48px, 10vw, 63px);
+  }
+  .guide .valley {
+    mask-image: none;
+    height: 27%;
+    background-size: 100% 100%;
+  }
+  .guide .sun {
+    width: 100px;
+    left: 68%;
+    bottom: 5%;
+  }
+}
+@media (max-width: 590px) {
+  .topology {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .topology span::after {
+    display: inline;
+    content: ' ↓';
+    background: none;
+  }
+  .instructions pre {
+    padding: 0 13px 15px;
+  }
+  .instructions pre code {
+    font-size: 13px;
+  }
+  .instructions pre::before,
+  .instructions pre button {
+    font-size: 12px;
+  }
+  .instructions aside {
+    padding: 15px;
+  }
+}
+@media print {
+  .index,
+  .scenery,
+  .guide header,
+  .guide footer,
+  .instructions button {
+    display: none;
+  }
+  .layout {
+    display: block;
+  }
+  .guide-title {
+    padding: 24px 0;
+  }
+  .guide pre {
+    white-space: pre-wrap;
+    color: black;
+    background: white;
+  }
+}

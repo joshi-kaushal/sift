@@ -23,6 +23,12 @@ export default defineConfig({
   ],
   resolve: { alias: { '@sift/shared': path('../packages/shared/src/index.ts') } },
   build: {
-    rollupOptions: { input: { home: path('./index.html'), demo: path('./demo/index.html') } },
+    rollupOptions: {
+      input: {
+        home: path('./index.html'),
+        demo: path('./demo/index.html'),
+        deploy: path('./deploy/index.html'),
+      },
+    },
   },
 })

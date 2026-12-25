@@ -90,7 +90,7 @@ See [known limitations](docs/GUIDE.md#settings-and-known-issues) and the [roadma
 
 ## Public homepage
 
-The [homepage](https://sift.kshl.link/), [client comparison](https://sift.kshl.link/#compare) and [demo](https://sift.kshl.link/demo/) share one static build. After `npm ci`, use `npm run site:dev` to preview them locally or `npm run site:build` to build them. Serve only `site/dist/` on a separate origin from the private inbox. [Website guide](docs/GUIDE.md#public-homepage)
+The [homepage](https://sift.kshl.link/), [client comparison](https://sift.kshl.link/#compare), [Railway deployment guide](https://sift.kshl.link/deploy/) and [demo](https://sift.kshl.link/demo/) share one static build. After `npm ci`, use `npm run site:dev` to preview them locally or `npm run site:build` to build them. Serve only `site/dist/` on a separate origin from the private inbox. [Website guide](docs/GUIDE.md#public-homepage)
 
 ## Development
 
