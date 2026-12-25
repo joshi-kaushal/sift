@@ -82,7 +82,7 @@ Tab badges count chats with new messages that Sift observed. Five new messages i
 
 ## Project status
 
-Sift is in pre-release. The linked client works locally. The public sign-in flow has been rehearsed in isolation. A hosted Railway trial, recovery on persistent volumes and physical phone checks remain open.
+Sift is in pre-release. The linked client works locally. The Railway trial serves the sign-in page over HTTPS. Hosted sign-in, private gateway connectivity, recovery on persistent volumes and physical phone checks remain open.
 
 Keep WhatsApp handy for gaps in synced history, expired attachments and reactions sent while Sift was disconnected.
 

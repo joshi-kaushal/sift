@@ -1,6 +1,6 @@
 # Railway preparation
 
-The current pass is local only. A generated [Railway domain](https://docs.railway.com/networking/domains/working-with-domains) will cover the first approved trial. No domain purchase, DNS edits or Tailscale route are needed. Hosting can consume Hobby credits. Obtain approval before provisioning, uploading or starting services. Link a secondary account only with separate permission.
+Use a generated [Railway domain](https://docs.railway.com/networking/domains/working-with-domains) for the first trial. No domain purchase, DNS edits or Tailscale route are needed. Hosting can consume Hobby credits. Obtain approval before provisioning, uploading or starting services. Link a secondary account only with separate permission.
 
 ## Local checks
 
@@ -42,7 +42,9 @@ Use a separate project with two services and one replica each. Disable sleeping 
 
 **App.** Generate the domain and attach storage before expecting a healthy deploy. Leave `SIFT_PUBLIC_ORIGIN`, `SIFT_PRIVATE_ORIGIN`, `SIFT_SETUP_DIGEST` and `SIFT_PUSH_CONTACT` unset. Confirm a working contact before enabling push. The [service variables](https://docs.railway.com/variables/reference) provide the hostname and volume mount path. The app accepts one exact generated host under `up.railway.app`. An explicit custom origin replaces that host later. A changed origin requires a new browser login, installation and notification consent.
 
-**Volume permissions.** Start with the image's node user. If a fresh [volume](https://docs.railway.com/volumes/reference) is root-owned, set `RAILWAY_RUN_UID=0` on the app only. The Railway startup code confirms an actual mount at the expected path, changes ownership of that directory alone, drops privileges to UID and GID 1000, sets mode 0700 and probes writes before listening. Investigate any pre-existing files with incompatible permissions separately.
+**Volume permissions.** Start with the image's node user. If a fresh [volume](https://docs.railway.com/volumes/reference) is root-owned and startup fails with `EPERM` on `chmod '/sift/state'`, set `RAILWAY_RUN_UID=0` on the app only and redeploy. The Railway startup code confirms an actual mount at the expected path, changes ownership of that directory alone, drops privileges to UID and GID 1000, sets mode 0700 and probes writes before listening. Investigate any pre-existing files with incompatible permissions separately.
+
+**First login.** Follow [owner enrollment](SECURITY.md#owner-enrollment) to add the time-based key to your authenticator before signing in. The gateway key authenticates private REST requests and the live WebSocket connection. Sift also derives encryption keys for reactions, chat organization and read preferences from it. Preserve the matching key with recovery material. Replacing it on both services restores their ability to communicate but leaves previously encrypted state unreadable.
 
 ## Acceptance and rollback
 

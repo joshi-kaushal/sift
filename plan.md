@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint** — [Production readiness](#6--production-readiness-and-deployment) is local only. Use a generated Railway hostname for the first approved test. The owner registered `kshl.link` on Cloudflare. Verify the public site at `sift.kshl.link` before launch. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — The [Railway trial](#6--production-readiness-and-deployment) serves the sign-in page on a generated hostname. Owner enrollment on the phone and authenticated gateway checks are pending. Verify the public site at `sift.kshl.link` before launch. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
 
 ## 0 · Close the remaining feasibility checks
 
@@ -294,8 +294,9 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Run the [isolated app recovery rehearsal](docs/SECURITY.md#isolated-app-recovery-rehearsal) with fictional credentials. Verify local-only setup, simulated private sign-in, restart, invalidation of old sessions and restoration of the owner file and push keys.
 - [x] Test [public sign-in](docs/SECURITY.md#railway-public-sign-in) with synthetic credentials, exact-host checks, passphrase and authenticator code, including reuse after restart. Verify both private gateway addresses with simulated HTTP and WebSocket transports.
 - [x] Check generated-domain selection, startup refusal on missing settings or storage, permissions for the node user and isolated gateway REST and WebSocket access with no linked account. See the [Railway rehearsal](docs/RAILWAY.md).
-- [ ] With separate approval, verify Railway Hobby routing, TLS, rate limits, persistent state, operator recovery and the actual private gateway connection using the temporary URL. Keep WAHA off the public network.
-- [ ] Verify separate [Railway volumes](https://docs.railway.com/volumes/reference), including write access for the app's unprivileged user. Test backup, restore and rollback before seeking deployment approval.
+- [x] Deploy both services with separate [Railway volumes](https://docs.railway.com/volumes/reference) and a private gateway. Verify the app's unprivileged write probe, HTTPS redirect, health check, two-factor sign-in requirement, unsigned session denial and cross-origin rejection.
+- [ ] Complete owner enrollment and verify hosted sign-in, code replay protection, throttling and recovery. Check private REST and WebSocket connectivity before linking.
+- [ ] Test persistence across restarts, backup, restore and rollback with disposable data.
 - [ ] Test mobile installation, notifications and recovery with the development PC off.
 
 ### 7 · Public website
