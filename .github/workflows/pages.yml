@@ -43,10 +43,10 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
         run: |
           set -euo pipefail
-          url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=sift.kshi.link&service=sift-website"
+          url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=sift.kshl.link&service=sift-website"
           curl -fsS --max-time 15 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$url" -o "$RUNNER_TEMP/domains.json"
           jq -e '.success == true and (.result | length == 1)' "$RUNNER_TEMP/domains.json"
-          jq -e '.result[0].hostname == "sift.kshi.link"' "$RUNNER_TEMP/domains.json"
+          jq -e '.result[0].hostname == "sift.kshl.link"' "$RUNNER_TEMP/domains.json"
           jq -e '.result[0].service == "sift-website"' "$RUNNER_TEMP/domains.json"
           jq -e '.result[0].environment == "production"' "$RUNNER_TEMP/domains.json"
           jq -e '.result[0].enabled == true' "$RUNNER_TEMP/domains.json"
