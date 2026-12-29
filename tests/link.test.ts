@@ -4,7 +4,7 @@ import { createLinkApp, fileOwner } from '../apps/api/src/link.js'
 import { publicOwner, ownerRecord } from '../apps/api/src/owner.js'
 import { TOTP } from 'otpauth'
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import request from 'supertest'
@@ -322,4 +322,107 @@ describe('WAHA device contract with synthetic responses', () => {
       .expect(502)
     expect(res.text).not.toContain('private data')
   })
+})
+
+describe('trusted public browsers', () => {
+  const site = { ...headers, Host: 'sift.example.org', Origin: 'https://sift.example.org' }
+  async function fixture() {
+    const path = join(await mkdtemp(join(tmpdir(), 'sift-trust-')), 'counter')
+    const record = (await ownerRecord(passphrase)).toString('hex')
+    const generator = new TOTP()
+    let now = 1800000000000
+    const start = (secret = generator.secret.base32) =>
+      request(createLinkApp(device(), publicOwner(site.Origin, record, secret, path), () => now))
+    const app = start()
+    async function login(trust = true) {
+      now += 60000
+      const otp = generator.generate({ timestamp: now })
+      const result = await app
+        .post('/api/link/login')
+        .set(site)
+        .send({ passphrase, otp, ...(trust && { trust }) })
+        .expect(200)
+      const cookie: string = result.headers['set-cookie'][0]
+      expect(cookie).toContain(trust ? 'Max-Age=7776000' : 'Max-Age=28800')
+      expect(cookie).toContain('HttpOnly; Secure; SameSite=Strict')
+      return { ...site, Cookie: cookie.split(';')[0] }
+    }
+    return {
+      path,
+      app,
+      start,
+      login,
+      advance: (ms: number) => {
+        now += ms
+      },
+    }
+  }
+  it('keeps trust opt-in, enforces both factors and expires it after 90 days without renewal', async () => {
+    const { path, app, start, login, advance } = await fixture()
+    await request(createLinkApp(device(), owner))
+      .post('/api/link/login')
+      .set(headers)
+      .send({ passphrase, trust: true })
+      .expect(400)
+    await app.post('/api/link/login').set(site).send({ passphrase, trust: true }).expect(401)
+    await app.get('/api/link/browsers').set(site).expect(401)
+    const ordinary = await login(false)
+    const trusted = await login()
+    const file = await readFile(path + '.browsers')
+    expect(file.includes(trusted.Cookie.split('=')[1])).toBe(false)
+    expect(file.includes(passphrase)).toBe(false)
+    const restarted = start()
+    await restarted.get('/api/link/session').set(ordinary).expect(401)
+    await restarted
+      .get('/api/link/owner')
+      .set(trusted)
+      .expect(200, { setup: false, signedIn: true, totp: true, trusted: true })
+    await start(new TOTP().secret.base32).get('/api/link/session').set(trusted).expect(401)
+    advance(90 * 86400000 - 1)
+    await restarted.get('/api/link/session').set(trusted).expect(200)
+    advance(1)
+    await restarted.get('/api/link/session').set(trusted).expect(401)
+    await start().get('/api/link/session').set(trusted).expect(401)
+  }, 15000)
+  it('revokes one browser durably without disclosing login hashes or disturbing this device', async () => {
+    const { app, start, login } = await fixture()
+    const first = await login()
+    const second = await login()
+    const list = (await app.get('/api/link/browsers').set(second).expect(200)).body
+    expect(list).toHaveLength(2)
+    expect(list[0]).toEqual({
+      id: expect.any(String),
+      expiresAt: expect.any(Number),
+      current: false,
+    })
+    expect(list[1].current).toBe(true)
+    const revoke = (id: string) => app.post('/api/link/browsers/revoke').set(second).send({ id })
+    await revoke('invalid').expect(400)
+    await revoke(list[1].id).expect(409)
+    await revoke(list[0].id).set('Origin', headers.Origin).expect(403)
+    await app.get('/api/link/session').set(first).expect(200)
+    await revoke(list[0].id).expect(200, [list[1]])
+    await app.get('/api/link/session').set(first).expect(401)
+    const restarted = start()
+    await restarted.get('/api/link/session').set(first).expect(401)
+    await restarted.get('/api/link/session').set(second).expect(200)
+    await restarted.post('/api/link/signout').set(second).send({}).expect(200)
+    await start().get('/api/link/session').set(second).expect(401)
+  }, 15000)
+  it('clears all trusted browsers on unlink and rejects a corrupted snapshot', async () => {
+    const { app, path, start, login } = await fixture()
+    const first = await login()
+    const second = await login()
+    const file = path + '.browsers'
+    const data = await readFile(file)
+    data[0] ^= 1
+    await writeFile(file, data)
+    await start().get('/api/link/session').set(first).expect(401)
+    await app.post('/api/link/unlink').set(second).send({ confirm: 'unlink' }).expect(200)
+    const restarted = start()
+    for (const browser of [first, second]) {
+      await app.get('/api/link/session').set(browser).expect(401)
+      await restarted.get('/api/link/session').set(browser).expect(401)
+    }
+  }, 15000)
 })

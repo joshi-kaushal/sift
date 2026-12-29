@@ -154,3 +154,82 @@ test('live incoming updates, offline drafts and ambiguous send reconciliation', 
   expect(reads).toBe(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1366)
 })
+
+for (const width of [390, 1366]) {
+  test('resumes the same thread only after a fresh session check at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 })
+    await page.route('http://127.0.0.1:3199/', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({
+        response,
+        body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
+      })
+    })
+    const chatId = '202@lid'
+    const chat = { id: chatId, name: 'Demo Reader', kind: 'personal', avatar: null, last: null }
+    const messages = Array.from({ length: 30 }, (_, i) => ({
+      id: 'm' + i,
+      chatId,
+      from: 'them',
+      type: 'text',
+      text: 'Line ' + i,
+      at: 1700000000000 + i * 1000,
+      receiptEligible: true,
+    }))
+    let expired = false
+    let checking = false
+    let release: () => void
+    const wait = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const writes: string[] = []
+    await page.route('**/api/**', async (route) => {
+      const path = new URL(route.request().url()).pathname.split('/').at(-1)!
+      if (path === 'session') {
+        if (expired) return route.fulfill({ status: 401 })
+        if (checking) await wait
+      }
+      if (route.request().method() === 'POST' && path !== 'history') writes.push(path)
+      const data: Record<string, unknown> = {
+        owner: { setup: false, signedIn: !expired, totp: true },
+        session: { state: 'connected', reads: { personal: true, group: false } },
+        personal: { chats: [chat], next: null },
+        history: { messages, next: null, earlierUnavailable: true },
+      }
+      return data[path] ? route.fulfill({ json: data[path] }) : route.abort()
+    })
+    const hidden = (value: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }, value)
+    await page.goto('/')
+    await page.getByText('Open personal chats').click()
+    await page.getByText('Demo Reader').click()
+    const field = page.getByRole('textbox', { name: 'Message', exact: true })
+    await expect(page.locator('.bubble')).toHaveCount(30)
+    await field.fill('Keep this draft')
+    const log = page.locator('.log')
+    const top = await log.evaluate((el) => {
+      el.scrollTop = 130
+      return el.scrollTop
+    })
+    await hidden(true)
+    await expect(log).toBeHidden()
+    messages[0].text = 'Updated while away'
+    checking = true
+    await hidden(false)
+    await expect(page.getByText('Checking connection…')).toBeVisible()
+    await expect(log).toBeHidden()
+    release!()
+    await expect(field).toHaveValue('Keep this draft')
+    await expect(page.locator('.bubble').first()).toContainText('Updated while away')
+    expect(await log.evaluate((el) => el.scrollTop)).toBe(top)
+    await hidden(true)
+    expired = true
+    await hidden(false)
+    await expect(page.getByLabel('Sift passphrase')).toBeVisible()
+    await expect(log).toHaveCount(0)
+    expect(writes).toEqual([])
+  })
+}

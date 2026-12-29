@@ -112,6 +112,11 @@ test('records locally, previews and sends a voice note once', async ({ page }) =
   })
   await expect.poll(tracks).toEqual(['ended', 'ended', 'ended'])
   await expect(modal).toHaveCount(0)
-  await expect(page.getByText('Open personal chats')).toBeVisible()
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(mic).toBeVisible()
+  await expect(modal).toHaveCount(0)
   expect(uploads).toEqual(['sendVoice'])
 })

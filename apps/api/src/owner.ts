@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import { TOTP } from 'otpauth'
+import { trustedBrowsers } from './trusted.js'
 
 function hash(passphrase: string, salt: Buffer) {
   return new Promise<Buffer>((resolve, reject) => {
@@ -65,6 +66,7 @@ export function publicOwner(origin: string, record: string, secret: string, coun
   const totp = new TOTP({ secret, digits: 6, period: 30 })
   return {
     origin,
+    browsers: trustedBrowsers(counterFile + '.browsers', origin, saved, secret),
     async setup() {
       return false
     },

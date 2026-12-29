@@ -1,12 +1,13 @@
 import { Demo } from './demo'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ArrowUp, Mic, Square } from 'lucide-react'
 import { voiceFormats, voiceLimit } from '@sift/shared'
 import { Modal } from './ui'
 
 const release = (stream?: MediaStream) => stream?.getTracks().forEach((track) => track.stop())
 
-function useRecording(maxSeconds: number) {
+function useRecording(maxSeconds: number, close: () => void) {
+  const discard = useEffectEvent(close)
   const stopCapture = useRef<() => void>(() => {})
   const [seconds, setSeconds] = useState(0)
   const [recording, setRecording] = useState(false)
@@ -24,7 +25,10 @@ function useRecording(maxSeconds: number) {
       release(stream)
     }
     function onVisibility() {
-      if (document.hidden) stop()
+      if (document.hidden) {
+        stop()
+        discard()
+      }
     }
     async function start() {
       if (closed) return
@@ -130,7 +134,7 @@ export function VoiceNote({
   send: (file: File) => void
 }) {
   const demo = useContext(Demo)
-  const { recording, seconds, clip, error, stop } = useRecording(demo ? 30 : 300)
+  const { recording, seconds, clip, error, stop } = useRecording(demo ? 30 : 300, close)
   const [broken, fail] = useState(false)
   const limitError = clip && demo?.checkFile(clip.file.size)
   const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')

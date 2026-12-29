@@ -215,6 +215,22 @@ export function Thread(props: Props) {
   const details = useGroup(id, group && online && !!page, props.groupRevision, page?.messages)
   const picker = useMentionPicker(details.people, draft, props.mentions, props.setDraft, composer)
   const writable = !group || (!!details.info?.canPost && !details.failed)
+  // A keyed thread gets one chance to focus, after group posting rights are known.
+  const opened = useRef(!!props.initialSearch)
+  useLayoutEffect(() => {
+    const field = composer.current
+    if (!writable || opened.current || !field) return
+    opened.current = true
+    if (
+      !matchMedia('(min-width: 761px) and (pointer: fine)').matches ||
+      document.hidden ||
+      document.querySelector('[role="dialog"]') ||
+      document.activeElement?.matches('input, textarea')
+    )
+      return
+    field.focus({ preventScroll: true })
+    field.setSelectionRange(field.value.length, field.value.length)
+  }, [writable])
   const canReact = !group || (!details.failed && details.people.members.some((person) => person.me))
   const title = details.info?.name || chat.name
   const attachment = useAttachment(
@@ -1185,6 +1201,10 @@ export function Thread(props: Props) {
                 aria-label="Send message"
                 variant="default"
                 disabled={!online || !draft.trim() || !!pending || !page}
+                onPointerDown={(event) => {
+                  // Keep the active textarea through the Send → microphone button swap.
+                  if (document.activeElement === composer.current) event.preventDefault()
+                }}
                 onClick={() => void send(draft)}
               >
                 <ArrowUp size={23} strokeWidth={2.3} />

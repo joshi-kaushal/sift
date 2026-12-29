@@ -35,7 +35,7 @@ The owner accepts hosting on Railway with a public HTTPS sign-in and private gat
 
 ## Data handling
 
-**Microphone.** Request audio only after a deliberate tap in a writable composer. Keep the clip in browser memory until explicit send. Stop all tracks on stop, dismissal or tab hide, including streams granted after dismissal. Hiding the tab closes the inbox and discards any unsent clip. Revoke preview URLs on close. Sift accepts up to 8 MiB for voice conversion under the authenticated upload rules below.
+**Microphone.** Request audio only after a deliberate tap in a writable composer. Keep the clip in browser memory until explicit send. Stop all tracks on stop, dismissal or tab hide, including streams granted after dismissal. Hiding the tab discards any unsent clip, pauses playback and conceals the inbox until the session is checked again. Revoke preview URLs on close. Sift accepts up to 8 MiB for voice conversion under the authenticated upload rules below.
 
 Only the authenticated attachment POST accepts multipart data. Restrict it to one transfer at a time, up to 16 MiB of file data plus 16 KiB of form overhead. Validate a single file and strict metadata, safe filename, size, extension and MIME. Check binary signatures and reject invalid UTF-8 or NUL bytes in text. These checks do not establish that a document is safe to open. Preserve the original bytes, including any embedded metadata. Never send caller-supplied URLs to WAHA.
 
@@ -95,6 +95,14 @@ On a trusted computer with dependencies installed, run `npm run build:core` then
 3. Configure the Sift service with the generated `app.env` values. Supply the origin separately only for a custom domain. Give the gateway only the matching `WAHA_API_KEY` from `SIFT_GATEWAY_KEY` and its own configuration. Protect sensitive values as [sealed variables](https://docs.railway.com/variables). Keep untrusted builds away from them. After verified enrollment and secure backups, remove staging copies securely.
 
 The server requires both factors for every new public session. The [TOTP verification window](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html) allows one adjacent step either side. The last accepted counter is written before issuing the session. Keep it across restarts. After restoring an older snapshot, keep access closed until earlier codes expire. The existing five-attempt limiter is shared across the instance. Check edge throttling and lockout recovery before launch. There is no public reset flow. Recover via the operator account using protected backups or replace the affected credentials and restart the service. Preserve the gateway key during owner credential rotation.
+
+### Trusted browsers
+
+Public sign-in can issue a fixed 90-day session only after successful passphrase and authenticator verification and explicit opt-in. Otherwise the eight-hour in-memory lifetime applies. Use a private browser on a locked device. Possession of the cookie allows reading and sending until revocation or expiry. Trust does not renew on use. A browser can revoke a different trusted login under **Manage device → Trusted browsers**. Sign out removes local trust. Unlinking revokes all sessions before contacting the gateway, even if its response is lost.
+
+Protect the single-writer owner volume. The authenticated snapshot at `/sift/state/otp-counter.browsers` holds at most 16 origin-bound token hashes, random management IDs and expiry times. It contains no cookie, message data or permissions. The API rejects snapshots from a different origin or owner configuration. Restarting requires fresh chat access checks and clears Web Push subscriptions.
+
+**Recovery and rollback.** Never restore a previous trust snapshot. A backup could re-enable a revoked cookie. Exclude `otp-counter.browsers` and its temporary `.next` file from recovery. To invalidate every browser, stop the API and retire these files before restarting it. Preserve the separate `otp-counter` replay counter. Follow this procedure when rolling back to a build without trust support or when changing credentials.
 
 ## Isolated app recovery rehearsal
 

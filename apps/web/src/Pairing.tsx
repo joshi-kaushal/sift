@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, CheckCircle2, LogOut, ShieldCheck, Smartphone } from 'lucide-react'
 import { linkSchema, ownerSchema, type LinkState } from '@sift/shared'
 import { Modal } from './ui'
 import { InstallButton } from './Install'
+import { TrustedBrowsers } from './TrustedBrowsers'
 import { PhoneLink } from './PhoneLink'
 import './pairing.css'
 
@@ -10,7 +11,7 @@ import { linkRequest as request } from './linkRequest'
 import { Personal } from './Personal'
 import { useReplies } from './useReplies'
 import { ReadPrivacy, useReadPrivacy } from './readPrivacy'
-type Owner = { setup: boolean; signedIn: boolean; totp?: boolean }
+type Owner = ReturnType<typeof ownerSchema.parse>
 
 export function Pairing() {
   const privacy = useReadPrivacy()
@@ -24,8 +25,11 @@ export function Pairing() {
   const [sharing, show] = useState(false)
   const [warning, warn] = useState('')
   const [busy, working] = useState(false)
+  const signingIn = useRef(false)
+  const authenticator = useRef<HTMLInputElement>(null)
   const [confirm, confirmUnlink] = useState(false)
   const [browsing, browse] = useState(false)
+  const [resuming, resume] = useState(false)
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [attempt, retry] = useState(0)
   const signedIn = owner?.signedIn
@@ -55,11 +59,16 @@ export function Pairing() {
         if (serving && loaded) setUpdateAvailable(serving !== loaded)
         if (!signedIn) {
           const result = ownerSchema.parse(await response.json())
-          if (!stopped) account(result)
+          if (!stopped) {
+            account(result)
+            if (result.signedIn && result.trusted) browse(true)
+          }
           return
         }
         const result = linkSchema.parse(await response.json())
         if (stopped) return
+        if (document.hidden) return
+        resume(false)
         applyReads(result.reads)
         update(result.state)
         reach(true)
@@ -97,8 +106,15 @@ export function Pairing() {
       if (document.hidden) {
         clearQR()
         show(false)
-        browse(false)
-      } else retry((n) => n + 1)
+        if (signedIn) {
+          resume(true)
+          document.querySelectorAll('audio, video').forEach((el) => {
+            if (el instanceof HTMLMediaElement) el.pause()
+          })
+        }
+      }
+      // Invalidate any in-flight poll. Only a fresh session may reveal the inbox.
+      retry((n) => n + 1)
     }
     document.addEventListener('visibilitychange', visibility)
     void refresh()
@@ -116,7 +132,7 @@ export function Pairing() {
       await request(path, data)
       if (path === 'login') {
         reach(true)
-        account({ setup: false, signedIn: true })
+        account({ setup: false, signedIn: true, totp: owner?.totp })
       } else if (path === 'start') show(false)
       else {
         clearReplies()
@@ -128,6 +144,10 @@ export function Pairing() {
       }
       retry((n) => n + 1)
     } catch (error) {
+      if (path === 'login' && authenticator.current) {
+        authenticator.current.value = ''
+        authenticator.current.focus()
+      }
       if (error === 401 && path !== 'login') {
         clearReplies()
         account(undefined)
@@ -150,18 +170,41 @@ export function Pairing() {
   }
   function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (signingIn.current) return
+    signingIn.current = true
     const values = new FormData(event.currentTarget)
     void act('login', {
       code: values.get('code')?.toString().trim(),
       otp: values.get('otp')?.toString().trim(),
+      trust: values.has('trust') || undefined,
       passphrase: values.get('passphrase'),
+    }).finally(() => {
+      signingIn.current = false
     })
   }
   const connected = state === 'connected'
   if (signedIn && connected && browsing)
     return (
       <ReadPrivacy.Provider value={privacy}>
-        <Personal connected={reachable} replies={replies} close={() => browse(false)} />
+        <Personal
+          connected={reachable && !resuming}
+          replies={replies}
+          close={() => browse(false)}
+        />
+        {resuming && (
+          <div className="resume-check" role="status">
+            {reachable ? (
+              'Checking connection…'
+            ) : (
+              <>
+                Reconnecting to Sift…
+                <button className="pair-secondary" onClick={() => retry((n) => n + 1)}>
+                  Try again
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </ReadPrivacy.Provider>
     )
   return (
@@ -224,17 +267,35 @@ export function Pairing() {
               )}
             </label>
             {owner.totp && (
-              <label>
+              <label className="trust-browser">
+                <input name="trust" type="checkbox" disabled={busy} />
+                <span>
+                  Trust this browser for 90 days
+                  <small>Anyone with access to this browser can read and send messages.</small>
+                </span>
+              </label>
+            )}
+            {owner.totp && (
+              <label htmlFor="authenticator">
                 Authenticator code
                 <input
+                  id="authenticator"
                   name="otp"
+                  ref={authenticator}
+                  readOnly={busy}
+                  onChange={({ currentTarget: field }) => {
+                    if (field.value.length === 6 && field.form?.checkValidity())
+                      field.form.requestSubmit()
+                  }}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   required
                   pattern="[0-9]{6}"
                   maxLength={6}
                   placeholder="6-digit code"
+                  aria-describedby="code-help"
                 />
+                <small id="code-help">Sift signs in when you enter the sixth digit.</small>
               </label>
             )}
             <button className="pair-action" disabled={busy}>
@@ -248,10 +309,11 @@ export function Pairing() {
                 <CheckCircle2 className="pair-icon" />
                 <h1>WhatsApp connected</h1>
                 <p>
-                  Read receipts start on for personal and group chats. Senders may see when you read
-                  their texts. Review Settings → Privacy before opening a conversation.
+                  Read receipts start on for personal and group chats across your Sift browsers.
+                  Senders, including group members, may see when you read their texts. Turn either
+                  switch off in Settings → Privacy before opening a chat.
                 </p>
-                <p>Sift’s unread counts may differ from your phone’s.</p>
+                <p>Sift counts arrivals it sees, so its badges may differ from your phone’s.</p>
                 <button className="pair-action" onClick={() => browse(true)}>
                   Open personal chats <ArrowRight size={19} />
                 </button>
@@ -339,6 +401,7 @@ export function Pairing() {
                 )}
               </>
             )}
+            {owner.totp && !sharing && <TrustedBrowsers />}
             <div className="pair-footer">
               <button className="pair-secondary" disabled={busy} onClick={() => act('signout', {})}>
                 <LogOut size={16} />

@@ -2,9 +2,13 @@
 
 The default build uses an in-memory adapter. The separate linked preview uses authenticated REST, a browser response stream and a private gateway WebSocket. The [decision log](DECISIONS.md) records the reasoning and the [Phase 0 report](PHASE-0.md) identifies evidence gaps. The production topology and signed webhooks below remain proposals.
 
+## Browser access
+
+A public `POST /api/link/login` with both factors may request `trust: true`. New logins rotate the cookie. Only trusted sessions are restored after a restart. The server keeps the absolute expiry and token hash in a [private snapshot](SECURITY.md#trusted-browsers) and recreates empty permissions on startup. Authenticated `GET /api/link/browsers` lists opaque management IDs, expiry and which browser is current. `POST /api/link/browsers/revoke` removes one other trusted browser by management ID, closes its streams and removes its grants. Use sign-out for this browser.
+
 ## Implemented chat snapshots
 
-The owner opens the inbox explicitly. The app fetches `GET /api/link/personal?offset=0` and posts the selected ID and optional cursor to `/api/link/history` to keep identifiers out of URLs. Both require an active owner session and connected device. The adapter uses GET for paged reads and a read-only filtered POST for specific saved chats. It requests merged identifiers, disables history media downloads and returns an allowlist of fields. No second archive is created.
+The owner opens the inbox explicitly on first use. Returning trusted browsers can reopen Personal directly. The app fetches `GET /api/link/personal?offset=0` and posts the selected ID and optional cursor to `/api/link/history` to keep identifiers out of URLs. Both require an active owner session and connected device. The adapter uses GET for paged reads and a read-only filtered POST for specific saved chats. It requests merged identifiers, disables history media downloads and returns an allowlist of fields. No second archive is created.
 
 The overview accepts `scope=Personal` by default. Only `All` and `Groups` include group summaries. All scopes request group refresh signals for the tab badges. The response includes aggregate counts of distinct personal and group chats with fresh arrivals across the bounded activity map, independent of paging and search. The server checks group IDs against previously listed chats for that browser before returning history. The text route accepts listed and opened personal or group chats. Attachment sends require the same access. Missing message previews have no activity timestamp. Profile thumbnails use [session-specific URLs](SECURITY.md#data-handling) kept on the server.
 

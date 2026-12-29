@@ -137,6 +137,7 @@ for (const width of [390, 1366]) {
       await expect(page.getByText('Enable replies')).toHaveCount(0)
       await expect(page.getByText(/Only one message synced/)).toBeVisible()
       await expect(page.locator('.composer-area')).toContainText('Group message to Book club')
+      if (width > 760) await expect(page.getByPlaceholder('Message the group…')).toBeFocused()
       await expect(page.getByRole('button', { name: 'Read receipts' })).toHaveAttribute(
         'title',
         /on ·/,

@@ -239,3 +239,13 @@ Keep the current repository private during preparation. Review author metadata, 
 ## D48 · Owner-managed static website upload
 
 The owner will publish the reviewed static build through the Cloudflare Pages dashboard. Direct Upload needs no repository connection or Railway secrets. Updates require another upload or a CI workflow. Cloudflare's built-in Git integration would require a new Pages project. Keep the authenticated app, private gateway and their DNS records separate from the public website.
+
+## D49 · Resume after an app switch
+
+Supersede D13’s rule to close the inbox whenever the tab is hidden. Retain the mounted thread, drafts and position, mask the inbox until a fresh session check succeeds and refresh missed changes on return. Hide pairing secrets, discard recordings and keep D34’s rules for focused, visible messages. Losing authorization still closes the inbox and clears drafts.
+
+## D50 · Optional browser trust for hosted sign-in
+
+Keep D40’s passphrase and authenticator for every new public login. Auto-submit the completed code. To avoid repeated app switching, offer a fixed 90-day trusted browser session before code entry. Keep the default session at eight hours in memory. Reopen Personal directly for returning trusted browsers and leave every thread closed. Individual revocation is available on the device screen. Browser access is a bearer credential, so trust is opt-in and limited to private devices.
+
+Use the existing owner volume and one API writer. Replace a bounded, authenticated snapshot on trust changes. Keep cookies, chat permissions, notifications and content out of it. This adds a small synchronous file operation to durable session changes and avoids database deployment. Follow the [restore rules](SECURITY.md#trusted-browsers) to prevent previously revoked access from returning.

@@ -19,7 +19,7 @@ Start in Personal. Try filtering by name, switching chats with an unfinished dra
 
 ## Public homepage
 
-For automatic updates to the official site, use [Deploy Sift website](../.github/workflows/pages.yml). In GitHub **Settings → Secrets and variables → Actions**, save a [Cloudflare Pages Edit token](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) as the repository secret `CLOUDFLARE_API_TOKEN`. Set `CLOUDFLARE_ACCOUNT_ID` as a repository secret for log masking. An existing variable of that name also works. Use the account ID for the Pages project, not a zone ID. The workflow finds the unique Pages project serving `sift.kshl.link` and stops if it cannot confirm the target. No project name variable is needed. Run the workflow manually from `main` once to verify the setup. Future pushes to `main` that affect the site, demo dependencies or workflow publish only `site/dist/`.
+The official [Deploy Sift website](../.github/workflows/pages.yml) workflow builds the public site for selected pushes to main. It checks the custom domain’s account, Worker name and environment before deploying only `site/dist/` to the existing Cloudflare Worker. Keep the deployment token in the repository’s Actions secrets. The separate Pages Direct Upload instructions below are for manual hosting.
 
 After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [comparison](http://127.0.0.1:4174/#compare) links to the client documentation. The [full-screen demo](http://127.0.0.1:4174/demo/) reuses the app’s inbox with a separate in-memory data source for each tab. Try asking about the last deploy, replying in a group, searching, reacting or changing the theme.
 
@@ -78,7 +78,13 @@ After signing in, choose **Open personal chats**. The inbox starts in **Personal
 
 Open a conversation and scroll up for older messages. When the linked device only has one message, check the phone for earlier history. Names and profile pictures can be missing. Sift shows initials when a thumbnail is unavailable.
 
-While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching away from the tab closes the inbox view. Use the back arrow beside Sift to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
+While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching apps or tabs keeps the conversation and draft in memory. Sift checks your session on return. Recording stops and unsent voice notes are discarded when you leave. Use the back arrow beside Sift to manage the device or sign out. Ordinary sessions last eight hours or until the server restarts.
+
+### Trust a private browser
+
+On the public HTTPS sign-in page, enter your passphrase and optionally select **Trust this browser for 90 days** before entering the six-digit code. The last digit submits the form. Use this only on a private, screen-locked device. Anyone with access to that browser profile can read and send messages. Trust is specific to that browser and address, expires 90 days from sign-in, and survives closing the app and restarting the server. Sift reopens Personal without selecting a conversation. Clearing site data or changing either owner credential requires signing in again.
+
+Choose **Manage device → Sign out** to end access here. If you lose a device, sign in elsewhere and open **Manage device → Trusted browsers**. Identify the other browser by sign-in time, choose **Revoke access** and confirm. This keeps WhatsApp linked. Unlinking signs out all browsers. You can trust up to 16 browsers. Adding another signs out the oldest trusted browser.
 
 ### Install Sift
 
@@ -128,7 +134,7 @@ Open **Settings → Notifications** in the linked app. Personal chats, group cha
 
 - Mute or archive a chat **in Sift** to silence it. WhatsApp mute settings do not sync to Sift.
 - Sift requests silent alerts while this browser’s inbox is closed. Clicking one returns to Sift without selecting a conversation. A busy chat can produce a single alert for its latest message. Alerts can replace an earlier alert of the same type.
-- The server can send Web Push while the tab or installed app is closed. It needs a running server, connected gateway and active Sift sign-in. Alerts stop on sign-out, unlink, session expiry (eight hours after login) or a Sift server restart. Enable alerts again after signing in. An alert already sent may still arrive.
+- The server can send Web Push while the tab or installed app is closed. It needs a running server, connected gateway and active Sift sign-in. Alerts stop on sign-out, unlink, session expiry or a Sift server restart. Enable alerts again after signing in. An alert already sent may still arrive.
 - Use a browser that supports [Web Push](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) on localhost or HTTPS. On iPhone and iPad use a [Home Screen web app](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) on iOS or iPadOS 16.4 or later. Browser policies, operating system settings and connectivity affect delivery. Closed-app delivery still needs verification on real devices.
 
 For self-hosting, put `SIFT_PUSH_CONTACT=https://your-domain.example/contact` in the ignored `.local/pairing/push.env` file, replacing the example with your public contact page or a `mailto:` URI. Recreate the Sift app service to load the setting. Leave it unset to disable Web Push. See [Web Push privacy](SECURITY.md#web-push-privacy).
@@ -147,7 +153,7 @@ Sift stores encrypted preferences on the private server. Signing out or restarti
 
 Open an existing chat or choose **New chat** beside the refresh button. Search saved contacts by name or available phone number. Spaces, parentheses, dots and dashes in a phone number are fine. The picker uses named personal contacts synced to the linked device. For large directories, choose **Load more contacts** to extend the search.
 
-Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient before sending. The composer sends **real WhatsApp messages from your linked account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
+Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient before sending. The composer sends **real WhatsApp messages from your linked account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. On a phone, Enter starts a new line and the send arrow sends the message. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
 To quote a sent or received message, including a file, photo or voice note, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
 

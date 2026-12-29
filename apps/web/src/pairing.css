@@ -70,6 +70,24 @@
   font-weight: 400;
   overflow-wrap: anywhere;
 }
+.pair-card .trust-browser {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.trust-browser input {
+  flex: none;
+  margin: 2px 0;
+  padding: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--action);
+}
+.trust-browser small {
+  display: block;
+  margin-top: 2px;
+}
 .pair-action {
   justify-content: center;
   margin-top: 24px;
@@ -157,4 +175,19 @@
     monospace;
   text-align: center;
   letter-spacing: 0.08em;
+}
+
+/* Keep the thread positioned while concealing both it and portalled dialogs. */
+body:has(.resume-check) .shell,
+body:has(.resume-check) > :not(#root) {
+  visibility: hidden;
+}
+.resume-check {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: var(--quiet);
+  background: var(--bg);
 }

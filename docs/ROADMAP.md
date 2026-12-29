@@ -2,6 +2,10 @@
 
 The first usable release is **personal text**. The mock build is a development checkpoint. Phases describe engineering order and may contain follow-up work beyond that first release.
 
+## Stable scope · 1.0.0
+
+The [first stable release](releases/v1.0.0.md) adds optional 90-day trust on private browsers, session-checked chat resumption, desktop input focus and touch keyboard improvements. Verify the on-screen keyboard and read behavior on real phones. Further rendering and formatting, expanded emoji, automatic contact paging, photo grouping, virtualized history, quoted-message navigation and forwarding improvements follow separately.
+
 ## Current priorities
 
 1. Keyboard navigation and the in-app shortcut guide are complete.
@@ -9,7 +13,7 @@ The first usable release is **personal text**. The mock build is a development c
 3. Reopening sent audio is verified. Check read behavior next and document gaps the gateway cannot recover.
 4. [Appearance](GUIDE.md#settings-and-known-issues) includes ten curated palettes, WhatsApp-inspired Classic and a separate True black switch. Check the full-screen settings on a phone. Custom accent colors can follow later.
 5. Complete the [Railway Hobby trial](RAILWAY.md) on the generated domain. Sign-in and private gateway status checks work. Verify live updates and recovery with [one owner per deployment](DECISIONS.md#d01--one-owner-per-deployment).
-6. The [static site](../README.md#public-homepage) includes a client comparison, Railway guide, independently installable demo and links to the public repository. Verify link previews after the next Cloudflare Pages upload and test installation and voice recording on a physical phone. Keep the private inbox separate.
+6. The [static site](../README.md#public-homepage) includes a client comparison, Railway guide, independently installable demo and links to the public repository. Verify link previews after the next Cloudflare Worker deployment and test installation and voice recording on a physical phone. Keep the private inbox separate.
 
 ## Delivery sequence
 
