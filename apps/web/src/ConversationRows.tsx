@@ -43,15 +43,16 @@ export function conversationRows(items: Message[], group: boolean, divider?: str
   }
   return rows
 }
-function isViewablePhoto(m: Message) {
+function isViewablePhoto(m: Message, includeFiles: boolean) {
   return (
     m.type === 'attachment' &&
     !m.deleted &&
     !m.viewOnce &&
     !m.sticker &&
     !m.voice &&
-    !m.file &&
-    !!m.canViewPhoto
+    (includeFiles
+      ? !!(m.file?.mime.startsWith('image/') || m.canViewPhoto)
+      : !m.file && !!m.canViewPhoto)
   )
 }
 
@@ -60,12 +61,13 @@ export function photoGroup(
   group: boolean,
   divider: string | undefined,
   targetId: string,
+  includeFiles = false,
 ) {
   const row = conversationRows(items, group, divider).find(({ start, end }) =>
     items.slice(start, end).some((item) => item.id === targetId),
   )
   if (!row) return []
-  return items.slice(row.start, row.end).filter(isViewablePhoto)
+  return items.slice(row.start, row.end).filter((item) => isViewablePhoto(item, includeFiles))
 }
 
 export function ConversationRows({

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" role="img" aria-label="A small timber cabin beside an alpine lake at dusk">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2d3b4e" />
+      <stop offset="58%" stop-color="#7c6671" />
+      <stop offset="100%" stop-color="#e59e72" />
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bc8a74" />
+      <stop offset="100%" stop-color="#2b3d46" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="540" fill="url(#sky)" />
+  <circle cx="400" cy="285" r="56" fill="#ffd9a0" />
+  <path d="M0 325L170 215L350 300L515 210L680 295L800 245V355H0Z" fill="#35404b" />
+  <rect y="355" width="800" height="185" fill="url(#lake)" />
+  <path d="M120 355L150 280L180 355ZM170 355L205 262L240 355ZM600 355L635 270L670 355Z" fill="#1e2d2d" />
+  <rect x="492" y="308" width="66" height="47" fill="#2c2420" />
+  <path d="M480 312L525 274L570 312Z" fill="#1e1917" />
+  <rect x="515" y="324" width="18" height="18" rx="2" fill="#ffcf7d" />
+  <ellipse cx="524" cy="408" rx="18" ry="4" fill="#ffcf7d" opacity="0.45" />
+  <ellipse cx="400" cy="442" rx="72" ry="6" fill="#ffd9a0" opacity="0.35" />
+</svg>

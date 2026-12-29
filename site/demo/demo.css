@@ -26,6 +26,31 @@
   max-width: min(260px, 52vw);
   overflow-wrap: anywhere;
 }
+.demo-file .photo-preview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 10px;
+}
+.demo-file .photo-preview + span {
+  display: block;
+  margin-top: 6px;
+}
+.photo-set .demo-file {
+  max-width: 100%;
+}
+.photo-set .demo-file .photo-preview {
+  border-radius: 8px;
+}
+.photo-set .demo-file .photo-preview img {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.photo-set .demo-file .photo-preview + span {
+  margin: 6px 6px 0;
+}
 .demo-file img,
 .demo-file video,
 .demo-file audio {

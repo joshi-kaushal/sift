@@ -132,14 +132,21 @@ function DemoFile({
   src,
   voice,
   text,
+  openPhoto,
 }: {
   file: { mime: string; name: string }
   src?: string
   voice?: boolean
   text: string
+  openPhoto?: () => void
 }) {
   if (!src) return <>File unavailable</>
   const kind = file.mime.split('/')[0]
+  const caption = text.includes(' · ')
+    ? text.slice(text.indexOf(' · ') + 3)
+    : text !== 'Photo' && text !== file.name
+      ? text
+      : undefined
   return (
     <div className="demo-file">
       {kind === 'audio' ? (
@@ -152,13 +159,27 @@ function DemoFile({
       ) : kind === 'video' ? (
         <video playsInline preload="metadata" controls src={src} aria-label={file.name} />
       ) : kind === 'image' ? (
-        <img src={src} alt={file.name} />
+        <button
+          type="button"
+          className="photo-preview"
+          aria-label={caption ? 'View photo: ' + caption : 'View photo'}
+          onClick={openPhoto}
+        >
+          <img src={src} alt={caption ?? file.name} />
+        </button>
       ) : null}
-      {!voice && (
-        <a href={src} download={file.name} className="underline" title="Save a local copy">
-          {text}
-        </a>
-      )}
+      {!voice &&
+        (kind === 'image' ? (
+          caption && (
+            <span>
+              <Formatted text={caption} />
+            </span>
+          )
+        ) : (
+          <a href={src} download={file.name} className="underline" title="Save a local copy">
+            {text}
+          </a>
+        ))}
     </div>
   )
 }
@@ -262,11 +283,17 @@ export function Thread(props: Props) {
   )
   const viewerPhotos = useMemo(() => {
     if (!photoId || !results) return undefined
-    return photoGroup(results, chat.kind === 'group', divider?.id, photoId).map((m) => ({
-      id: m.id,
-      caption: m.text !== 'Photo' ? m.text.replace(/^Photo · /, '') : undefined,
-    }))
-  }, [photoId, results, chat.kind, divider?.id])
+    return photoGroup(results, chat.kind === 'group', divider?.id, photoId, !!demo).map((m) => {
+      const text =
+        m.type === 'attachment' && m.file && m.text.includes(' · ')
+          ? m.text.slice(m.text.indexOf(' · ') + 3)
+          : m.text !== 'Photo'
+            ? m.text.replace(/^Photo · /, '')
+            : ''
+      const caption = m.type === 'attachment' && m.file && text === m.file.name ? undefined : text
+      return { id: m.id, caption: caption || undefined }
+    })
+  }, [photoId, results, chat.kind, divider?.id, demo])
   const jump = useQuoteJump(results, page?.next, busy, !online || failure, older, (id) => {
     const index = results?.findIndex((message) => message.id === id) ?? -1
     log.current
@@ -955,6 +982,7 @@ export function Thread(props: Props) {
                             src={demo.media(message.id)}
                             voice={message.voice}
                             text={message.text}
+                            openPhoto={() => openPhoto(message.id)}
                           />
                         ) : message.viewOnce ? (
                           <span className="flex items-center gap-2">
@@ -1387,6 +1415,7 @@ export function Thread(props: Props) {
           messageId={photoId}
           photos={viewerPhotos}
           select={openPhoto}
+          loadUrl={demo ? (key) => demo.media(key) : undefined}
           close={() => openPhoto(undefined)}
         />
       )}

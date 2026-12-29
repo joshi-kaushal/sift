@@ -9,11 +9,25 @@ export interface ViewerPhoto {
   caption?: string
 }
 
-function PhotoSlide({ chatId, messageId }: { chatId: string; messageId: string }) {
+function PhotoSlide({
+  chatId,
+  messageId,
+  loadUrl,
+}: {
+  chatId: string
+  messageId: string
+  loadUrl?: (id: string) => string | undefined
+}) {
   const [attempt, retry] = useState(0)
   const [src, show] = useState<string>()
   const [failed, fail] = useState(false)
+  const direct = loadUrl?.(messageId)
   useEffect(() => {
+    if (loadUrl) {
+      fail(!direct)
+      show(direct)
+      return
+    }
     const controller = new AbortController()
     let url: string | undefined
     void linkRequest('photo', { chatId, messageId }, controller.signal)
@@ -31,7 +45,7 @@ function PhotoSlide({ chatId, messageId }: { chatId: string; messageId: string }
       controller.abort()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [chatId, messageId, attempt])
+  }, [chatId, messageId, attempt, loadUrl, direct])
   if (failed)
     return (
       <div className="photo-status">
@@ -59,12 +73,14 @@ export function PhotoViewer({
   messageId,
   photos,
   select,
+  loadUrl,
   close,
 }: {
   chatId: string
   messageId: string
   photos?: ViewerPhoto[]
   select?: (id: string) => void
+  loadUrl?: (id: string) => string | undefined
   close: () => void
 }) {
   const items: ViewerPhoto[] =
@@ -137,7 +153,7 @@ export function PhotoViewer({
           </button>
         )}
         <div className="photo-frame">
-          <PhotoSlide key={active.id} chatId={chatId} messageId={active.id} />
+          <PhotoSlide key={active.id} chatId={chatId} messageId={active.id} loadUrl={loadUrl} />
         </div>
         {multiple && (
           <button

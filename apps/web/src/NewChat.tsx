@@ -1,7 +1,8 @@
 import { MoreResults } from './MoreResults'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { chosenContact, contactsPage, type Chat, type Contact } from '@sift/shared'
+import { Demo } from './demo'
 import { linkRequest } from './linkRequest'
 import { Avatar } from './Avatar'
 import { Button, Modal } from './ui'
@@ -22,6 +23,7 @@ export function NewChat({
   open: (chat: Chat) => void
   online: boolean
 }) {
+  const demo = useContext(Demo)
   const [people, setPeople] = useState<Contact[]>([])
   const [query, search] = useState('')
   const [limit, show] = useState(50)
@@ -48,8 +50,11 @@ export function NewChat({
       const offset = batch.offset
       setStatus('loading')
       try {
-        const res = await linkRequest('contacts?offset=' + offset, undefined, signal)
-        const page = contactsPage.parse(await res.json())
+        const page = demo?.contacts
+          ? await demo.contacts(offset)
+          : contactsPage.parse(
+              await (await linkRequest('contacts?offset=' + offset, undefined, signal)).json(),
+            )
         if (signal.aborted) return
         if (page.next !== null && page.next <= offset) throw Error()
         setPeople((current) => {
@@ -68,7 +73,7 @@ export function NewChat({
     }
     if (online) void read()
     return () => controller.abort()
-  }, [batch, online])
+  }, [batch, online, demo])
 
   async function choose(person: Contact) {
     if (selection.current || !online) return
@@ -77,6 +82,11 @@ export function NewChat({
     setOpening(person.id)
     fail(false)
     try {
+      if (demo?.openContact) {
+        const chat = await demo.openContact(person.id)
+        if (!request.signal.aborted) open(chat)
+        return
+      }
       const res = await linkRequest('contact', { id: person.id }, request.signal)
       const { id, preferences } = chosenContact.parse(await res.json())
       if (!request.signal.aborted)

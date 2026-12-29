@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" role="img" aria-label="Morning sunlight over a quiet valley">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7efe0" />
+      <stop offset="55%" stop-color="#f7c894" />
+      <stop offset="100%" stop-color="#e38654" />
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe5aa" />
+      <stop offset="100%" stop-color="#ee723b" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="540" fill="url(#sky)" />
+  <circle cx="520" cy="245" r="82" fill="url(#sun)" />
+  <path d="M0 325Q140 245 310 305T650 280T800 320V540H0Z" fill="#7c8f7b" />
+  <path d="M0 380Q190 295 390 365T800 340V540H0Z" fill="#465f52" />
+  <path d="M0 435Q240 375 490 430T800 405V540H0Z" fill="#243a33" />
+</svg>

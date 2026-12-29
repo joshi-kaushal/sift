@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" role="img" aria-label="Clouds clearing above a forested ridge">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dbe9ee" />
+      <stop offset="65%" stop-color="#eef2e7" />
+      <stop offset="100%" stop-color="#f2ddc4" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="540" fill="url(#sky)" />
+  <ellipse cx="220" cy="145" rx="95" ry="26" fill="#fffdf8" opacity="0.88" />
+  <ellipse cx="285" cy="130" rx="68" ry="22" fill="#fffdf8" opacity="0.92" />
+  <ellipse cx="600" cy="175" rx="115" ry="28" fill="#fffdf8" opacity="0.82" />
+  <path d="M0 315L140 215L280 285L430 190L610 290L730 225L800 275V540H0Z" fill="#7f9aa3" />
+  <path d="M0 370Q160 300 320 355T670 315T800 355V540H0Z" fill="#4f6c69" />
+  <path d="M0 440Q210 385 450 435T800 400V540H0Z" fill="#2c423f" />
+</svg>

@@ -1,5 +1,13 @@
 import { createContext, type ComponentType } from 'react'
-import type { Chat, Message, QuoteDraft, Send, MessageAction, ChatPreferences } from '@sift/shared'
+import type {
+  Chat,
+  Contact,
+  Message,
+  QuoteDraft,
+  Send,
+  MessageAction,
+  ChatPreferences,
+} from '@sift/shared'
 import type { HistoryLoader } from './format'
 
 export const demoFileLimit = 5 * 1024 * 1024
@@ -10,6 +18,8 @@ export type DemoInbox = {
   chats: () => Promise<Chat[]>
   read: (id: string, ids: string[]) => Promise<Chat>
   history: HistoryLoader
+  contacts?: (offset: number) => Promise<{ contacts: Contact[]; next: number | null }>
+  openContact?: (id: string) => Promise<Chat>
   Portrait: ComponentType<{ i: number; className?: string }>
   logo: string
   send: (request: Send, quote?: QuoteDraft, attachment?: { file: File; voice?: true }) => Message

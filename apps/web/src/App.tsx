@@ -1,11 +1,12 @@
 import { Organize, OrganizedRow } from './Organize'
-import { Archive, ArrowLeft, Search, X } from 'lucide-react'
+import { Archive, ArrowLeft, Search, SquarePen, X } from 'lucide-react'
 import { Demo } from './demo'
 import { useContext, useEffect, useState, useCallback } from 'react'
 import type { Chat, QuoteDraft } from '@sift/shared'
 import { Button } from './ui'
 import { SettingsButton } from './Settings'
 import { MessageSearch, type SearchTarget } from './MessageSearch'
+import { NewChat } from './NewChat'
 import { useChatNavigation } from './shortcuts'
 import { ChatFilters, filterChats, type Filter, type Pending } from './ChatList'
 import { Thread } from './Thread'
@@ -60,6 +61,7 @@ export function App() {
   )
   const active = chats.find((c) => c.id === id)
   const [organizing, organize] = useState<{ chat: Chat; anchor: HTMLElement }>()
+  const [picking, pick] = useState(false)
   const [archived, viewArchive] = useState(false)
   const visible = chats.filter((c) => !!c.preferences?.archived === archived)
   const shown = filterChats(visible, filter, query)
@@ -90,6 +92,11 @@ export function App() {
           <img src={demo.logo} alt="" width="32" height="32" />
           {archived ? 'Archived' : 'Sift'}
           <SettingsButton />
+          {demo.contacts && (
+            <Button aria-label="New chat" title="New chat" onClick={() => pick(true)}>
+              <SquarePen size={19} />
+            </Button>
+          )}
           <Button
             aria-label={archived ? 'Back to inbox' : 'Archived chats'}
             title={archived ? 'Back to inbox' : 'Archived chats'}
@@ -151,6 +158,19 @@ export function App() {
           )}
         </div>
       </aside>
+      {picking && (
+        <NewChat
+          online
+          close={() => pick(false)}
+          open={(chat) => {
+            pick(false)
+            viewArchive(!!chat.preferences?.archived)
+            setFilter('Personal')
+            setQuery('')
+            openChat(chat.id)
+          }}
+        />
+      )}
       {organizing && (
         <Organize
           anchor={organizing.anchor}

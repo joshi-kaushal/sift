@@ -44,8 +44,9 @@ function Playground() {
             <>
               <strong>Make messaging boring again!</strong>
               <p>
-                Ask about the last deploy, send a photo or forward a message to a group. Right-click
-                or hold a chat to see more options.
+                Ask about the last deploy, jump from a quoted reply to older history, flip through
+                the photo grid, start a new chat or forward to up to five chats. Right-click or hold
+                a chat to organize it.
               </p>
               <p>
                 Conversations are fictional and replies are scripted. Sift never uploads, analyzes

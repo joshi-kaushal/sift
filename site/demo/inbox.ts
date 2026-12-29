@@ -1,5 +1,12 @@
 import { Portrait } from '../Portrait'
-import { changedMessage, fileInfo, pinLimit, type Chat, type Message } from '@sift/shared'
+import {
+  changedMessage,
+  fileInfo,
+  pinLimit,
+  type Chat,
+  type Contact,
+  type Message,
+} from '@sift/shared'
 import {
   demoFileLimit,
   demoSessionLimit,
@@ -8,9 +15,127 @@ import {
 } from '../../apps/web/src/demo'
 import { scenes } from '../cast'
 import logo from '../sift.svg'
+import valleySunrise from './photos/valley-sunrise.svg'
+import ridgeClouds from './photos/ridge-clouds.svg'
+import lakeCabin from './photos/lake-cabin.svg'
+
+const samplePhotos = [
+  {
+    src: valleySunrise,
+    name: 'valley-sunrise.svg',
+    caption: '*Morning* light over the valley',
+  },
+  {
+    src: ridgeClouds,
+    name: 'ridge-clouds.svg',
+    caption: 'Clouds clearing on the ridge',
+  },
+  {
+    src: lakeCabin,
+    name: 'lake-cabin.svg',
+    caption: 'Cabin ready for the retreat',
+  },
+] as const
+
+const directory: Contact[] = [
+  ...scenes
+    .filter((scene) => !scene.group)
+    .map((scene, i) => ({
+      id: scene.id,
+      name: scene.name,
+      phone: '555010' + String(10 + i),
+    })),
+  ...Array.from({ length: 35 }, (_, i) => ({
+    id: 'contact-' + String(i + 1),
+    name: 'Sample Contact ' + String(i + 1).padStart(2, '0'),
+    phone: '555019' + String(10 + i),
+  })),
+].sort((a, b) => a.name.localeCompare(b.name))
+
+const fillerNotes = [
+  'Staging looks steady after the config cleanup.',
+  'Double-checked the retry guard on the worker.',
+  'Left the staging log note in the release doc.',
+  'The queue drained cleanly after the restart.',
+  'Confirmed the health endpoint returned 200.',
+  'Pushed the small spacing fix for narrow screens.',
+  'Pinned the container digest before running CI.',
+  'Verified the dark palette contrast on mobile.',
+]
+
+function buildRichardHistory(now: number, media: Map<string, string>): Message[] {
+  const base = now - 95 * 60000
+  const messages: Message[] = []
+  for (let i = 0; i < 62; i++) {
+    const id = i === 12 ? 'richard-plan' : 'richard-old-' + i
+    const text =
+      i === 12
+        ? 'Original rollback plan: tag the release *before* pushing.'
+        : fillerNotes[i % fillerNotes.length] + ' (#' + (i + 1) + ')'
+    messages.push({
+      id,
+      chatId: 'richard',
+      text,
+      type: 'text',
+      from: i % 3 === 0 ? 'me' : 'them',
+      at: base + i * 60000,
+      canReact: true,
+      canQuote: true,
+    })
+  }
+  const photoStart = now - 16 * 60000
+  samplePhotos.forEach((photo, i) => {
+    const id = 'richard-photo-' + i
+    media.set(id, photo.src)
+    messages.push({
+      id,
+      chatId: 'richard',
+      type: 'attachment',
+      text: 'Photo · ' + photo.caption,
+      file: { name: photo.name, size: 1024, mime: 'image/svg+xml' },
+      from: 'them',
+      at: photoStart + i * 15000,
+      canReact: true,
+      canQuote: true,
+    })
+  })
+  messages.push(
+    {
+      id: 'richard-checklist',
+      chatId: 'richard',
+      type: 'text',
+      text: 'Deploy notes:\n- *Backup* state first\n- Check _private_ gateway\n- Avoid ~manual retries~\n- Run `npm run build`\n> Keep WAHA private.',
+      from: 'them',
+      at: now - 12 * 60000,
+      canReact: true,
+      canQuote: true,
+    },
+    {
+      id: 'richard-quote',
+      chatId: 'richard',
+      type: 'text',
+      text: 'Can you confirm we followed this plan?',
+      from: 'them',
+      at: now - 9 * 60000,
+      canReact: true,
+      canQuote: true,
+      quote: {
+        id: 'richard-plan',
+        from: 'them',
+        text: 'Original rollback plan: tag the release *before* pushing.',
+      },
+      replyKey: 'richard-plan',
+    },
+  )
+  return messages
+}
 
 function reply(id: string, text: string, turn: number) {
-  const lines = scenes.find((s) => s.id === id)!.replies
+  const lines = scenes.find((s) => s.id === id)?.replies ?? [
+    'Sounds good!',
+    'Thanks for checking in.',
+    'Let me know when you are ready.',
+  ]
   const next = lines[turn % lines.length]
   if (/\b(when|what time)\b/i.test(text)) return 'At three. In the garage.'
   if (/\b(logo|design|orange)\b/i.test(text) && id === 'erlich')
@@ -25,8 +150,9 @@ function reply(id: string, text: string, turn: number) {
 
 export function createInbox(): DemoInbox & { dispose: () => void } {
   const now = Date.now()
+  const media = new Map<string, string>()
   const rows = scenes.map(({ id, name, minutes, lines, group, unread = 0 }, avatar) => {
-    const messages: Message[] = lines.map((text, i) => ({
+    const recent: Message[] = lines.map((text, i) => ({
       id: id + '-' + i,
       chatId: id,
       text,
@@ -38,6 +164,7 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
       canQuote: true,
       newInSift: i >= lines.length - unread,
     }))
+    const messages = id === 'richard' ? [...buildRichardHistory(now, media), ...recent] : recent
     const chat: Chat = {
       id,
       name,
@@ -48,7 +175,6 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
     }
     return { chat, messages, unseen: new Set(messages.filter((m) => m.newInSift).map((m) => m.id)) }
   })
-  const media = new Map<string, string>()
   const timers = new Map<string, number>()
   const turns = new Map<string, number>()
   let update: Parameters<DemoInbox['subscribe']>[0] | undefined
@@ -123,6 +249,31 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
     Portrait,
     checkFile,
     chats: async () => list(),
+    contacts: async (offset) => {
+      const pageSize = 15
+      const contacts = directory.slice(offset, offset + pageSize)
+      return {
+        contacts,
+        next: offset + pageSize < directory.length ? offset + pageSize : null,
+      }
+    },
+    openContact: async (contactId) => {
+      const existing = rows.find((r) => r.chat.id === contactId)
+      if (existing) return { ...existing.chat }
+      const person = directory.find((c) => c.id === contactId)
+      if (!person) throw new Error('Unknown demo contact')
+      const chat: Chat = {
+        id: person.id,
+        name: person.name,
+        kind: 'personal',
+        avatar:
+          Math.abs(person.name.charCodeAt(0) + person.name.charCodeAt(person.name.length - 1)) % 7,
+        last: null,
+      }
+      rows.push({ chat, messages: [], unseen: new Set() })
+      update?.(list())
+      return { ...chat }
+    },
     history: async (id, before) => {
       const { messages } = row(id)
       const end = before ? messages.findIndex((m) => m.id === before) : messages.length
@@ -202,7 +353,7 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
       if (request.action === 'delete') {
         const url = media.get(original.id)
         media.delete(original.id)
-        if (url && ![...media.values()].includes(url)) {
+        if (url && url.startsWith('blob:') && ![...media.values()].includes(url)) {
           URL.revokeObjectURL(url)
           if (original.type === 'attachment') bytes -= original.file?.size ?? 0
         }
@@ -229,7 +380,9 @@ export function createInbox(): DemoInbox & { dispose: () => void } {
     },
     dispose() {
       for (const timer of timers.values()) window.clearTimeout(timer)
-      for (const url of new Set(media.values())) URL.revokeObjectURL(url)
+      for (const url of new Set(media.values())) {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+      }
       timers.clear()
       media.clear()
       rows.length = 0
