@@ -45,7 +45,7 @@ test('personal first, drafts, keyboard, search and in-memory send', async ({ pag
   await expect(input).toHaveValue('Save one')
   await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
   await expect(input).toHaveValue('Save one')
-  await input.press('End')
+  await expect(input).toBeFocused()
   await input.press('Shift+Enter')
   await expect(input).toHaveValue('Save one\n')
   await input.pressSequentially('for me!')
@@ -101,6 +101,8 @@ test('search across chats includes groups and jumps to older matches on mobile',
   const earlier = page.getByText('Search earlier messages')
   await earlier.click()
   await expect(page.getByText('I’ll bring it to the studio.')).toBeAttached()
+  // Wait for the first page to settle before deciding whether a second is available.
+  await expect(page.locator('.search-earlier:disabled')).toHaveCount(0)
   if (await earlier.isVisible()) await earlier.click()
   await expect(current.locator('mark')).toHaveText('trip?')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)

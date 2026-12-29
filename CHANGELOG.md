@@ -4,6 +4,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+- Focus the message box at the end of the draft when opening a writable desktop chat. Phone users can read first and tap to type.
+
 - Identify the Cloudflare Pages project by its public hostname and report lookup errors before uploading.
 
 - Add a Railway deployment guide at `/deploy/` with copyable commands, authenticator setup, private gateway settings, custom domains and troubleshooting. Package the public pages separately for Cloudflare Pages.
