@@ -1208,3 +1208,35 @@ h1 {
   padding-inline-start: 0.5em;
   color: var(--muted);
 }
+.quote-link {
+  display: block;
+  width: 100%;
+  text-align: start;
+}
+.quote-link:hover {
+  background: var(--selection);
+}
+.bubble[data-spotlight] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.jump-bar,
+.jump-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.jump-bar {
+  padding: 6px 12px;
+  background: var(--paper);
+  font-size: 13px;
+  z-index: 1;
+}
+.jump-bar button {
+  background: var(--selection);
+  color: var(--accent);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-weight: 600;
+}

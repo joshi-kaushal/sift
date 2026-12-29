@@ -5,7 +5,7 @@
 ## Conversation improvements · 1.0.1
 
 - [x] Render formatted text without interpreting HTML. Preserve mentions, search and raw send text.
-- [ ] Jump to a quoted original across history pages and return to the reply.
+- [x] Jump to a quoted original across history pages and return to the reply.
 - [ ] Load chat and contact results while searching or scrolling. Keep contact queries local.
 - [ ] Confirm up to five forward destinations, including groups. Show individual uncertain outcomes and never retry automatically.
 - [ ] Add a complete emoji picker, photo grouping and measured conversation virtualization.

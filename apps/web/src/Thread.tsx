@@ -1,3 +1,4 @@
+import { useQuoteJump } from './useQuoteJump'
 import {
   useContext,
   useEffect,
@@ -100,7 +101,7 @@ type Props = {
   onRead?: (chat: Chat) => void
   viewed?: (id: string, remaining: number, counts?: ChatCounts) => void
 }
-function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
+function QuoteBlock({ quote, name, jump }: { quote: Quote; name: string; jump?: () => void }) {
   if (quote.kind) {
     const Icon = quote.kind === 'status' ? CircleDashed : EyeOff
     return (
@@ -111,8 +112,8 @@ function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
       </blockquote>
     )
   }
-  return (
-    <blockquote className="quote-block">
+  const body = (
+    <>
       <strong>
         {quote.from === 'me'
           ? 'You'
@@ -123,7 +124,21 @@ function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
       <span>
         <Formatted text={quote.text} />
       </span>
+    </>
+  )
+  return jump ? (
+    <blockquote>
+      <button
+        type="button"
+        className="quote-block quote-link"
+        aria-label={'Go to original: ' + quote.text}
+        onClick={jump}
+      >
+        {body}
+      </button>
     </blockquote>
+  ) : (
+    <blockquote className="quote-block">{body}</blockquote>
   )
 }
 function DemoFile({
@@ -240,6 +255,19 @@ export function Thread(props: Props) {
     (live || !!demo) && writable && !demo?.full(),
     !online || !page || !!pending || voiceOpen,
   )
+  const results = useMemo(
+    () =>
+      page && own.length
+        ? mergeMessages(page.messages, unseenReplies(own, page.messages))
+        : page?.messages,
+    [page, own],
+  )
+  const jump = useQuoteJump(results, page?.next, busy, !online || failure, older, (id) => {
+    const index = results?.findIndex((message) => message.id === id) ?? -1
+    log.current
+      ?.querySelector<HTMLElement>('[data-message-index="' + index + '"]')
+      ?.scrollIntoView({ block: 'center' })
+  })
   const viewWarning = useViewed(
     log,
     chat,
@@ -249,6 +277,9 @@ export function Thread(props: Props) {
       !busy &&
       !failure &&
       !staleHistory &&
+      !jump.loading &&
+      !jump.back &&
+      !jump.highlight &&
       !attachment.open &&
       !details.open &&
       !picker.open &&
@@ -493,7 +524,8 @@ export function Thread(props: Props) {
         : demo
           ? demo.send(request, quote)
           : api.send(request))
-      if (quote) message.quote = { text: quote.text, from: quote.from, sender: quote.sender }
+      if (quote)
+        message.quote = { id: quote.id, text: quote.text, from: quote.from, sender: quote.sender }
       if (live) confirmOwn((current) => mergeMessages(current, [message]))
       sent(message)
       setPending(undefined, request.operationId)
@@ -536,7 +568,8 @@ export function Thread(props: Props) {
         file,
         (progress) => setPending({ ...item, progress }, operationId),
       )
-      if (quote) result.quote = { text: quote.text, from: quote.from, sender: quote.sender }
+      if (quote)
+        result.quote = { id: quote.id, text: quote.text, from: quote.from, sender: quote.sender }
       confirmOwn((current) => mergeMessages(current, [result]))
       sent(result)
       setPending(undefined, operationId)
@@ -554,13 +587,6 @@ export function Thread(props: Props) {
         ),
     )
   }
-  const results = useMemo(
-    () =>
-      page && own.length
-        ? mergeMessages(page.messages, unseenReplies(own, page.messages))
-        : page?.messages,
-    [page, own],
-  )
   const term = search?.trim() ?? ''
   const matches = useMemo(() => {
     const needle = term.toLowerCase()
@@ -596,6 +622,7 @@ export function Thread(props: Props) {
       selectMatch(matches[index < 0 ? 0 : (index + step + matches.length) % matches.length].id)
   }
   function changeSearch(value?: string) {
+    jump.clear()
     remaining.current = 0
     selectMatch(undefined)
     find(value)
@@ -761,11 +788,37 @@ export function Thread(props: Props) {
           {viewWarning}
         </p>
       )}
+      {(jump.loading || jump.notice || jump.back) && (
+        <div className="jump-bar" role="status">
+          {jump.back ? (
+            <>
+              <button onClick={jump.returnToReply}>
+                <Reply size={15} /> Back to reply
+              </button>
+              <button aria-label="Dismiss navigation" onClick={jump.clear}>
+                <X size={15} />
+              </button>
+            </>
+          ) : (
+            <>
+              {jump.loading ? 'Finding original…' : jump.notice}
+              <button onClick={jump.clear}>{jump.loading ? 'Cancel' : 'Dismiss'}</button>
+            </>
+          )}
+        </div>
+      )}
       <div
         ref={log}
         className="log"
         onScroll={(e) => {
-          if (e.currentTarget.scrollTop < 25 && !failure && search === undefined) void older()
+          if (
+            e.currentTarget.scrollTop < 25 &&
+            !failure &&
+            !jump.loading &&
+            !jump.highlight &&
+            search === undefined
+          )
+            void older()
         }}
       >
         <div className="conversation">
@@ -860,6 +913,8 @@ export function Thread(props: Props) {
                 )}
                 <div
                   data-bubble
+                  data-message-index={index}
+                  data-spotlight={jump.highlight === message.id || undefined}
                   data-current-match={current === message.id ? true : undefined}
                   className={'bubble ' + (photo ? 'art' : '') + (actions ? ' can-react' : '')}
                 >
@@ -868,7 +923,20 @@ export function Thread(props: Props) {
                       {details.people.byId.get(message.memberId ?? '')?.name || message.sender}
                     </strong>
                   )}
-                  {message.quote && <QuoteBlock quote={message.quote} name={chat.name} />}
+                  {message.quote && (
+                    <QuoteBlock
+                      quote={message.quote}
+                      name={chat.name}
+                      jump={
+                        message.quote.id || message.replyKey
+                          ? () => {
+                              changeSearch()
+                              jump.jump(message)
+                            }
+                          : undefined
+                      }
+                    />
+                  )}
                   {message.type === 'attachment' ? (
                     demo && message.file ? (
                       <DemoFile
@@ -1040,7 +1108,7 @@ export function Thread(props: Props) {
             <div className="row me">
               <div className="bubble">
                 {pending.quote && <QuoteBlock quote={pending.quote} name={chat.name} />}
-                {pending.text}
+                <Formatted text={pending.text} />
                 <div className="delivery" role="status">
                   {pending.state === 'sending'
                     ? pending.attachment && pending.progress !== undefined && pending.progress < 100

@@ -345,3 +345,51 @@ test.describe('touch message controls', () => {
     expect(sends.map((m) => m.replyTo)).toEqual(['true_101@lid_NEXT'])
   })
 })
+
+test('a quote finds an earlier page, highlights the original and returns to the reply', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 760 })
+  await linked(page)
+  const chatId = '101@lid'
+  const line = {
+    chatId,
+    from: 'them',
+    type: 'text',
+    at: 1,
+    id: 'earlier',
+    text: '*Original*',
+    originKeys: ['hint'],
+  }
+  let reads = 0
+  await page.route('**/api/link/history', (route) => {
+    reads++
+    const older = route.request().postDataJSON().before
+    return route.fulfill({
+      json: {
+        messages: older
+          ? [line]
+          : Array.from({ length: 24 }, (_, n) => ({
+              ...line,
+              originKeys: undefined,
+              id: 'm' + n,
+              at: n + 3,
+              text: 'Line ' + n,
+              ...(n === 23 ? { quote: { text: 'Original' }, replyKey: 'hint' } : {}),
+            })),
+        next: older ? null : '3:1',
+        earlierUnavailable: !!older,
+      },
+    })
+  })
+  await page.getByRole('button', { name: 'Back to chats', exact: true }).first().click()
+  await page.getByText('Alex', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'Go to original: Original' }).click()
+  const focus = page.locator('[data-spotlight]')
+  await expect(focus.locator('strong')).toHaveText('Original')
+  await expect(focus).toBeInViewport()
+  await page.getByRole('button', { name: 'Back to reply' }).click()
+  await expect(focus).toContainText('Line 23')
+  await expect(focus).toBeInViewport()
+  expect(reads).toBe(2)
+})
