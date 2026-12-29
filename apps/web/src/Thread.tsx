@@ -1,4 +1,4 @@
-import { ConversationRows } from './ConversationRows'
+import { ConversationRows, photoGroup } from './ConversationRows'
 import { EmojiPalette } from './EmojiPalette'
 import { useQuoteJump } from './useQuoteJump'
 import {
@@ -280,6 +280,13 @@ export function Thread(props: Props) {
         : page?.messages,
     [page, own],
   )
+  const viewerPhotos = useMemo(() => {
+    if (!photoId || !results) return undefined
+    return photoGroup(results, chat.kind === 'group', divider?.id, photoId).map((m) => ({
+      id: m.id,
+      caption: m.text !== 'Photo' ? m.text.replace(/^Photo · /, '') : undefined,
+    }))
+  }, [photoId, results, chat.kind, divider?.id])
   const jump = useQuoteJump(results, page?.next, busy, !online || failure, older, (id) => {
     const index = results?.findIndex((message) => message.id === id) ?? -1
     log.current
@@ -1419,7 +1426,13 @@ export function Thread(props: Props) {
         />
       )}
       {photoId && (
-        <PhotoViewer chatId={id} messageId={photoId} close={() => openPhoto(undefined)} />
+        <PhotoViewer
+          chatId={id}
+          messageId={photoId}
+          photos={viewerPhotos}
+          select={openPhoto}
+          close={() => openPhoto(undefined)}
+        />
       )}
       {showArt && (
         <Modal title={showArt.title} onClose={() => preview(undefined)}>

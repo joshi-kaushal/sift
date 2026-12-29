@@ -43,6 +43,32 @@ export function conversationRows(items: Message[], group: boolean, divider?: str
   }
   return rows
 }
+function isViewablePhoto(m: Message) {
+  return (
+    m.type === 'attachment' &&
+    !m.deleted &&
+    !m.viewOnce &&
+    !m.sticker &&
+    !m.voice &&
+    !m.file &&
+    !m.art &&
+    !!m.canViewPhoto
+  )
+}
+
+export function photoGroup(
+  items: Message[],
+  group: boolean,
+  divider: string | undefined,
+  targetId: string,
+) {
+  const row = conversationRows(items, group, divider).find(({ start, end }) =>
+    items.slice(start, end).some((item) => item.id === targetId),
+  )
+  if (!row) return []
+  return items.slice(row.start, row.end).filter(isViewablePhoto)
+}
+
 export function ConversationRows({
   root,
   pinned,

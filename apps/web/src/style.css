@@ -1014,8 +1014,90 @@ h1 {
   display: block;
   margin: 12px auto;
 }
-.modal:has(img) {
+.modal:has(img),
+.modal:has(.photo-stage) {
   width: min(94%, 760px);
+}
+.photo-stage {
+  position: relative;
+  display: grid;
+  align-items: center;
+  touch-action: pan-y;
+}
+.photo-frame {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  width: 100%;
+}
+.photo-status {
+  text-align: center;
+  padding-inline: 44px;
+}
+.photo-slide-img {
+  margin-inline: auto;
+  max-height: 62dvh;
+  max-width: 100%;
+  border-radius: 12px;
+  object-fit: contain;
+}
+.photo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  cursor: pointer;
+}
+.photo-nav.prev {
+  left: 8px;
+}
+.photo-nav.next {
+  right: 8px;
+}
+.photo-nav:hover {
+  background: var(--paper);
+}
+.photo-caption {
+  text-align: center;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+.photo-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.photo-dots button {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.photo-dots button::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: var(--line);
+}
+.photo-dots button[aria-current='true']::before {
+  width: 18px;
+  background: var(--accent);
 }
 .modal h3 {
   font-weight: 600;
@@ -1446,6 +1528,7 @@ h1 {
   }
   .send,
   .confirm,
+  .photo-nav,
   .reaction-options button,
   .emoji-grid button,
   .forward-chosen button {
@@ -1456,6 +1539,7 @@ h1 {
   :is(
       .send,
       .confirm,
+      .photo-nav,
       .reaction-options button,
       .emoji-grid button,
       .forward-chosen button
@@ -1467,6 +1551,7 @@ h1 {
   }
   .action-popover[data-state='open'],
   .modal[data-state='open'],
+  .photo-slide-img,
   .emojis,
   .jump-bar,
   .forward-chosen button,

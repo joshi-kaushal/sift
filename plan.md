@@ -9,7 +9,7 @@
 - [x] Load chat and contact results while searching or scrolling. Keep contact queries local.
 - [x] Confirm up to five forward destinations, including groups. Show individual uncertain outcomes and never retry automatically.
 - [x] Pick emoji locally, including skin tones, in replies and reactions.
-- [x] Group consecutive photos without combining their actions or read status.
+- [x] Group consecutive photos without combining their actions or read status. Navigate grouped photos in the viewer with arrows, keyboard keys, dots and touch swipe while fetching on demand.
 - [x] Virtualize measured conversation rows while preserving position, search and receipts.
 - [x] Respect reduced motion and verify keyboard behavior, responsive layouts and read boundaries in Chromium.
 - [ ] Confirm the 1.0.1 phone layout, keyboard, photo grid and forward review with fictional data. Verify linked behavior separately on an approved secondary account.
