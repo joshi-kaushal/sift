@@ -1,6 +1,6 @@
 # Sift implementation plan
 
-**Current checkpoint** — Prepare 1.0.1 on a separate release branch. Use fictional data and verify each change before the next.
+**Current checkpoint** — Review [Sift 1.0.1](docs/releases/v1.0.1.md) on `release/v1.0.1`. Keep linked-device checks separate from automated tests.
 
 ## Conversation improvements · 1.0.1
 
@@ -12,7 +12,8 @@
 - [x] Group consecutive photos without combining their actions or read status.
 - [x] Virtualize measured conversation rows while preserving position, search and receipts.
 - [x] Respect reduced motion and verify keyboard behavior, responsive layouts and read boundaries in Chromium.
-- [ ] Run all release checks, confirm physical-device behavior, and review the release before publication.
+- [ ] Confirm the 1.0.1 phone layout, keyboard, photo grid and forward review with fictional data. Verify linked behavior separately on an approved secondary account.
+- [ ] Review the verified branch before merging, tagging or publishing.
 
 ## Stable release · 1.0.0
 

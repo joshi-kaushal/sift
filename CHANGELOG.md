@@ -4,6 +4,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+### [1.0.1](docs/releases/v1.0.1.md) · In review
+
 - Read bold, italic, struck-through, code, list and quoted text in conversations. Message contents stay plain text on the wire.
 - Select a quoted message to find its original in synced history, then return to the reply.
 - Load more chat, contact and forwarding results automatically while searching or scrolling. Contact searches remain local.

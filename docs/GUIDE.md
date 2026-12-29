@@ -74,7 +74,7 @@ Right-click a chat or hold it on a touchscreen to pin, mute or archive it. Use t
 
 ### Browse chats
 
-After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to open a group and send a text. Each page filters up to 30 recent gateway chats. Use **Load more chats** even if the current page has no matches. Typing in the sidebar filters loaded chat names in the selected tab. [Message search](#find-a-message) can look beyond that list.
+After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to open a group and send a text. Each page filters up to 30 recent gateway chats. Search by name in the selected tab. More chats load as you scroll or search. Use **More results** to advance manually when needed. [Message search](#find-a-message) can look beyond that list.
 
 Open a conversation and scroll up for older messages. When the linked device only has one message, check the phone for earlier history. Names and profile pictures can be missing. Sift shows initials when a thumbnail is unavailable.
 
@@ -155,7 +155,13 @@ Open an existing chat or choose **New chat** beside the refresh button. Search s
 
 Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient before sending. The composer sends **real WhatsApp messages from your linked account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. On a phone, Enter starts a new line and the send arrow sends the message. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
+Use `*bold*`, `_italics_`, `~strikethrough~` or backticks for code. Begin a line with `- ` for a bullet or `> ` for a quotation. Messages are sent with the characters you typed. Sift formats them for display and treats HTML as text.
+
 To quote a sent or received message, including a file, photo or voice note, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
+
+Select a linked quote to highlight the original. **Back to reply** returns you to the message you were reading. Sift checks up to ten additional pages of synced history. Missing or ambiguous originals may be unavailable. Status and view-once replies have no jump.
+
+Up to four consecutive photos from one sender within a minute can appear together. A grid is a visual grouping. Each tile has its own caption and message actions. Open a tile to request the original.
 
 If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one.
 

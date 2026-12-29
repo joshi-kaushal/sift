@@ -62,7 +62,7 @@ After 600 ms of stable focus at the end of the newest message, the browser sends
 
 ## Message actions
 
-`POST /api/link/action` accepts a selected action, chat and message IDs, expected display text and a fresh operation UUID. Edits include replacement text. Forwarding includes one other listed destination. Verify the source grant and session, check the destination history without granting access, recheck group posting permissions and fetch the exact source with media disabled. Recheck ownership, kind, text, serialized ID and authorization. Forwarding requires the actual stored version to agree with the visible version. Dispatch once using the installed [gateway contract](PHASE-0.md#unpaired-checks).
+`POST /api/link/action` accepts a selected action, chat and message IDs, expected display text and a fresh operation UUID. Edits include replacement text. Each forward request includes one other listed destination. The browser confirms up to five at once and sends one request per chat with a separate operation ID. Verify the source grant and session, check the destination history without granting access, recheck group posting permissions and fetch the exact source with media disabled. Recheck ownership, kind, text, serialized ID and authorization. Forwarding requires the actual stored version to agree with the visible version. Dispatch once using the installed [gateway contract](PHASE-0.md#unpaired-checks).
 
 Validate outgoing acknowledgements against the destination. Forwarding also requires the reserved token. Never use an edit or revoke acknowledgement as a replacement message ID. Use the original ID to update the bubble. A successful action signals a refresh to open browsers. A lost response leaves the result uncertain.
 
