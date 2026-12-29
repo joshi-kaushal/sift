@@ -76,13 +76,14 @@
         </p>
         <div class="deploy-actions">
           <a
-            class="pill primary"
+            class="pill primary deploy-render"
             href="https://render.com/deploy?repo=https://github.com/joshi-kaushal/sift"
             target="_blank"
             rel="noopener noreferrer"
-            >Deploy on Render ↗</a
+            aria-label="Deploy on Render ↗"
+            ><span><span class="deploy-long">Deploy on </span>Render ↗</span></a
           >
-          <button id="copy-agents" type="button" class="pill outline">
+          <button id="copy-agents" type="button" class="pill outline deploy-copy">
             <svg
               width="16"
               height="16"
@@ -99,7 +100,9 @@
             </svg>
             <span>Copy for agents</span>
           </button>
-          <a class="pill dark" href="#credentials">Railway guide ↓</a>
+          <a class="pill dark deploy-railway" href="#credentials" aria-label="Railway guide ↓"
+            ><span>Railway<span class="deploy-long"> guide</span> ↓</span></a
+          >
         </div>
         <p class="deploy-note">
           Render uses paid plans for private services and disks (live deploy unverified). Railway
