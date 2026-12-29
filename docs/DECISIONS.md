@@ -249,3 +249,7 @@ Supersede D13’s rule to close the inbox whenever the tab is hidden. Retain the
 Keep D40’s passphrase and authenticator for every new public login. Auto-submit the completed code. To avoid repeated app switching, offer a fixed 90-day trusted browser session before code entry. Keep the default session at eight hours in memory. Reopen Personal directly for returning trusted browsers and leave every thread closed. Individual revocation is available on the device screen. Browser access is a bearer credential, so trust is opt-in and limited to private devices.
 
 Use the existing owner volume and one API writer. Replace a bounded, authenticated snapshot on trust changes. Keep cookies, chat permissions, notifications and content out of it. This adds a small synchronous file operation to durable session changes and avoids database deployment. Follow the [restore rules](SECURITY.md#trusted-browsers) to prevent previously revoked access from returning.
+
+## D51 · Forward to up to five reviewed chats
+
+Extend D29 to a selection of up to five existing destinations. Review the full list and require an additional confirmation for groups. Use one native forward and a unique operation ID per recipient, preserving all server-side source and destination checks. Show partial outcomes without automatic retries. Keep the original content intact, without sending a separate caption. Only navigate when exactly one chat was chosen and confirmed.

@@ -1240,3 +1240,59 @@ h1 {
   padding: 6px 14px;
   font-weight: 600;
 }
+.forward-list [aria-pressed='true'],
+.forward-chosen button {
+  background: var(--selection);
+  color: var(--accent);
+}
+.forward-list button:disabled,
+.forward-footer button:disabled {
+  opacity: 0.45;
+}
+.forward-list .chat-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: start;
+}
+.forward-chosen,
+.forward-footer,
+.forward-chosen button,
+.forward-review li,
+.group-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.forward-chosen {
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.forward-chosen button {
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 10px;
+  font-size: 13px;
+  border-radius: 18px;
+}
+.forward-footer {
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.forward-review li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.forward-review small {
+  color: var(--muted);
+}
+.group-confirm {
+  margin: 15px 0;
+  cursor: pointer;
+}
+.group-confirm input {
+  accent-color: var(--accent);
+  height: 18px;
+  width: 18px;
+  flex: none;
+}

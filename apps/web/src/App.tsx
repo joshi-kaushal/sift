@@ -375,6 +375,12 @@ export function App() {
       {active ? (
         <Thread
           key={active.id}
+          forwarded={(chat) => {
+            viewArchive(false)
+            setFilter(chat.kind === 'group' ? 'Groups' : 'Personal')
+            setQuery('')
+            openChat(chat.id)
+          }}
           initialSearch={target}
           quote={quotes[active.id]}
           setQuote={demo ? (quote) => setQuotes((q) => ({ ...q, [active.id]: quote })) : undefined}

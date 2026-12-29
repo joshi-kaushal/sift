@@ -82,6 +82,7 @@ const images = {
 
 type Props = {
   chat: Chat
+  forwarded: (chat: Chat) => void
   initialSearch?: SearchTarget
   online: boolean
   back: (focusList?: boolean) => void
@@ -1304,6 +1305,7 @@ export function Thread(props: Props) {
       )}
       {actionTarget && (live || demo) && (
         <MessageActions
+          forwarded={props.forwarded}
           anchor={actionAnchor}
           message={actionTarget}
           quote={

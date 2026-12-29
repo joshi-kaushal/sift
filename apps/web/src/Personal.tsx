@@ -347,6 +347,12 @@ export function Personal({
       {selected ? (
         <Thread
           key={selected.id}
+          forwarded={(chat) => {
+            if (archived) toggleArchive()
+            search('')
+            if (scope !== 'All') choose(chat.kind === 'group' ? 'Groups' : 'Personal')
+            open(chat)
+          }}
           initialSearch={target}
           chat={chats.find((chat) => chat.id === selected.id) ?? selected}
           history={loadHistory}

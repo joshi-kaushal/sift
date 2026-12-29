@@ -167,11 +167,17 @@ test('message actions keep drafts and require explicit confirmation', async ({ p
   await expect(button('Delete for everyone')).toHaveCount(0)
   await button('Forward message').click()
   await modal.getByText('Lee', { exact: true }).click()
+  await button('Review').click()
   await expect(modal).toContainText('Lee')
   expect(requests).toHaveLength(1)
   await button('Forward').click()
-  await expect(modal).toContainText('Forwarded to Lee')
-  await button('Close').click()
+  await expect(modal).toHaveCount(0)
+  await expect(page.locator('.thread header')).toContainText('Lee')
+  await page.getByLabel('Back to chats').click()
+  await page.locator('.chat-row').filter({ hasText: 'Alex' }).click()
+  await expect(draft).toHaveValue('Keep this draft')
+  // Reopening retrieves the original fixture from history. Confirm against what is visible.
+  await expect(mine).toContainText('Maybe!')
   await menu(mine)
   await button('Delete for everyone').click()
   await expect(modal).toContainText('This cannot be undone')
@@ -185,13 +191,14 @@ test('message actions keep drafts and require explicit confirmation', async ({ p
   await menu(incoming)
   await button('Forward message').click()
   await modal.getByText('Lee', { exact: true }).click()
+  await button('Review').click()
   await button('Forward').click()
   await expect(modal).toContainText('Check WhatsApp')
   await expect(button('Forward')).toHaveCount(0)
   expect(requests).toMatchObject([
     { action: 'edit', messageId: 'true_101@lid_NEXT', text: 'Yes please' },
     { action: 'forward', messageId: 'false_101@lid_FIRST', destination: '222@lid' },
-    { action: 'delete', messageId: 'true_101@lid_NEXT', expected: 'Yes please' },
+    { action: 'delete', messageId: 'true_101@lid_NEXT', expected: 'Maybe!' },
     { action: 'forward', destination: '222@lid' },
   ])
   expect(sends).toEqual([])
@@ -392,4 +399,80 @@ test('a quote finds an earlier page, highlights the original and returns to the 
   await expect(focus).toContainText('Line 23')
   await expect(focus).toBeInViewport()
   expect(reads).toBe(2)
+})
+test('forward selection is capped, confirms groups and distinguishes uncertain outcomes', async ({
+  page,
+}) => {
+  await linked(page)
+  const requests: MessageAction[] = []
+  await page.route('**/api/link/personal?**', (route) => {
+    const group = route.request().url().includes('scope=Groups')
+    const chats = Array.from({ length: 6 }, (_, i) => ({
+      id: group ? 100 + i + '@g.us' : 300 + i + '@lid',
+      name: (group ? 'Group ' : 'Friend ') + i,
+      kind: group ? 'group' : 'personal',
+      avatar: null,
+      last: null,
+    }))
+    return route.fulfill({ json: { chats, next: null } })
+  })
+  await page.route('**/api/link/action', (route) => {
+    requests.push(route.request().postDataJSON())
+    if (requests.length === 2) return route.abort()
+    if (requests.length === 3) return route.fulfill({ status: 403 })
+    return route.fulfill({ json: { ok: true } })
+  })
+  const row = page.locator('.row.them')
+  await row.hover()
+  await row.getByLabel('More message actions').click()
+  const modal = page.getByRole('dialog')
+  const click = (name: string) => modal.getByRole('button', { name, exact: true }).click()
+  await click('Forward message')
+  for (let i = 0; i < 4; i++) await modal.getByText('Friend ' + i, { exact: true }).click()
+  await click('Groups')
+  await modal.getByText('Group 0', { exact: true }).click()
+  await expect(modal.locator('.chat-row').nth(1)).toBeDisabled()
+  await click('Review')
+  await expect(modal.getByRole('button', { name: 'Forward', exact: true })).toBeDisabled()
+  expect(requests).toHaveLength(0)
+  await modal.getByRole('checkbox').check()
+  await click('Forward')
+  await expect(modal).toContainText('Check WhatsApp')
+  await expect(modal).toContainText('Declined')
+  expect(requests).toHaveLength(5)
+  expect(new Set(requests.map((r) => r.operationId)).size).toBe(5)
+  await click('Close')
+  await expect(page.locator('.thread header')).toContainText('Alex')
+})
+
+test('a confirmed multi-forward closes the dialog and keeps the source open', async ({ page }) => {
+  await linked(page)
+  const sent: string[] = []
+  await page.route('**/api/link/personal?**', (route) =>
+    route.fulfill({
+      json: {
+        next: null,
+        chats: ['Ada', 'Max'].map((name, i) => ({
+          id: 500 + i + '@lid',
+          kind: 'personal',
+          avatar: null,
+          last: null,
+          name,
+        })),
+      },
+    }),
+  )
+  await page.route('**/api/link/action', (route) => {
+    sent.push(route.request().postDataJSON().destination)
+    return route.fulfill({ json: { ok: true } })
+  })
+  const row = page.locator('.row.them')
+  await row.hover()
+  await row.getByLabel('More message actions').click()
+  const modal = page.getByRole('dialog')
+  for (const name of ['Forward message', 'Ada', 'Max', 'Review', 'Forward'])
+    await modal.getByRole('button', { name, exact: true }).click()
+  await expect(modal).toHaveCount(0)
+  expect(sent).toEqual(['500@lid', '501@lid'])
+  await expect(page.locator('.thread header')).toContainText('Alex')
 })
