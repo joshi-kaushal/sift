@@ -261,3 +261,7 @@ Use the pinned English catalog from emoji-picker-element-data in both the browse
 ## D53 · Group photos visually
 
 The synced message contract has no album identifier. Present up to four consecutive photos from one sender within 60 seconds of the first as a grid. Require a matching member ID for incoming group photos. Split at the new-message divider, date changes and quoted or restricted media. Keep each bubble, caption, read eligibility and action target independent. Never fetch originals to build the grid.
+
+## D54 · Window long threads without changing the read boundary
+
+Keep fetched history in memory for search, quote lookup and the current draft. After 60 rows, measure blocks of 15 and unmount distant rows while reserving their height. Keep the prepend boundary, end, navigation targets, active media and focused controls available. This uses the browser’s intersection observer without another runtime dependency. A visible bubble maps to its logical message index. Read requests still require the actual newest message and focused, visible content.

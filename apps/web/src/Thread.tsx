@@ -239,7 +239,7 @@ export function Thread(props: Props) {
   const [resend, confirm] = useState(false)
   const log = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
-  const anchor = useRef<{ node: HTMLElement; top: number } | undefined>(undefined)
+  const anchor = useRef<{ id: string; top: number } | undefined>(undefined)
   const bottom = useRef(true)
   const id = chat.id
   const latest = chat.last
@@ -416,8 +416,10 @@ export function Thread(props: Props) {
     if (marker) {
       el.scrollTop += marker.getBoundingClientRect().top - el.getBoundingClientRect().top - 12
     } else if (anchor.current) {
-      const { node, top } = anchor.current
-      if (node.isConnected) el.scrollTop += node.getBoundingClientRect().top - top
+      const { id, top } = anchor.current
+      const index = page.messages.findIndex((m) => m.id === id)
+      const node = el.querySelector<HTMLElement>('[data-message-index="' + index + '"]')
+      if (node) el.scrollTop += node.getBoundingClientRect().top - top
     } else if (bottom.current && search === undefined) el.scrollTop = el.scrollHeight
     anchor.current = undefined
     bottom.current = false
@@ -446,7 +448,6 @@ export function Thread(props: Props) {
     )
       return
     const messages = page.messages
-    const nodes = el.querySelectorAll<HTMLElement>('[data-bubble]')
     const seen = new Set<string>()
     let stopped = false
     function check() {
@@ -460,7 +461,9 @@ export function Thread(props: Props) {
         return
       const bounds = el.getBoundingClientRect()
       let atEnd = false
-      nodes.forEach((node, i) => {
+      el.querySelectorAll<HTMLElement>('[data-bubble]').forEach((node) => {
+        const i = Number(node.dataset.messageIndex)
+        if (!messages[i]) return
         const rect = node.getBoundingClientRect()
         if (rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1) {
           if (messages[i].from === 'them') seen.add(messages[i].id)
@@ -479,13 +482,18 @@ export function Thread(props: Props) {
           /* Keep the count until a confirmed read. */
         })
     }
-    const observer = new IntersectionObserver(check, { root: el, threshold: 1 })
-    nodes.forEach((n) => observer.observe(n))
+    const observer = new MutationObserver(check)
+    observer.observe(el, { childList: true, subtree: true })
+    el.addEventListener('scroll', check)
+    window.addEventListener('resize', check)
+    check()
     window.addEventListener('focus', check)
     document.addEventListener('visibilitychange', check)
     return () => {
       stopped = true
       observer.disconnect()
+      el.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }
@@ -493,15 +501,19 @@ export function Thread(props: Props) {
 
   async function older() {
     if (!page?.next || busy || !online) return
-    const first = log.current?.querySelector<HTMLElement>('[data-bubble]')
-    const top = first?.getBoundingClientRect().top
-    const initialScroll = log.current?.scrollTop ?? 0
+
     setBusy(true)
     fail(false)
     try {
       const chunk = await historyLoader(id, page.next)
-      if (first && top !== undefined) {
-        anchor.current = { node: first, top: top + initialScroll - (log.current?.scrollTop ?? 0) }
+      const el = log.current
+      if (el) {
+        const edge = el.getBoundingClientRect().top
+        const first = [...el.querySelectorAll<HTMLElement>('[data-bubble]')].find(
+          (node) => node.getBoundingClientRect().bottom > edge,
+        )
+        const item = first && results?.[Number(first.dataset.messageIndex)]
+        if (first && item) anchor.current = { id: item.id, top: first.getBoundingClientRect().top }
       }
       setPage((p) => ({
         ...chunk,
@@ -881,7 +893,13 @@ export function Thread(props: Props) {
             </p>
           )}
           {results && (
-            <ConversationRows items={results} group={chat.kind === 'group'} divider={divider}>
+            <ConversationRows
+              root={log}
+              pinned={[current, jump.highlight, actionTarget?.id, reactingTo, photoId]}
+              items={results}
+              group={chat.kind === 'group'}
+              divider={divider}
+            >
               {(message, index) => {
                 const date = dayLabel(message.at)
                 const previous = results[index - 1]

@@ -1425,3 +1425,9 @@ h1 {
 .photo-set .art img {
   max-width: 100%;
 }
+.history-block {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-width: 0;
+}

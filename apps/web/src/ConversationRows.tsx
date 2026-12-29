@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from 'react'
+import { HistoryBlock } from './HistoryBlock'
+import { Fragment, useMemo, useState, type RefObject, type ReactNode } from 'react'
 import type { Message } from '@sift/shared'
 import { dayLabel } from './api'
 
@@ -43,18 +44,33 @@ export function conversationRows(items: Message[], group: boolean, divider?: str
   return rows
 }
 export function ConversationRows({
+  root,
+  pinned,
   items,
   group,
   divider,
   children,
 }: {
+  root: RefObject<HTMLDivElement | null>
+  pinned: (string | undefined)[]
   items: Message[]
   group: boolean
   divider?: Divider
   children: (message: Message, index: number) => ReactNode
 }) {
-  const rows = conversationRows(items, group, divider?.id)
-  return rows.map(({ start, end }) => {
+  const rows = useMemo(
+    () => conversationRows(items, group, divider?.id),
+    [items, group, divider?.id],
+  )
+  // Align blocks to an existing row so prepending history preserves measured blocks.
+  const [origin] = useState(items[0]?.id)
+  const blockSize = 15
+  const offset =
+    Math.max(
+      0,
+      rows.findIndex((row) => items[row.start].id === origin),
+    ) % blockSize
+  function renderRow({ start, end }: { start: number; end: number }) {
     const first = items[start]
     const date = dayLabel(first.at)
     const separate = !start || dayLabel(items[start - 1].at) !== date
@@ -82,5 +98,29 @@ export function ConversationRows({
         )}
       </Fragment>
     )
-  })
+  }
+  const blocks = []
+  for (let i = 0; i < rows.length;) {
+    const end = Math.min(rows.length, i === 0 && offset ? offset : i + blockSize)
+    const chunk = rows.slice(i, end)
+    const low = chunk[0].start,
+      high = chunk[chunk.length - 1].end
+    const keep =
+      rows.length <= 60 ||
+      // Measure a full 30-message prepend before Thread restores the visible anchor.
+      i < 30 ||
+      end === rows.length ||
+      items.slice(low, high).some((item) => item.id === divider?.id || pinned.includes(item.id))
+    blocks.push(
+      <HistoryBlock
+        key={items[low].id}
+        root={root}
+        pinned={keep}
+        estimate={chunk.length * 76}
+        render={() => chunk.map(renderRow)}
+      />,
+    )
+    i = end
+  }
+  return blocks
 }

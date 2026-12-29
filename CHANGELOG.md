@@ -10,6 +10,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 - Review up to five forward destinations. Confirm groups explicitly, open a single destination on success and check individual outcomes when needed.
 - Search the full local emoji catalog, pick a skin tone and insert at the cursor or react to a message.
 - Group up to four nearby photos from the same sender while keeping each caption and action separate.
+- Keep long conversations responsive by rendering nearby messages and preserving your place when earlier history loads.
 
 ## 1.0.0 · 2026-12-29
 
