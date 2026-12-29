@@ -66,7 +66,7 @@ for (const width of [390, 1366]) {
           requests.push(route.request().postDataJSON())
           if (requests.length === 1) return route.fulfill({ status: 404 })
           return route.fulfill({
-            path: resolve('apps/web/public/beach.jpg'),
+            path: resolve('tests/fixtures/beach.jpg'),
             contentType: 'image/jpeg',
           })
         }
@@ -248,7 +248,7 @@ for (const width of [390, 1366])
           requested.push(messageId)
           if (messageId === 'pic2') return route.fulfill({ status: 404 })
           return route.fulfill({
-            path: resolve('apps/web/public/beach.jpg'),
+            path: resolve('tests/fixtures/beach.jpg'),
             contentType: 'image/jpeg',
           })
         }

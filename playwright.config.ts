@@ -6,9 +6,8 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: 'http://127.0.0.1:3199', channel: process.env.PLAYWRIGHT_CHANNEL },
   webServer: {
-    command: 'node apps/api/dist/server.js',
-    env: { PORT: '3199' },
-    url: 'http://127.0.0.1:3199/api/health',
+    command: 'npx vite preview apps/web --host 127.0.0.1 --port 3199 --strictPort',
+    url: 'http://127.0.0.1:3199/',
     reuseExistingServer: false,
   },
 })

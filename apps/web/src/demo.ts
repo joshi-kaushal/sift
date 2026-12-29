@@ -1,12 +1,15 @@
 import { createContext, type ComponentType } from 'react'
 import type { Chat, Message, QuoteDraft, Send, MessageAction, ChatPreferences } from '@sift/shared'
-import type { api } from './api'
+import type { HistoryLoader } from './format'
 
 export const demoFileLimit = 5 * 1024 * 1024
 export const demoSessionLimit = 5 * demoFileLimit
 export const demoSendLimit = 50
 // Only the standalone site's entry point provides a browser-only inbox.
-export type DemoInbox = Pick<typeof api, 'chats' | 'read' | 'history'> & {
+export type DemoInbox = {
+  chats: () => Promise<Chat[]>
+  read: (id: string, ids: string[]) => Promise<Chat>
+  history: HistoryLoader
   Portrait: ComponentType<{ i: number; className?: string }>
   logo: string
   send: (request: Send, quote?: QuoteDraft, attachment?: { file: File; voice?: true }) => Message

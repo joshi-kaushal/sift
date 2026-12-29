@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { Pending } from './App'
+import type { Pending } from './ChatList'
 import {
   containsMention,
   messageSchema,
@@ -8,7 +8,7 @@ import {
   type QuoteDraft,
 } from '@sift/shared'
 import { linkRequest } from './linkRequest'
-import { Rejected } from './api'
+import { Rejected } from './format'
 
 export async function sendReply(input: ReplyRequest) {
   try {

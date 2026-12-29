@@ -86,7 +86,31 @@ test('an older linked window offers a manual reload after a server update', asyn
   await expect(reload).toHaveCount(0)
 })
 
+async function stubLinked(page: import('@playwright/test').Page) {
+  await page.route('**/api/**', (route) => {
+    const data: Record<string, unknown> = {
+      '/api/link/owner': { setup: false, signedIn: true },
+      '/api/link/session': { state: 'connected' },
+      '/api/link/personal': {
+        chats: [
+          {
+            id: '101@lid',
+            name: 'Taylor',
+            kind: 'personal',
+            avatar: null,
+            last: null,
+          },
+        ],
+        next: null,
+      },
+    }
+    const json = data[new URL(route.request().url()).pathname]
+    return json ? route.fulfill({ json }) : route.abort()
+  })
+}
+
 test('Chrome reads the standalone manifest and decodes the launcher icons', async ({ page }) => {
+  await stubLinked(page)
   await page.goto('/')
   const client = await page.context().newCDPSession(page)
   const manifest = await client.send('Page.getAppManifest')
@@ -124,21 +148,24 @@ test('offline launch shows only a retry page, with no cached inbox or API fallba
   page,
   context,
 }) => {
+  await stubLinked(page)
   await page.goto('/')
-  await expect(page.getByText('Maya Chen').first()).toBeVisible()
+  await page.getByText('Open personal chats').click()
+  await expect(page.getByText('Taylor').first()).toBeVisible()
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
   await page.reload()
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
-  await expect(page.getByText('Maya Chen').first()).toBeVisible()
+  await page.getByText('Open personal chats').click()
+  await expect(page.getByText('Taylor').first()).toBeVisible()
   expect(await page.evaluate(() => caches.keys())).toEqual([])
   await context.setOffline(true)
   const response = await page.goto('/')
   expect(response?.status()).toBe(503)
   expect(response?.headers()['cache-control']).toBe('no-store')
   await expect(page.getByRole('heading', { name: 'Can’t reach Sift' })).toBeVisible()
-  await expect(page.getByText('Maya Chen')).toHaveCount(0)
+  await expect(page.getByText('Taylor')).toHaveCount(0)
   expect(
     await page.evaluate(() =>
       fetch('/api/chats').then(
@@ -149,12 +176,15 @@ test('offline launch shows only a retry page, with no cached inbox or API fallba
   ).toBe(false)
   await context.setOffline(false)
   await page.getByRole('link', { name: 'Try again' }).click()
-  await expect(page.getByText('Maya Chen').first()).toBeVisible()
+  await page.getByText('Open personal chats').click()
+  await expect(page.getByText('Taylor').first()).toBeVisible()
 })
 
 test('install prompt waits for a click and manual steps remain available', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 })
+  await stubLinked(page)
   await page.goto('/')
+  await page.getByText('Open personal chats').click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.evaluate(() => {
     const event = new Event('beforeinstallprompt', { cancelable: true })
@@ -186,7 +216,9 @@ test('install prompt waits for a click and manual steps remain available', async
 
 test('standalone launch hides install prompts', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await stubLinked(page)
   await page.goto('/')
+  await page.getByText('Open personal chats').click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Install Sift' })).toHaveCount(0)

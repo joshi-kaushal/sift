@@ -2,7 +2,7 @@ import { Demo } from './demo'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { overviewSchema, searchMessages, searchPage, type Chat } from '@sift/shared'
-import { api, dayLabel, time } from './api'
+import { dayLabel, time } from './format'
 import { linkRequest } from './linkRequest'
 import { Button } from './ui'
 import { Formatted } from './Formatted'
@@ -14,16 +14,16 @@ type Hit = { chat: Chat; at: number; text: string } & SearchTarget
 // Keep the queue in this search only. Editing the query or leaving the inbox discards it.
 export function MessageSearch({
   term,
-  mock,
+  local,
   archived = false,
   open,
 }: {
   term: string
-  mock?: Chat[]
+  local?: Chat[]
   archived?: boolean
   open: (chat: Chat, target: SearchTarget) => void
 }) {
-  const inbox = useContext(Demo) ?? api
+  const demo = useContext(Demo)
   const [hits, show] = useState<Hit[]>([])
   const [partial, warn] = useState(false)
   const [state, setState] = useState<'idle' | 'working' | 'failed' | 'more' | 'done'>('idle')
@@ -49,8 +49,8 @@ export function MessageSearch({
       // Prefer recent messages across every chat before going deeper in history.
       while (remaining > 0 && count < 50) {
         if (offset.current !== null && (!tasks.length || tasks[0].depth > 0)) {
-          const page = mock
-            ? { chats: mock, next: null }
+          const page = local
+            ? { chats: local, next: null }
             : overviewSchema.parse(
                 await (
                   await linkRequest(
@@ -78,25 +78,29 @@ export function MessageSearch({
         }
         if (!tasks.length) break
         const batch = tasks.slice(0, Math.min(3, remaining))
-        const pages = mock
-          ? await Promise.all(
-              batch.map(async (task) =>
-                searchMessages(await inbox.history(task.chat.id, task.before), term),
-              ),
-            )
-          : searchPage
-              .nullable()
-              .array()
-              .length(batch.length)
-              .parse(
-                await (
-                  await linkRequest(
-                    'search',
-                    { term, pages: batch.map(({ chat, before }) => ({ chatId: chat.id, before })) },
-                    signal,
-                  )
-                ).json(),
+        const pages =
+          local && demo
+            ? await Promise.all(
+                batch.map(async (task) =>
+                  searchMessages(await demo.history(task.chat.id, task.before), term),
+                ),
               )
+            : searchPage
+                .nullable()
+                .array()
+                .length(batch.length)
+                .parse(
+                  await (
+                    await linkRequest(
+                      'search',
+                      {
+                        term,
+                        pages: batch.map(({ chat, before }) => ({ chatId: chat.id, before })),
+                      },
+                      signal,
+                    )
+                  ).json(),
+                )
         if (signal.aborted) return
         tasks.splice(0, batch.length)
         remaining -= batch.length

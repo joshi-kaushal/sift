@@ -12,7 +12,7 @@ import {
 import { Button } from './ui'
 import { SettingsButton } from './Settings'
 import { useChatNavigation } from './shortcuts'
-import { ChatFilters, filterChats } from './App'
+import { ChatFilters, filterChats } from './ChatList'
 import { Thread } from './Thread'
 import { NewChat } from './NewChat'
 import { MessageSearch, type SearchTarget } from './MessageSearch'

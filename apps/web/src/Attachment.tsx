@@ -9,7 +9,7 @@ import {
   messageSchema,
   type AttachmentRequest,
 } from '@sift/shared'
-import { Rejected } from './api'
+import { Rejected } from './format'
 import { Button, Modal } from './ui'
 
 export function uploadFile(

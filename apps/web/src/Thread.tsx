@@ -55,8 +55,8 @@ import {
   type QuoteDraft,
   type Quote,
 } from '@sift/shared'
-import { api, dayLabel, time, Rejected } from './api'
-import type { Pending } from './App'
+import { dayLabel, time, Rejected, type HistoryLoader } from './format'
+import type { Pending } from './ChatList'
 import { Button, Modal } from './ui'
 import { Avatar } from './Avatar'
 import { SharedFile } from './SharedFile'
@@ -65,30 +65,13 @@ import { GroupPanel, GroupReactions, MentionText, useGroup, useMentionPicker } f
 import { useAttachment, uploadFile } from './Attachment'
 import { sendReply } from './useReplies'
 
-const images = {
-  alpine: {
-    src: '/lake.svg',
-    title: 'Alpine lake print',
-    alt: 'A cabin among pine trees beside a lake at sunset',
-    width: 680,
-    height: 380,
-  },
-  beach: {
-    src: '/beach.jpg',
-    title: 'Photo from Eli Parker',
-    alt: 'A golden retriever puppy playing on the beach',
-    width: 1200,
-    height: 800,
-  },
-}
-
 type Props = {
   chat: Chat
   forwarded: (chat: Chat) => void
   initialSearch?: SearchTarget
   online: boolean
   back: (focusList?: boolean) => void
-  history?: typeof api.history
+  history?: HistoryLoader
   revision?: number
   groupRevision?: number
   reconcile?: (id: string, messages: Message[]) => void
@@ -183,8 +166,7 @@ function DemoFile({
 export function Thread(props: Props) {
   const { chat, online, back } = props
   const demo = useContext(Demo)
-  const inbox = demo ?? api
-  const historyLoader = props.history ?? inbox.history
+  const historyLoader = props.history ?? demo!.history
   const live = !!props.history
   const group = live && chat.kind === 'group'
   const { draft, pending, onRead, revision, reconcile } = props
@@ -199,7 +181,6 @@ export function Thread(props: Props) {
   const [failure, fail] = useState(false)
   const [busy, setBusy] = useState(true)
   const [attempt, retry] = useState(0)
-  const [showArt, preview] = useState<(typeof images)[keyof typeof images]>()
   const [sharedFile, openFile] = useState<Extract<Message, { type: 'attachment' }>>()
   const [photoId, openPhoto] = useState<string>()
   const [reactingTo, chooseTarget] = useState<string>()
@@ -209,7 +190,6 @@ export function Thread(props: Props) {
   const target =
     page?.messages.find((m) => m.id === reactingTo && m.canReact) ??
     own.find((m) => m.id === reactingTo && m.canReact)
-  const [failedImage, setFailedImage] = useState<string>()
   const [emoji, pickEmoji] = useState(false)
   const [range, setRange] = useState([0, 0])
   const emojiBox = useRef<HTMLDivElement>(null)
@@ -309,7 +289,6 @@ export function Thread(props: Props) {
       !details.open &&
       !picker.open &&
       !voiceOpen &&
-      !showArt &&
       !photoId &&
       !sharedFile &&
       !target &&
@@ -450,7 +429,6 @@ export function Thread(props: Props) {
       !online ||
       search !== undefined ||
       !chat.unread ||
-      showArt ||
       resend
     )
       return
@@ -480,7 +458,7 @@ export function Thread(props: Props) {
       if (!atEnd || !seen.size) return
       const ids = [...seen]
       seen.clear()
-      inbox
+      demo!
         .read(id, ids)
         .then((result) => {
           if (!stopped) onRead?.(result)
@@ -504,7 +482,7 @@ export function Thread(props: Props) {
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }
-  }, [page, online, id, latest, chat.unread, onRead, search, resend, showArt, live, inbox])
+  }, [page, online, id, latest, chat.unread, onRead, search, resend, live, demo])
 
   async function older() {
     if (!page?.next || busy || !online) return
@@ -558,9 +536,7 @@ export function Thread(props: Props) {
     try {
       const message = await (live
         ? sendReply({ ...request, replyTo: quote?.id })
-        : demo
-          ? demo.send(request, quote)
-          : api.send(request))
+        : demo!.send(request, quote))
       if (quote)
         message.quote = { id: quote.id, text: quote.text, from: quote.from, sender: quote.sender }
       if (live) confirmOwn((current) => mergeMessages(current, [message]))
@@ -910,10 +886,6 @@ export function Thread(props: Props) {
               {(message, index) => {
                 const date = dayLabel(message.at)
                 const previous = results[index - 1]
-                const photo =
-                  message.type === 'attachment' && message.art && message.id !== failedImage
-                    ? images[message.art]
-                    : undefined
                 const separate = !previous || dayLabel(previous.at) !== date
                 const options = messageOptions(message)
                 const moreActions =
@@ -955,7 +927,7 @@ export function Thread(props: Props) {
                       data-message-index={index}
                       data-spotlight={jump.highlight === message.id || undefined}
                       data-current-match={current === message.id ? true : undefined}
-                      className={'bubble ' + (photo ? 'art' : '') + (actions ? ' can-react' : '')}
+                      className={'bubble ' + (actions ? 'can-react' : '')}
                     >
                       {message.sender && (
                         <strong className="sender-label">
@@ -992,19 +964,6 @@ export function Thread(props: Props) {
                               <small className="block">Check WhatsApp on your phone</small>
                             </span>
                           </span>
-                        ) : photo ? (
-                          <button
-                            onClick={() => preview(photo)}
-                            aria-label={'Enlarge ' + photo.title}
-                          >
-                            <img
-                              src={photo.src}
-                              width={photo.width}
-                              height={photo.height}
-                              alt={photo.alt}
-                              onError={() => setFailedImage(message.id)}
-                            />
-                          </button>
                         ) : live && message.file ? (
                           <>
                             <button
@@ -1067,10 +1026,7 @@ export function Thread(props: Props) {
                         {time(message.at)}
                         {live && message.from === 'me' && <DeliveryMark value={message.delivery} />}
                         {!live && message.from === 'me' && (
-                          <CheckCheck
-                            size={16}
-                            aria-label={demo ? 'Sent in demo' : 'Sent in mock'}
-                          />
+                          <CheckCheck size={16} aria-label="Sent in demo" />
                         )}
                       </time>
                       {actions && (
@@ -1433,11 +1389,6 @@ export function Thread(props: Props) {
           select={openPhoto}
           close={() => openPhoto(undefined)}
         />
-      )}
-      {showArt && (
-        <Modal title={showArt.title} onClose={() => preview(undefined)}>
-          <img src={showArt.src} alt={showArt.alt} />
-        </Modal>
       )}
       {resend && pending && (
         <Modal title="Send this message again?" onClose={() => confirm(false)}>

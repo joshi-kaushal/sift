@@ -116,7 +116,6 @@ export const loginSchema = z.strictObject({
     .regex(/^\d{6}$/)
     .optional(),
 })
-export const connectionSchema = z.object({ mode: z.literal('mock'), status: z.literal('ready') })
 export const textSchema = z.string().trim().min(1).max(4096)
 export const sendSchema = z.strictObject({ chatId: id, operationId: z.uuid(), text: textSchema })
 export type Send = z.infer<typeof sendSchema>
@@ -181,7 +180,6 @@ export const messageSchema = z.discriminatedUnion('type', [
     voice: z.literal(true).optional(),
     sticker: z.literal(true).optional(),
     text: z.string(),
-    art: z.enum(['alpine', 'beach']).optional(),
     file: z
       .strictObject({
         name: z.string().min(1).max(180),

@@ -90,7 +90,7 @@ test('linked appearance and known issues stay local', async ({ page }) => {
   expect(writes).toEqual([])
 })
 
-test('mock settings still work without persistent storage', async ({ page }) => {
+test('settings still work without persistent storage', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -98,22 +98,74 @@ test('mock settings still work without persistent storage', async ({ page }) => 
       },
     })
   })
+  await page.context().route('http://127.0.0.1:3199/', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
+    })
+  })
+  await page.route('**/api/**', (route) => {
+    const data: Record<string, unknown> = {
+      '/api/link/owner': { setup: false, signedIn: true },
+      '/api/link/session': { state: 'connected' },
+      '/api/link/personal': { chats: [], next: null },
+    }
+    const json = data[new URL(route.request().url()).pathname]
+    return json ? route.fulfill({ json }) : route.abort()
+  })
   await page.goto('/')
+  await page.getByRole('button', { name: 'Open personal chats' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Mock mode')
   await page.getByRole('button', { name: 'Appearance' }).click()
   await page.getByRole('button', { name: 'Dark' }).click()
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await expect(page.getByRole('dialog')).toContainText('until you reload')
-  await page.getByRole('button', { name: 'Back to settings' }).click()
-  await expect(page.getByRole('button', { name: 'Known issues' })).toHaveCount(0)
 })
 
 test('desktop palette changes keep the conversation and draft open', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 820 })
   await page.addInitScript(() => localStorage.setItem('theme', 'Dark'))
+  await page.context().route('http://127.0.0.1:3199/', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
+    })
+  })
+  const sent = {
+    id: 'true_101@lid_1',
+    chatId: '101@lid',
+    type: 'text',
+    text: 'Hello there',
+    at: Date.now(),
+    from: 'me',
+  }
+  await page.route('**/api/**', (route) => {
+    const data: Record<string, unknown> = {
+      '/api/link/owner': { setup: false, signedIn: true },
+      '/api/link/session': { state: 'connected' },
+      '/api/link/personal': {
+        chats: [
+          {
+            id: '101@lid',
+            name: 'Taylor',
+            kind: 'personal',
+            avatar: null,
+            last: sent,
+          },
+        ],
+        next: null,
+      },
+      '/api/link/history': { messages: [sent], next: null, earlierUnavailable: true },
+    }
+    const json = data[new URL(route.request().url()).pathname]
+    return json ? route.fulfill({ json }) : route.abort()
+  })
   await page.goto('/')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Open personal chats').click()
+  await page.getByText('Taylor').click()
   const input = page.getByLabel('Message', { exact: true })
   await input.fill('Unsent')
   const thread = page.locator('.thread')

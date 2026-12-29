@@ -19,7 +19,7 @@
     "site:build": "vite build site",
     "site:preview": "vite preview site --host 127.0.0.1 --port 4174 --strictPort",
     "build:core": "tsc -b packages/shared packages/whatsapp-adapter apps/api",
-    "dev": "npm run build:core && concurrently -k \"tsc -b apps/api -w\" \"node --watch apps/api/dist/server.js\" \"npm run dev -w sift-web\"",
+    "dev": "npm run site:dev",
     "build": "npm run build:core && npm run build -w sift-web",
     "start": "node apps/api/dist/server.js",
     "typecheck": "npm run build:core && tsc --noEmit",

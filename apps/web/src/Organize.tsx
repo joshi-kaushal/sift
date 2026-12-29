@@ -10,7 +10,7 @@ import {
 } from '@sift/shared'
 import { linkRequest } from './linkRequest'
 import { Button, Modal } from './ui'
-import { ChatRow } from './App'
+import { ChatRow } from './ChatList'
 
 export function OrganizedRow({
   chat,

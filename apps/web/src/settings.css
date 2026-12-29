@@ -76,7 +76,7 @@ body:has(.settings-panel) .sidebar {
 .mode-options button:hover {
   background: var(--shade);
 }
-.mock-info {
+.demo-info {
   padding: 16px;
   margin-top: 20px;
   border-radius: 16px;

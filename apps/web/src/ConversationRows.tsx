@@ -1,7 +1,7 @@
 import { HistoryBlock } from './HistoryBlock'
 import { Fragment, useMemo, useState, type RefObject, type ReactNode } from 'react'
 import type { Message } from '@sift/shared'
-import { dayLabel } from './api'
+import { dayLabel } from './format'
 
 type Divider = { id: string; count: number; partial: boolean }
 function isPhoto(m: Message) {
@@ -12,7 +12,7 @@ function isPhoto(m: Message) {
     !m.sticker &&
     !m.voice &&
     !m.quote &&
-    !!(m.art || m.canViewPhoto || m.file?.mime.startsWith('image/'))
+    !!(m.canViewPhoto || m.file?.mime.startsWith('image/'))
   )
 }
 
@@ -51,7 +51,6 @@ function isViewablePhoto(m: Message) {
     !m.sticker &&
     !m.voice &&
     !m.file &&
-    !m.art &&
     !!m.canViewPhoto
   )
 }

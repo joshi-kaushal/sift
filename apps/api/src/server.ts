@@ -1,28 +1,25 @@
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import express from 'express'
-import {
-  createContacts,
-  createDevice,
-  createInbox,
-  createLive,
-  mockAdapter,
-} from '@sift/whatsapp-adapter'
+import { createContacts, createDevice, createInbox, createLive } from '@sift/whatsapp-adapter'
 import { readFileSync } from 'node:fs'
-import { createApp } from './app.js'
 import { createLinkApp } from './link.js'
 import { fileOwner, publicOwner } from './owner.js'
 import { pushProvider } from './push.js'
 import { prepareRailwayVolume, railwayOrigin } from './railway.js'
 
 const origin = railwayOrigin(process.env)
-const pairing = process.env.SIFT_LINK === 'true'
+if (process.env.SIFT_LINK !== 'true') {
+  throw Error(
+    'Sift requires SIFT_LINK=true. For the interactive fictional demo, run npm run site:dev and open http://127.0.0.1:4174/demo/.',
+  )
+}
 const hosted =
   origin !== undefined ||
   process.env.SIFT_OWNER_RECORD !== undefined ||
   process.env.SIFT_TOTP_SECRET !== undefined ||
   process.env.SIFT_GATEWAY_NETWORK === 'railway'
-if (hosted && (!pairing || process.env.SIFT_PRIVATE_ORIGIN || process.env.SIFT_SETUP_DIGEST))
+if (hosted && (process.env.SIFT_PRIVATE_ORIGIN || process.env.SIFT_SETUP_DIGEST))
   throw Error('Invalid public server configuration')
 if (process.env.RAILWAY_SERVICE_ID !== undefined) prepareRailwayVolume()
 const root = new URL('../../web/dist/', import.meta.url)
@@ -56,10 +53,8 @@ function linkedApp() {
   })
   return app
 }
-const app = pairing ? linkedApp() : createApp(mockAdapter())
+const app = linkedApp()
 const port = Number(process.env.PORT ?? 3100)
 const host = process.env.SIFT_CONTAINER === 'true' ? '0.0.0.0' : '127.0.0.1'
 app.use(express.static(fileURLToPath(root)))
-app.listen(port, host, () =>
-  console.log('Sift ' + (pairing ? 'pairing' : 'mock') + ' listening on port ' + port),
-)
+app.listen(port, host, () => console.log('Sift pairing listening on port ' + port))

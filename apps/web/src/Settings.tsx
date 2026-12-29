@@ -116,13 +116,13 @@ export function ReadControls() {
   )
 }
 
-function ShortcutGuide({ mock }: { mock: boolean }) {
+function ShortcutGuide({ demo }: { demo: boolean }) {
   const bindings = [
     ['Search chats', 'Ctrl + K'],
     ['Search messages across chats', 'Enter in chat search'],
     ['Move through chats', '↓ / ↑'],
     ['Open focused chat', 'Enter'],
-    ...(!mock ? [['New chat', 'Ctrl + Shift + K']] : []),
+    ...(!demo ? [['New chat', 'Ctrl + Shift + K']] : []),
     ['Search loaded messages', 'Ctrl + Shift + F'],
     ['Focus message box', 'Ctrl + .'],
     ['Send on desktop', 'Enter'],
@@ -158,7 +158,7 @@ const sections = [
 ] as const
 type Page = 'Settings' | (typeof sections)[number][0]
 
-export function SettingsButton({ mock = false }: { mock?: boolean }) {
+export function SettingsButton() {
   const demo = useContext(Demo)
   const [page, show] = useState<Page>()
   const launcher = useRef<HTMLElement | null>(null)
@@ -229,7 +229,7 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
   return (
     <>
       <Button
-        className={mock ? 'ml-auto' : undefined}
+        className={demo ? 'ml-auto' : undefined}
         aria-label="Settings"
         title="Settings"
         aria-haspopup="dialog"
@@ -269,12 +269,12 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
               {page === 'Privacy' && <ReadControls />}
               {page === 'Notifications' && <Notifications />}
               {page === 'Known issues' && <KnownIssues />}
-              {page === 'Keyboard shortcuts' && <ShortcutGuide mock={mock} />}
+              {page === 'Keyboard shortcuts' && <ShortcutGuide demo={!!demo} />}
               {page === 'Settings' && (
                 <>
                   <nav aria-label="Settings pages">
                     {sections.map(([name, Icon]) =>
-                      mock && name !== 'Appearance' && name !== 'Keyboard shortcuts' ? null : (
+                      demo && (name === 'Notifications' || name === 'Privacy') ? null : (
                         <button
                           key={name}
                           className="settings-link"
@@ -297,24 +297,14 @@ export function SettingsButton({ mock = false }: { mock?: boolean }) {
                     )}
                     <InstallButton demo={!!demo} />
                   </nav>
-                  {demo ? (
-                    <section className="mock-info">
+                  {demo && (
+                    <section className="demo-info">
                       <h3>Fictional inbox</h3>
                       <p>
                         Replies are scripted. Messages and recordings stay in this tab until you
                         reset or reload. Only your appearance preferences can persist.
                       </p>
                     </section>
-                  ) : (
-                    mock && (
-                      <section className="mock-info">
-                        <h3>Mock mode</h3>
-                        <p>
-                          These conversations are fictional. Messages stay in memory on this server
-                          until it restarts. Reloading clears drafts. WhatsApp is disconnected.
-                        </p>
-                      </section>
-                    )
                   )}
                 </>
               )}

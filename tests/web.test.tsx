@@ -1,32 +1,58 @@
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
-import { mockAdapter } from '@sift/whatsapp-adapter'
-import { App } from '../apps/web/src/App'
-import { api } from '../apps/web/src/api'
+import type { Chat } from '@sift/shared'
+import { ChatFilters, filterChats } from '../apps/web/src/ChatList'
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
-it('opens Personal even with a busy group, filters by name and shows no guessed count', async () => {
-  vi.stubGlobal('matchMedia', () => ({ matches: false }))
-  vi.spyOn(api, 'chats').mockResolvedValue(await mockAdapter().chats())
-  render(<App />)
-  await screen.findByText('Maya Chen')
-  expect(screen.queryByText('Coffee Club')).toBeNull()
-  expect(screen.getByText('Maya Chen').closest('button')?.querySelector('.count')).toBeNull()
-  fireEvent.click(screen.getByText('Groups'))
-  expect(screen.getByText('300')).toBeTruthy()
-  fireEvent.change(screen.getByPlaceholderText('Search chats'), { target: { value: 'studio' } })
-  expect(screen.getByText('Print Studio')).toBeTruthy()
-  expect(screen.queryByText('Coffee Club')).toBeNull()
+
+const sample: Chat[] = [
+  { id: '1@lid', name: 'Maya Chen', kind: 'personal', avatar: null, last: null },
+  {
+    id: '2@lid',
+    name: 'Print Studio',
+    kind: 'personal',
+    avatar: null,
+    newInSift: 2,
+    last: null,
+  },
+  { id: '10@g.us', name: 'Coffee Club', kind: 'group', avatar: null, newInSift: 5, last: null },
+]
+
+it('filters chats by scope and name and counts unmuted inbox arrivals per scope', () => {
+  const choose = vi.fn()
+  render(<ChatFilters active="Personal" choose={choose} chats={sample} />)
+  expect(
+    screen.getByRole('button', { name: 'Personal' }).querySelector('.tab-count')?.textContent,
+  ).toBe('1')
+  expect(
+    screen.getByRole('button', { name: 'Groups' }).querySelector('.tab-count')?.textContent,
+  ).toBe('1')
+  fireEvent.click(screen.getByRole('button', { name: 'Groups' }))
+  expect(choose).toHaveBeenCalledWith('Groups')
+  expect(filterChats(sample, 'Personal', '').map((c) => c.name)).toEqual([
+    'Maya Chen',
+    'Print Studio',
+  ])
+  expect(filterChats(sample, 'Personal', 'studio').map((c) => c.name)).toEqual(['Print Studio'])
+  expect(filterChats(sample, 'Groups', '').map((c) => c.name)).toEqual(['Coffee Club'])
 })
-it('recovers from a failed list request', async () => {
-  vi.stubGlobal('matchMedia', () => ({ matches: false }))
-  vi.spyOn(api, 'chats').mockRejectedValueOnce(new Error()).mockResolvedValue([])
-  render(<App />)
-  fireEvent.click(await screen.findByText('Retry'))
-  expect(await screen.findByText('No matching chats')).toBeTruthy()
+
+it('excludes muted and archived chats from fallback tab counts', () => {
+  const quiet: Chat[] = [
+    {
+      ...sample[1],
+      preferences: { pinned: false, muted: true, archived: false },
+    },
+    {
+      ...sample[2],
+      preferences: { pinned: false, muted: false, archived: true },
+    },
+  ]
+  render(<ChatFilters active="Personal" choose={vi.fn()} chats={[sample[0], ...quiet]} />)
+  expect(screen.getByRole('button', { name: 'Personal' }).querySelector('.tab-count')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Groups' }).querySelector('.tab-count')).toBeNull()
 })
