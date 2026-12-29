@@ -316,7 +316,11 @@ WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT=100</code></pre
             setup code prompt, stop and check the app variables.
           </p>
           <p>
-            Enter the saved passphrase and a fresh six-digit code. Wait for
+            Enter the saved passphrase. On a private device only, you can select
+            <strong>Trust this browser for 90 days</strong>. Anyone with access to that browser can
+            read and send messages. Revoke access under
+            <strong>Manage device → Trusted browsers</strong> from another signed-in browser. The
+            sixth digit of your authenticator code submits the form. Wait for
             <strong>Link account</strong>. This confirms that Sift can reach the private gateway. A
             green health check alone only confirms the app started.
           </p>
@@ -390,7 +394,9 @@ WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT=100</code></pre
         <section id="recovery">
           <h2>Backups and updates</h2>
           <p>
-            Keep the source revision, image digest, protected credentials and both volume backups
+            Exclude <code>otp-counter.browsers</code> and its temporary file when restoring a backup
+            so revoked access stays revoked. Preserve the separate <code>otp-counter</code>. Keep
+            the source revision, image digest, protected credentials and both volume backups
             together in your recovery plan. Stop writes before taking matching snapshots. Test
             restores on disposable data and keep the restored service closed until earlier
             authenticator codes expire. Never run two copies of a linked gateway.

@@ -6,6 +6,8 @@ import {
   fileLimit,
   contactChoice,
   loginSchema,
+  trustLifetime,
+  revokeBrowser,
   phoneLinkSchema,
   phoneCodeSchema,
   type Message,
@@ -59,6 +61,7 @@ export function createLinkApp(
 ) {
   const hosted = 'origin' in owner ? owner : undefined
   if (hosted && privateOrigin) throw Error('Choose one Sift origin')
+  const trusted = hosted?.browsers
   const remote = privateHost(privateOrigin)
   const publicHost = hosted && new URL(hosted.origin).host
   const cookie = hosted ? '__Host-sift' : 'sift_test_session'
@@ -92,6 +95,17 @@ export function createLinkApp(
   type Grant = { react: boolean; quote: boolean; actions: ReturnType<typeof messageOptions> }
   const messageTargets = new Map<string, Map<string, Grant>>()
   const opened = new Map<string, Set<string>>()
+  function openSession(id: string, until: number) {
+    signedIn.set(id, until)
+    listed.set(id, new Set())
+    contacts.set(id, new Set())
+    pictures.set(id, new Map())
+    photos.set(id, new Map())
+    messageTargets.set(id, new Map())
+    opened.set(id, new Set())
+  }
+  // Restored logins still have to list and open chats to obtain fresh grants.
+  for (const entry of trusted?.active(clock()) ?? []) openSession(entry.hash, entry.expiresAt)
   function registerTarget(session: string, chatId: string, message: Message) {
     const targets = messageTargets.get(session)
     if (!targets || message.chatId !== chatId || !opened.get(session)?.has(chatId)) return
@@ -174,7 +188,14 @@ export function createLinkApp(
     if (clientBuild) res.set('X-Sift-Build', clientBuild)
     const setup = await owner.setup()
     if (setup && res.locals.origin !== localOrigin) return void res.sendStatus(403)
-    res.json({ setup, signedIn: signedIn.has(res.locals.id), ...(hosted && { totp: true }) })
+    const id = res.locals.id
+    res.json({
+      setup,
+      signedIn: activeSession(id),
+      ...(hosted && { totp: true }),
+      ...(activeSession(id) &&
+        trusted?.active(clock()).some((entry) => entry.hash === id) && { trusted: true }),
+    })
   })
   routes.post('/login', async (req, res) => {
     attempts = attempts.filter((at) => at > clock() - 60000)
@@ -183,7 +204,7 @@ export function createLinkApp(
       return
     }
     const parsed = loginSchema.safeParse(req.body)
-    if (!parsed.success) {
+    if (!parsed.success || (parsed.data.trust && !hosted)) {
       res.sendStatus(400)
       return
     }
@@ -192,7 +213,7 @@ export function createLinkApp(
     try {
       if (res.locals.origin !== localOrigin && (parsed.data.code || (await owner.setup())))
         return void res.sendStatus(403)
-      const { passphrase, otp, code } = parsed.data
+      const { passphrase, otp, code, trust } = parsed.data
       const accepted =
         'origin' in owner
           ? code === undefined && (await owner.authenticate(passphrase, otp, clock()))
@@ -202,17 +223,20 @@ export function createLinkApp(
         return
       }
       attempts = []
-      revoke(res.locals.id)
       const token = randomBytes(32).toString('hex')
       const id = sessionKey(res.locals.origin, token)
-      signedIn.set(id, clock() + ttl)
-      listed.set(id, new Set())
-      contacts.set(id, new Set())
-      pictures.set(id, new Map())
-      photos.set(id, new Map())
-      messageTargets.set(id, new Map())
-      opened.set(id, new Set())
-      res.cookie(cookie, token, { ...flags, maxAge: ttl }).json({ ok: true })
+      const now = clock()
+      const maxAge = trust ? trustLifetime : ttl
+      const expiresAt = now + maxAge
+      const evicted = trusted?.replace(
+        res.locals.id,
+        now,
+        trust ? { hash: id, expiresAt } : undefined,
+      )
+      if (evicted) revoke(evicted)
+      revoke(res.locals.id)
+      openSession(id, expiresAt)
+      res.cookie(cookie, token, { ...flags, maxAge }).json({ ok: true })
     } finally {
       verifying = false
     }
@@ -224,7 +248,26 @@ export function createLinkApp(
     }
     next()
   })
+  if (trusted) {
+    const browsers = (current: string) =>
+      trusted
+        .active(clock())
+        .map(({ hash, id, expiresAt }) => ({ id, expiresAt, current: current === hash }))
+    routes.get('/browsers', (_req, res) => {
+      res.json(browsers(res.locals.id))
+    })
+    routes.post('/browsers/revoke', (req, res) => {
+      const input = revokeBrowser.safeParse(req.body)
+      if (!input.success) return void res.sendStatus(400)
+      const target = trusted.active(clock()).find((entry) => entry.id === input.data.id)
+      if (!target || target.hash === res.locals.id) return void res.sendStatus(409)
+      trusted.replace(target.hash, clock())
+      revoke(target.hash)
+      res.json(browsers(res.locals.id))
+    })
+  }
   routes.post('/signout', (_req, res) => {
+    trusted?.replace(res.locals.id, clock())
     revoke(res.locals.id)
     res.clearCookie(cookie, flags).json({ ok: true })
   })
@@ -816,10 +859,19 @@ export function createLinkApp(
       res.sendStatus(400)
       return
     }
-    await device.unlink()
-    for (const id of signedIn.keys()) revoke(id)
-    live?.reset()
-    res.clearCookie(cookie, flags).json({ ok: true })
+    if (verifying) return void res.sendStatus(409)
+    // Serialize with login and end access even if the gateway loses its response.
+    verifying = true
+    try {
+      trusted?.clear()
+      for (const id of signedIn.keys()) revoke(id)
+      res.clearCookie(cookie, flags)
+      await device.unlink()
+      live?.reset()
+      res.json({ ok: true })
+    } finally {
+      verifying = false
+    }
   })
   app.use('/api/link', routes)
   app.use('/api', (_req, res) => {

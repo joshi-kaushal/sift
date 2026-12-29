@@ -167,11 +167,20 @@ test('public homepage works on mobile and desktop with no private inbox access',
         await expect(chat).toContainText('I think I broke production again.')
       }
       await page.getByRole('link', { name: 'Exit' }).click()
-      await page.locator('header .pill').click()
+      await page.getByRole('banner').getByRole('link', { name: 'Get started' }).click()
+      await expect(page.locator('#signin')).toContainText('Trust this browser for 90 days')
+      await expect(page.locator('#link aside')).toContainText('Settings → Privacy')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await page.locator('header .brand').click()
+      await page.locator('footer a[href="#read-rules"]').click()
       await expect(page.locator('#read-rules')).toContainText('Settings → Privacy')
       await page.locator('#read-rules a').click()
       await expect(page.locator('#counts')).toHaveAttribute('open', '')
-      await page.locator('footer a[href="#project"]').click()
+      await expect(page.getByRole('link', { name: 'Source code', exact: true })).toHaveAttribute(
+        'href',
+        'https://github.com/joshi-kaushal/sift',
+      )
+      await page.locator('#project summary').click()
       await expect(page.locator('#project p')).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       expect(

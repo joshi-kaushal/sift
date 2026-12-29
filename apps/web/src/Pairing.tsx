@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, LogOut, ShieldCheck, Smartphone } from 'lucid
 import { linkSchema, ownerSchema, type LinkState } from '@sift/shared'
 import { Modal } from './ui'
 import { InstallButton } from './Install'
+import { TrustedBrowsers } from './TrustedBrowsers'
 import { PhoneLink } from './PhoneLink'
 import './pairing.css'
 
@@ -10,7 +11,7 @@ import { linkRequest as request } from './linkRequest'
 import { Personal } from './Personal'
 import { useReplies } from './useReplies'
 import { ReadPrivacy, useReadPrivacy } from './readPrivacy'
-type Owner = { setup: boolean; signedIn: boolean; totp?: boolean }
+type Owner = ReturnType<typeof ownerSchema.parse>
 
 export function Pairing() {
   const privacy = useReadPrivacy()
@@ -58,7 +59,10 @@ export function Pairing() {
         if (serving && loaded) setUpdateAvailable(serving !== loaded)
         if (!signedIn) {
           const result = ownerSchema.parse(await response.json())
-          if (!stopped) account(result)
+          if (!stopped) {
+            account(result)
+            if (result.signedIn && result.trusted) browse(true)
+          }
           return
         }
         const result = linkSchema.parse(await response.json())
@@ -128,7 +132,7 @@ export function Pairing() {
       await request(path, data)
       if (path === 'login') {
         reach(true)
-        account({ setup: false, signedIn: true })
+        account({ setup: false, signedIn: true, totp: owner?.totp })
       } else if (path === 'start') show(false)
       else {
         clearReplies()
@@ -172,6 +176,7 @@ export function Pairing() {
     void act('login', {
       code: values.get('code')?.toString().trim(),
       otp: values.get('otp')?.toString().trim(),
+      trust: values.has('trust') || undefined,
       passphrase: values.get('passphrase'),
     }).finally(() => {
       signingIn.current = false
@@ -261,6 +266,15 @@ export function Pairing() {
                 <small>At least 14 characters. Use a separate passphrase for Sift.</small>
               )}
             </label>
+            {owner.totp && (
+              <label className="trust-browser">
+                <input name="trust" type="checkbox" disabled={busy} />
+                <span>
+                  Trust this browser for 90 days
+                  <small>Anyone with access to this browser can read and send messages.</small>
+                </span>
+              </label>
+            )}
             {owner.totp && (
               <label htmlFor="authenticator">
                 Authenticator code
@@ -386,6 +400,7 @@ export function Pairing() {
                 )}
               </>
             )}
+            {owner.totp && !sharing && <TrustedBrowsers />}
             <div className="pair-footer">
               <button className="pair-secondary" disabled={busy} onClick={() => act('signout', {})}>
                 <LogOut size={16} />

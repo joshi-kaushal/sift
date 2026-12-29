@@ -101,7 +101,7 @@ export function Notifications() {
     <div>
       <p>
         Silent alerts on this device when the inbox is closed, even after you close Sift. They stop
-        when you sign out, your eight-hour session ends or the server restarts.
+        when you sign out, your session expires or the server restarts.
       </p>
       {saved && !saved.publicKey ? (
         <p role="status">This server hasn’t configured Web Push.</p>

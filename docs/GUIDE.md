@@ -78,7 +78,13 @@ After signing in, choose **Open personal chats**. The inbox starts in **Personal
 
 Open a conversation and scroll up for older messages. When the linked device only has one message, check the phone for earlier history. Names and profile pictures can be missing. Sift shows initials when a thumbnail is unavailable.
 
-While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching apps or tabs keeps the conversation and draft in memory. Sift checks your session on return. Recording stops and unsent voice notes are discarded when you leave. Use the back arrow beside Sift to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
+While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching apps or tabs keeps the conversation and draft in memory. Sift checks your session on return. Recording stops and unsent voice notes are discarded when you leave. Use the back arrow beside Sift to manage the device or sign out. Ordinary sessions last eight hours or until the server restarts.
+
+### Trust a private browser
+
+On the public HTTPS sign-in page, enter your passphrase and optionally select **Trust this browser for 90 days** before entering the six-digit code. The last digit submits the form. Use this only on a private, screen-locked device. Anyone with access to that browser profile can read and send messages. Trust is specific to that browser and address, expires 90 days from sign-in, and survives closing the app and restarting the server. Sift reopens Personal without selecting a conversation. Clearing site data or changing either owner credential requires signing in again.
+
+Choose **Manage device → Sign out** to end access here. If you lose a device, sign in elsewhere and open **Manage device → Trusted browsers**. Identify the other browser by sign-in time, choose **Revoke access** and confirm. This keeps WhatsApp linked. Unlinking signs out all browsers. You can trust up to 16 browsers. Adding another signs out the oldest trusted browser.
 
 ### Install Sift
 
@@ -128,7 +134,7 @@ Open **Settings → Notifications** in the linked app. Personal chats, group cha
 
 - Mute or archive a chat **in Sift** to silence it. WhatsApp mute settings do not sync to Sift.
 - Sift requests silent alerts while this browser’s inbox is closed. Clicking one returns to Sift without selecting a conversation. A busy chat can produce a single alert for its latest message. Alerts can replace an earlier alert of the same type.
-- The server can send Web Push while the tab or installed app is closed. It needs a running server, connected gateway and active Sift sign-in. Alerts stop on sign-out, unlink, session expiry (eight hours after login) or a Sift server restart. Enable alerts again after signing in. An alert already sent may still arrive.
+- The server can send Web Push while the tab or installed app is closed. It needs a running server, connected gateway and active Sift sign-in. Alerts stop on sign-out, unlink, session expiry or a Sift server restart. Enable alerts again after signing in. An alert already sent may still arrive.
 - Use a browser that supports [Web Push](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) on localhost or HTTPS. On iPhone and iPad use a [Home Screen web app](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) on iOS or iPadOS 16.4 or later. Browser policies, operating system settings and connectivity affect delivery. Closed-app delivery still needs verification on real devices.
 
 For self-hosting, put `SIFT_PUSH_CONTACT=https://your-domain.example/contact` in the ignored `.local/pairing/push.env` file, replacing the example with your public contact page or a `mailto:` URI. Recreate the Sift app service to load the setting. Leave it unset to disable Web Push. See [Web Push privacy](SECURITY.md#web-push-privacy).

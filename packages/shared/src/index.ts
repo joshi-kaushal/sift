@@ -96,8 +96,19 @@ export const ownerSchema = z.object({
   setup: z.boolean(),
   signedIn: z.boolean(),
   totp: z.boolean().optional(),
+  trusted: z.literal(true).optional(),
 })
+export const trustLifetime = 90 * 24 * 60 * 60 * 1000
+export const revokeBrowser = z.strictObject({ id: z.uuid() })
+const browser = revokeBrowser.extend({ expiresAt: z.int().positive() })
+export const browserList = z.array(browser.extend({ current: z.boolean() })).max(16)
+export type BrowserList = z.infer<typeof browserList>
+export const trustedSnapshot = z
+  .array(browser.extend({ hash: z.string().regex(/^[a-f0-9]{64}$/) }))
+  .max(16)
+export type TrustedRecord = z.infer<typeof trustedSnapshot>[number]
 export const loginSchema = z.strictObject({
+  trust: z.literal(true).optional(),
   passphrase: z.string().min(14).max(256),
   code: z.string().max(96).optional(),
   otp: z

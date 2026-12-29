@@ -70,6 +70,24 @@
   font-weight: 400;
   overflow-wrap: anywhere;
 }
+.pair-card .trust-browser {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.trust-browser input {
+  flex: none;
+  margin: 2px 0;
+  padding: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--action);
+}
+.trust-browser small {
+  display: block;
+  margin-top: 2px;
+}
 .pair-action {
   justify-content: center;
   margin-top: 24px;

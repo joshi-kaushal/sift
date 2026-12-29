@@ -96,6 +96,14 @@ On a trusted computer with dependencies installed, run `npm run build:core` then
 
 The server requires both factors for every new public session. The [TOTP verification window](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html) allows one adjacent step either side. The last accepted counter is written before issuing the session. Keep it across restarts. After restoring an older snapshot, keep access closed until earlier codes expire. The existing five-attempt limiter is shared across the instance. Check edge throttling and lockout recovery before launch. There is no public reset flow. Recover via the operator account using protected backups or replace the affected credentials and restart the service. Preserve the gateway key during owner credential rotation.
 
+### Trusted browsers
+
+Public sign-in can issue a fixed 90-day session only after successful passphrase and authenticator verification and explicit opt-in. Otherwise the eight-hour in-memory lifetime applies. Use a private browser on a locked device. Possession of the cookie allows reading and sending until revocation or expiry. Trust does not renew on use. A browser can revoke a different trusted login under **Manage device → Trusted browsers**. Sign out removes local trust. Unlinking revokes all sessions before contacting the gateway, even if its response is lost.
+
+Protect the single-writer owner volume. The authenticated snapshot at `/sift/state/otp-counter.browsers` holds at most 16 origin-bound token hashes, random management IDs and expiry times. It contains no cookie, message data or permissions. The API rejects snapshots from a different origin or owner configuration. Restarting requires fresh chat access checks and clears Web Push subscriptions.
+
+**Recovery and rollback.** Never restore a previous trust snapshot. A backup could re-enable a revoked cookie. Exclude `otp-counter.browsers` and its temporary `.next` file from recovery. To invalidate every browser, stop the API and retire these files before restarting it. Preserve the separate `otp-counter` replay counter. Follow this procedure when rolling back to a build without trust support or when changing credentials.
+
 ## Isolated app recovery rehearsal
 
 Run this from the project root in PowerShell with Linux containers. The build uses the app Dockerfile. The rehearsal runs a disposable copy without a network, host ports, mounted files or existing volumes. It generates fictional credentials inside the container. Never pass a pairing environment file or mount a real volume here.

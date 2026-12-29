@@ -4,6 +4,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+- On a private device, opt into 90 days of browser access after public two-factor sign-in. Reopen Personal directly and revoke other trusted sessions under **Manage device → Trusted browsers**. Ordinary sessions still expire after eight hours or a server restart.
+
 - Sign in automatically when you enter or paste a six-digit authenticator code with a valid-length passphrase.
 
 - Resume your conversation after switching apps or tabs. Sift checks your session on return and keeps background tabs from sending read receipts.
