@@ -74,7 +74,7 @@ Right-click a chat or hold it on a touchscreen to pin, mute or archive it. Use t
 
 ### Browse chats
 
-After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to open a group and send a text. Each page filters up to 30 recent gateway chats. Use **Load more chats** even if the current page has no matches. Typing in the sidebar filters loaded chat names in the selected tab. [Message search](#find-a-message) can look beyond that list.
+After signing in, choose **Open personal chats**. The inbox starts in **Personal**. Choose **All** or **Groups** to open a group and send a text. Each page filters up to 30 recent gateway chats. Search by name in the selected tab. More chats load as you scroll or search. Use **More results** to advance manually when needed. [Message search](#find-a-message) can look beyond that list.
 
 Open a conversation and scroll up for older messages. When the linked device only has one message, check the phone for earlier history. Names and profile pictures can be missing. Sift shows initials when a thumbnail is unavailable.
 
@@ -151,11 +151,17 @@ Sift stores encrypted preferences on the private server. Signing out or restarti
 
 ### Send a personal text
 
-Open an existing chat or choose **New chat** beside the refresh button. Search saved contacts by name or available phone number. Spaces, parentheses, dots and dashes in a phone number are fine. The picker uses named personal contacts synced to the linked device. For large directories, choose **Load more contacts** to extend the search.
+Open an existing chat or choose **New chat** beside the refresh button. Search saved contacts by name or available phone number. Spaces, parentheses, dots and dashes in a phone number are fine. The picker uses named personal contacts synced to the linked device. More results load as you type or scroll. Contact names and phone numbers are matched in your browser.
 
 Selecting someone opens available history without sending anything. A contact can have no synced messages even if older ones exist on your phone. Check the recipient before sending. The composer sends **real WhatsApp messages from your linked account**. Click the arrow or press Enter on desktop. Shift+Enter starts a new line. On a phone, Enter starts a new line and the send arrow sends the message. In-memory drafts survive chat switches and disappear on reload or sign-out. Offline sending is disabled.
 
+Use `*bold*`, `_italics_`, `~strikethrough~` or backticks for code. Begin a line with `- ` for a bullet or `> ` for a quotation. Messages are sent with the characters you typed. Sift formats them for display and treats HTML as text.
+
 To quote a sent or received message, including a file, photo or voice note, hover anywhere across its row and choose **Reply to message**. On a touchscreen, tap the row to reveal the controls. Keyboard users can Tab to the reply arrow. Check the excerpt above the composer, then type and send. Cancel the quote with **×** or Escape to keep your typed draft. The selection follows the draft if you switch chats.
+
+Select a linked quote to highlight the original. **Back to reply** returns you to the message you were reading. Sift checks up to ten additional pages of synced history. Missing or ambiguous originals may be unavailable. Status and view-once replies have no jump.
+
+Up to four consecutive photos from one sender within a minute can appear together. A grid is a visual grouping. Each tile has its own caption and message actions. Open a tile to request the original.
 
 If Sift shows **Delivery unknown**, check the phone before resending. Sift will try to match the message in recent history by ID. It never retries a send automatically. Resending uses the original quote and creates a new message that may duplicate the first one.
 
@@ -165,7 +171,7 @@ Hover over the message row or tap it on a touchscreen, then select **…** next 
 
 - **Edit message** updates your own plain text within [15 minutes of sending](https://about.fb.com/news/2023/05/edit-whatsapp-messages/). If time runs out, you can copy your edit before closing the editor. Your composer draft stays separate. Messages with mentions and attachment captions cannot be edited here.
 - **Delete for everyone** asks WhatsApp to revoke your own message after confirmation. Check the conversation and preview first. Recipients may have already read or saved it.
-- **Forward message** sends an eligible text or verified attachment to one other existing conversation. Choose Personal or Groups, search the loaded chats, check the destination and select **Forward**. Sift uses WhatsApp forwarding without downloading the attachment to your browser. View-once media is excluded.
+- **Forward message** sends an eligible text or verified attachment to up to five other existing chats. Pick people or groups, choose **Review**, confirm any groups and select **Forward**. One confirmed choice opens that chat. Multiple successes leave the original chat open. If any result is uncertain, check WhatsApp before repeating it. Sift uses WhatsApp forwarding without downloading the attachment to your browser. View-once media is excluded.
 
 The gateway can reject older or unavailable messages. If Sift cannot confirm a change, check your phone before trying again. Sift remembers observed edits and deletions in server memory for up to eight hours. After a restart, expiry or a missed update, the gateway's synced history determines what appears. Live phone verification is still pending.
 
@@ -211,7 +217,7 @@ Small WebP stickers load automatically when visible in an open personal or group
 
 - In personal and group chats, photos with a synced thumbnail appear directly in the conversation. The small preview can look soft. Tap it to open the original JPEG or PNG up to 8 MiB. If there’s no usable preview, select **View photo**. Sift skips view-once messages, photos quoting other media and files without verifiable metadata. If WhatsApp can no longer supply the file, check your phone.
 - Keep the inbox open to receive new reactions on personal and group messages. Your reaction is labeled **You**. Sift remembers observed reactions and removals across refreshes and app restarts for up to 30 days in a [bounded encrypted cache](SECURITY.md#data-handling). Unlinking clears it. The gateway omits reactions from history, so earlier losses and changes missed while disconnected cannot be recovered. A missed removal can leave a stale reaction visible.
-- Hover over the message row or tap it on a touchscreen to reveal the **smile-plus**. Check the preview and pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer inserts an emoji into your draft. If Sift cannot confirm a reaction, check WhatsApp before trying again.
+- Hover over the message row or tap it on a touchscreen to reveal the **smile-plus**. Check the preview and pick an emoji to send it immediately. Reopen the picker to change it or select **Remove my reaction**. The smiley in the composer inserts an emoji at your cursor or replaces selected text. Search by name, switch categories or choose a skin tone. **More emoji** opens the same catalog for reactions. The device font determines which symbols are visible. If Sift cannot confirm a reaction, check WhatsApp before trying again.
 
 ### New messages, ticks and read receipts
 

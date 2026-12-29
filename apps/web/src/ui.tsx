@@ -32,11 +32,13 @@ export function Modal({
   children,
   onClose,
   anchor,
+  onKeyDown,
 }: {
   title: string
   children: ReactNode
   onClose: () => void
   anchor?: HTMLElement
+  onKeyDown?: ComponentProps<'div'>['onKeyDown']
 }) {
   const [box, panel] = useState<HTMLDivElement | null>(null)
   useLayoutEffect(() => {
@@ -86,7 +88,12 @@ export function Modal({
           }}
           onEscapeKeyDown={() => anchor?.focus({ preventScroll: true })}
           onKeyDown={(event) => {
-            if (!anchor || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key))
+            onKeyDown?.(event)
+            if (
+              event.defaultPrevented ||
+              !anchor ||
+              !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)
+            )
               return
             const actions = Array.from(
               event.currentTarget.querySelectorAll<HTMLElement>(

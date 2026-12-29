@@ -1,3 +1,4 @@
+import { allowedReactions } from './emoji.js'
 import express from 'express'
 import { createHash, randomBytes } from 'node:crypto'
 import type { fileOwner, publicOwner } from './owner.js'
@@ -600,7 +601,7 @@ export function createLinkApp(
       })
       routes.post('/reaction', async (req, res) => {
         const parsed = reactionQuery.safeParse(req.body)
-        if (!parsed.success) {
+        if (!parsed.success || !allowedReactions.has(parsed.data.reaction)) {
           res.sendStatus(400)
           return
         }

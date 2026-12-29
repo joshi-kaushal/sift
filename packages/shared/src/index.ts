@@ -130,6 +130,7 @@ const previewSchema = z.object({
 })
 export type PhotoPreview = z.infer<typeof previewSchema>
 const quoteSchema = z.object({
+  id: id.optional(),
   kind: z.enum(['status', 'viewOnce']).optional(),
   text: z.string().min(1).max(240),
   from: z.enum(['me', 'them']).optional(),
@@ -162,6 +163,9 @@ const base = z.object({
   deleted: z.literal(true).optional(),
   canQuote: z.literal(true).optional(),
   quote: quoteSchema.optional(),
+  // Equality hints for navigation only. Never a grant for any message action.
+  originKeys: z.array(id).max(2).optional(),
+  replyKey: id.optional(),
   newInSift: z.boolean().optional(),
   receiptEligible: z.boolean().optional(),
   operationId: z.uuid().optional(),
@@ -237,7 +241,7 @@ export const reactions = [
   '😅',
 ] as const
 export const reactionQuery = photoQuery.extend({
-  reaction: z.union([z.enum(reactions), z.literal('')]),
+  reaction: z.string().max(32),
   operationId: z.uuid(),
 })
 export type ReactionRequest = z.infer<typeof reactionQuery>

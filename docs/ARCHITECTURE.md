@@ -62,7 +62,7 @@ After 600 ms of stable focus at the end of the newest message, the browser sends
 
 ## Message actions
 
-`POST /api/link/action` accepts a selected action, chat and message IDs, expected display text and a fresh operation UUID. Edits include replacement text. Forwarding includes one other listed destination. Verify the source grant and session, check the destination history without granting access, recheck group posting permissions and fetch the exact source with media disabled. Recheck ownership, kind, text, serialized ID and authorization. Forwarding requires the actual stored version to agree with the visible version. Dispatch once using the installed [gateway contract](PHASE-0.md#unpaired-checks).
+`POST /api/link/action` accepts a selected action, chat and message IDs, expected display text and a fresh operation UUID. Edits include replacement text. Each forward request includes one other listed destination. The browser confirms up to five at once and sends one request per chat with a separate operation ID. Verify the source grant and session, check the destination history without granting access, recheck group posting permissions and fetch the exact source with media disabled. Recheck ownership, kind, text, serialized ID and authorization. Forwarding requires the actual stored version to agree with the visible version. Dispatch once using the installed [gateway contract](PHASE-0.md#unpaired-checks).
 
 Validate outgoing acknowledgements against the destination. Forwarding also requires the reserved token. Never use an edit or revoke acknowledgement as a replacement message ID. Use the original ID to update the bubble. A successful action signals a refresh to open browsers. A lost response leaves the result uncertain.
 
@@ -166,3 +166,9 @@ The linked server hashes the public entry HTML containing Vite’s asset names. 
 ## Linked browser origins
 
 The local profile allows localhost and optionally one [private HTTPS origin](SECURITY.md#private-https-origin). Only loopback can initialize a local owner. The [public profile](SECURITY.md#railway-public-sign-in) accepts exactly one HTTPS host and has no interactive owner setup. Require a passphrase and time-based code, serialize verification and persist the accepted counter before setting a host-only `__Host-sift` cookie. Match the request Host exactly and require the corresponding Origin on mutations. Ignore forwarded host headers. Require same-origin fetch metadata when supplied. Index server sessions by a hash of the origin and random cookie token.
+
+## Conversation rendering and navigation
+
+The gateway adapter derives opaque equality hints from the chat, source token, media kind and any verified group participant. The hints support navigation only. They never grant an action or authorize a fetch by ID. A user-selected quote looks for one eligible match in this chat, continuing through at most ten additional history pages and stopping on repeated cursors. Status and view-once replies remain labels. A reply created locally can use its known source ID.
+
+Render fixed React elements for recognized formatting. Preserve the original text for sending, editing, copying and checking action preconditions. Group consecutive eligible photos visually while retaining an independent bubble per message. Window long histories in measured blocks and map mounted bubbles to logical indexes. A search result or quote target can mount its block before scrolling. Keep action and media authorization on the server.

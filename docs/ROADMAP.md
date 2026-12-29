@@ -2,9 +2,13 @@
 
 The first usable release is **personal text**. The mock build is a development checkpoint. Phases describe engineering order and may contain follow-up work beyond that first release.
 
+## Conversation improvements · 1.0.1
+
+The [1.0.1 branch](releases/v1.0.1.md) adds formatting, quoted navigation, a searchable emoji picker, photo grids, virtualized history and progressive contact and chat discovery. Forward to up to five confirmed chats. Check the new interactions on a phone and verify live forwarding on an approved secondary account. Forwarding captions are deferred.
+
 ## Stable scope · 1.0.0
 
-The [first stable release](releases/v1.0.0.md) adds optional 90-day trust on private browsers, session-checked chat resumption, desktop input focus and touch keyboard improvements. Verify the on-screen keyboard and read behavior on real phones. Further rendering and formatting, expanded emoji, automatic contact paging, photo grouping, virtualized history, quoted-message navigation and forwarding improvements follow separately.
+The [first stable release](releases/v1.0.0.md) adds optional 90-day trust on private browsers, session-checked chat resumption, desktop input focus and touch keyboard improvements. Verify the on-screen keyboard and read behavior on real phones. See the 1.0.1 scope above for follow-up work.
 
 ## Current priorities
 

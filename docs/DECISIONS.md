@@ -249,3 +249,19 @@ Supersede D13’s rule to close the inbox whenever the tab is hidden. Retain the
 Keep D40’s passphrase and authenticator for every new public login. Auto-submit the completed code. To avoid repeated app switching, offer a fixed 90-day trusted browser session before code entry. Keep the default session at eight hours in memory. Reopen Personal directly for returning trusted browsers and leave every thread closed. Individual revocation is available on the device screen. Browser access is a bearer credential, so trust is opt-in and limited to private devices.
 
 Use the existing owner volume and one API writer. Replace a bounded, authenticated snapshot on trust changes. Keep cookies, chat permissions, notifications and content out of it. This adds a small synchronous file operation to durable session changes and avoids database deployment. Follow the [restore rules](SECURITY.md#trusted-browsers) to prevent previously revoked access from returning.
+
+## D51 · Forward to up to five reviewed chats
+
+Extend D29 to a selection of up to five existing destinations. Review the full list and require an additional confirmation for groups. Use one native forward and a unique operation ID per recipient, preserving all server-side source and destination checks. Show partial outcomes without automatic retries. Keep the original content intact, without sending a separate caption. Only navigate when exactly one chat was chosen and confirmed.
+
+## D52 · Local emoji data
+
+Use the pinned English catalog from emoji-picker-element-data in both the browser and the API. Load its separate browser chunk when a picker opens, search in memory and use the system emoji font. This avoids an external service, persistent usage history and a duplicate picker framework. The API accepts only complete catalog entries or removal, excluding standalone modifiers. Older device fonts may lack newer glyphs.
+
+## D53 · Group photos visually
+
+The synced message contract has no album identifier. Present up to four consecutive photos from one sender within 60 seconds of the first as a grid. Require a matching member ID for incoming group photos. Split at the new-message divider, date changes and quoted or restricted media. Keep each bubble, caption, read eligibility and action target independent. Never fetch originals to build the grid.
+
+## D54 · Window long threads without changing the read boundary
+
+Keep fetched history in memory for search, quote lookup and the current draft. After 60 rows, measure blocks of 15 and unmount distant rows while reserving their height. Keep the prepend boundary, end, navigation targets, active media and focused controls available. This uses the browser’s intersection observer without another runtime dependency. A visible bubble maps to its logical message index. Read requests still require the actual newest message and focused, visible content.

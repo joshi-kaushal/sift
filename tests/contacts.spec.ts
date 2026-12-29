@@ -37,9 +37,11 @@ for (const width of [390, 1366]) {
         const path = url.pathname.split('/').at(-1)!
         if (path === 'contacts') {
           if (++loads === 1) return route.fulfill({ status: 502 })
-          const next = url.searchParams.get('offset') === '200'
+          const offset = Number(url.searchParams.get('offset'))
+          expect([...url.searchParams.keys()]).toEqual(['offset'])
+          const last = offset === 2200
           return route.fulfill({
-            json: { contacts: next ? [sam] : [taylor], next: next ? null : 200 },
+            json: { contacts: last ? [sam] : [taylor], next: last ? null : offset + 200 },
           })
         }
         if (path === 'contact') {

@@ -1,3 +1,4 @@
+import { EmojiPalette } from './EmojiPalette'
 import { Demo } from './demo'
 import { useContext, useRef, useState } from 'react'
 import { reactions, reactionResult, type Message } from '@sift/shared'
@@ -18,9 +19,11 @@ export function ReactionPicker({
   anchor?: HTMLElement
 }) {
   const [status, setStatus] = useState<'ready' | 'sending' | 'unknown'>('ready')
+  const [expanded, expand] = useState(false)
   const demo = useContext(Demo)
   const submitted = useRef(false)
   async function send(reaction: string) {
+    if (!online || (reaction && reaction === message.myReaction)) return
     if (demo) {
       demo.react(message, reaction)
       changed(reaction)
@@ -45,24 +48,33 @@ export function ReactionPicker({
     }
   }
   return (
-    <Modal anchor={anchor} title="React to message" onClose={close}>
+    <Modal anchor={expanded ? undefined : anchor} title="React to message" onClose={close}>
       <blockquote className="reaction-preview">{message.text}</blockquote>
       {status === 'ready' ? (
         <>
           {!online && <p>Offline. Reconnect to react.</p>}
-          <div className="reaction-options">
-            {reactions.map((value) => (
-              <button
-                key={value}
-                aria-label={'React with ' + value}
-                aria-pressed={message.myReaction === value}
-                disabled={!online || message.myReaction === value}
-                onClick={() => void send(value)}
-              >
-                {value}
+          {expanded ? (
+            <EmojiPalette choose={(value) => void send(value)} />
+          ) : (
+            <>
+              <div className="reaction-options">
+                {reactions.map((value) => (
+                  <button
+                    key={value}
+                    aria-label={'React with ' + value}
+                    aria-pressed={message.myReaction === value}
+                    disabled={!online || message.myReaction === value}
+                    onClick={() => void send(value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <button className="remove-reaction" disabled={!online} onClick={() => expand(true)}>
+                More emoji
               </button>
-            ))}
-          </div>
+            </>
+          )}
           {message.myReaction && (
             <button className="remove-reaction" disabled={!online} onClick={() => void send('')}>
               Remove my reaction {message.myReaction}

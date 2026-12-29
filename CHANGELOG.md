@@ -4,6 +4,17 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+### [1.0.1](docs/releases/v1.0.1.md) · In review
+
+- Read bold, italic, struck-through, code, list and quoted text in conversations. Message contents stay plain text on the wire.
+- Select a quoted message to find its original in synced history, then return to the reply.
+- Load more chat, contact and forwarding results automatically while searching or scrolling. Contact searches remain local.
+- Review up to five forward destinations. Confirm groups explicitly, open a single destination on success and check individual outcomes when needed.
+- Search the full local emoji catalog, pick a skin tone and insert at the cursor or react to a message.
+- Group up to four nearby photos from the same sender while keeping each caption and action separate. Switch between photos in the viewer with arrows, keyboard keys, dots or swipe.
+- Keep long conversations responsive by rendering nearby messages and preserving your place when earlier history loads.
+- Use subtle feedback for selection, dialogs and quote navigation. Follow the device’s reduced motion preference.
+
 ## 1.0.0 · 2026-12-29
 
 [Release notes](docs/releases/v1.0.0.md) · [Upgrade and recovery](docs/SECURITY.md#trusted-browsers)

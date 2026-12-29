@@ -176,3 +176,13 @@ it('quotes received media and confirmed sends only within the original session a
     linkPreviewHighQuality: false,
   })
 })
+
+it('links a quote to the original on another history page without copying gateway fields', async () => {
+  const rows: unknown[] = [{ ...outgoing, replyTo }]
+  const inbox = createInbox('fixture', async () => Response.json(rows))
+  const [reply] = (await inbox.history({ chatId })).messages
+  rows[0] = incoming
+  const [source] = (await inbox.history({ chatId })).messages
+  expect(source.originKeys).toContain(reply.replyKey)
+  expect(JSON.stringify(reply)).not.toMatch(/private|participant|ORIGINAL/)
+})

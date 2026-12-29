@@ -1,7 +1,7 @@
 {
   "name": "sift-api",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "AGPL-3.0-only",
   "type": "module",
   "dependencies": {
@@ -9,7 +9,8 @@
     "@sift/whatsapp-adapter": "*",
     "express": "^5",
     "otpauth": "9.6.0",
-    "web-push": "^4.0.0"
+    "web-push": "^4.0.0",
+    "emoji-picker-element-data": "1.9.0"
   },
   "devDependencies": {
     "@types/express": "^5",

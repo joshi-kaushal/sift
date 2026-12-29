@@ -21,8 +21,6 @@ export function useViewed(
     const messages = page.messages
     const newest = messages.at(-1)
     if (!newest) return
-    const nodes = [...el.querySelectorAll<HTMLElement>('[data-bubble]')]
-    if (nodes.length !== messages.length) return
     let timer: number
     let stopped = false
     const check = () => {
@@ -44,22 +42,28 @@ export function useViewed(
           rect.bottom <= Math.min(window.innerHeight, bounds.bottom) + 1
         )
       }
-      const last = nodes[nodes.length - 1].getBoundingClientRect()
+      // Only mounted bubbles can be read. Their logical indexes survive windowing.
+      const nodes = [...el.querySelectorAll<HTMLElement>('[data-bubble]')]
+      const tail = nodes.at(-1)
+      if (!tail || Number(tail.dataset.messageIndex) !== messages.length - 1) return
+      const last = tail.getBoundingClientRect()
+      const rowEnd = tail.closest('.photo-set')?.getBoundingClientRect().bottom ?? last.bottom
       // A long message can fill more than the entire viewport. Reaching its end
       // advances the local badge, but only fully visible bubbles qualify for receipts.
       if (
         last.width <= 0 ||
         last.height <= 0 ||
         last.bottom <= Math.max(0, bounds.top) ||
-        last.bottom > Math.min(window.innerHeight, bounds.bottom) + 1
+        rowEnd > Math.min(window.innerHeight, bounds.bottom) + 1
       )
         return
       const ids: string[] = []
-      for (let i = Math.max(0, nodes.length - 30); i < nodes.length; i++) {
-        const m = messages[i]
+      for (const node of nodes.slice(-30)) {
+        const m = messages[Number(node.dataset.messageIndex)]
+        if (!m) continue
         if (
           m.from !== 'them' ||
-          !visible(nodes[i]) ||
+          !visible(node) ||
           (!m.newInSift && !(receipts && m.receiptEligible))
         )
           continue

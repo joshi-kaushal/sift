@@ -320,3 +320,10 @@ it('does not replay a reaction after a dropped response', async () => {
   expect(await live.react(input, () => true)).toBe(false)
   expect(transport).toHaveBeenCalledOnce()
 })
+
+it('allows complete emoji sequences and removal but never arbitrary reaction text', async () => {
+  const { allowedReactions } = await import('../apps/api/src/emoji.js')
+  for (const symbol of ['', '👋🏾', '🥑', '🏳️‍🌈', '👨‍👩‍👧‍👦']) expect(allowedReactions.has(symbol)).toBe(true)
+  for (const invalid of ['Hello', '🔥🔥', '🏻', '<img>'])
+    expect(allowedReactions.has(invalid)).toBe(false)
+})

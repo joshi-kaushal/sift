@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { personalKey } from './reactions.js'
 import { download } from './download.js'
 import { z } from 'zod'
 import {
@@ -396,6 +398,20 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
           return message
         })
         .filter((row) => row !== null)
+      // Never parse gateway IDs in the browser or expose the quoted participant.
+      const group = groupId.safeParse(chatId).success
+      const ref = (token: string, media: boolean, author?: string) =>
+        createHash('sha256')
+          .update(JSON.stringify([chatId, token, media, author]))
+          .digest('base64url')
+      for (const message of messages) {
+        if (message.type === 'attachment' ? message.viewOnce : !message.canQuote) continue
+        const key = group ? groupKey(message.id, chatId) : personalKey(message.id)
+        if (!key || key.mine !== (message.from === 'me')) continue
+        const media = message.type === 'attachment'
+        message.originKeys = [ref(key.token, media)]
+        if ('participant' in key) message.originKeys.push(ref(key.token, media, key.participant))
+      }
       // GOWS returns only the stanza token in replyTo.id. Label the author only
       // when the token and kind identify a unique original on this page.
       for (const message of messages) {
@@ -424,6 +440,12 @@ export function createInbox(key: string, transport: typeof fetch = fetch) {
           if (sources[0].sender) message.quote.sender = sources[0].sender
           if (reply.hasMedia) message.quote.text = quoteExcerpt(sources[0].text)
         }
+        if (message.quote && !message.quote.kind)
+          message.replyKey = ref(
+            reply.id,
+            reply.hasMedia,
+            group ? reply.participant || undefined : undefined,
+          )
       }
       return pageSchema.parse({
         messages: mergeMessages([], messages),

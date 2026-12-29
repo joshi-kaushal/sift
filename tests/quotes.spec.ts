@@ -167,11 +167,17 @@ test('message actions keep drafts and require explicit confirmation', async ({ p
   await expect(button('Delete for everyone')).toHaveCount(0)
   await button('Forward message').click()
   await modal.getByText('Lee', { exact: true }).click()
+  await button('Review').click()
   await expect(modal).toContainText('Lee')
   expect(requests).toHaveLength(1)
   await button('Forward').click()
-  await expect(modal).toContainText('Forwarded to Lee')
-  await button('Close').click()
+  await expect(modal).toHaveCount(0)
+  await expect(page.locator('.thread header')).toContainText('Lee')
+  await page.getByLabel('Back to chats').click()
+  await page.locator('.chat-row').filter({ hasText: 'Alex' }).click()
+  await expect(draft).toHaveValue('Keep this draft')
+  // Reopening retrieves the original fixture from history. Confirm against what is visible.
+  await expect(mine).toContainText('Maybe!')
   await menu(mine)
   await button('Delete for everyone').click()
   await expect(modal).toContainText('This cannot be undone')
@@ -185,13 +191,14 @@ test('message actions keep drafts and require explicit confirmation', async ({ p
   await menu(incoming)
   await button('Forward message').click()
   await modal.getByText('Lee', { exact: true }).click()
+  await button('Review').click()
   await button('Forward').click()
   await expect(modal).toContainText('Check WhatsApp')
   await expect(button('Forward')).toHaveCount(0)
   expect(requests).toMatchObject([
     { action: 'edit', messageId: 'true_101@lid_NEXT', text: 'Yes please' },
     { action: 'forward', messageId: 'false_101@lid_FIRST', destination: '222@lid' },
-    { action: 'delete', messageId: 'true_101@lid_NEXT', expected: 'Yes please' },
+    { action: 'delete', messageId: 'true_101@lid_NEXT', expected: 'Maybe!' },
     { action: 'forward', destination: '222@lid' },
   ])
   expect(sends).toEqual([])
@@ -344,4 +351,218 @@ test.describe('touch message controls', () => {
     await expect(page.locator('.delivery')).toContainText('Delivery unknown')
     expect(sends.map((m) => m.replyTo)).toEqual(['true_101@lid_NEXT'])
   })
+})
+
+test('a quote finds an earlier page, highlights the original and returns to the reply', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 760 })
+  await linked(page)
+  const chatId = '101@lid'
+  const line = {
+    chatId,
+    from: 'them',
+    type: 'text',
+    at: 1,
+    id: 'earlier',
+    text: '*Original*',
+    originKeys: ['hint'],
+  }
+  let reads = 0
+  await page.route('**/api/link/history', (route) => {
+    reads++
+    const older = route.request().postDataJSON().before
+    return route.fulfill({
+      json: {
+        messages: older
+          ? [line]
+          : Array.from({ length: 24 }, (_, n) => ({
+              ...line,
+              originKeys: undefined,
+              id: 'm' + n,
+              at: n + 3,
+              text: 'Line ' + n,
+              ...(n === 23 ? { quote: { text: 'Original' }, replyKey: 'hint' } : {}),
+            })),
+        next: older ? null : '3:1',
+        earlierUnavailable: !!older,
+      },
+    })
+  })
+  await page.getByRole('button', { name: 'Back to chats', exact: true }).first().click()
+  await page.getByText('Alex', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'Go to original: Original' }).click()
+  const focus = page.locator('[data-spotlight]')
+  await expect(focus.locator('strong')).toHaveText('Original')
+  await expect(focus).toBeInViewport()
+  await page.getByRole('button', { name: 'Back to reply' }).click()
+  await expect(focus).toContainText('Line 23')
+  await expect(focus).toBeInViewport()
+  expect(reads).toBe(2)
+})
+test('forward selection is capped, confirms groups and distinguishes uncertain outcomes', async ({
+  page,
+}) => {
+  await linked(page)
+  const requests: MessageAction[] = []
+  await page.route('**/api/link/personal?**', (route) => {
+    const group = route.request().url().includes('scope=Groups')
+    const chats = Array.from({ length: 6 }, (_, i) => ({
+      id: group ? 100 + i + '@g.us' : 300 + i + '@lid',
+      name: (group ? 'Group ' : 'Friend ') + i,
+      kind: group ? 'group' : 'personal',
+      avatar: null,
+      last: null,
+    }))
+    return route.fulfill({ json: { chats, next: null } })
+  })
+  await page.route('**/api/link/action', (route) => {
+    requests.push(route.request().postDataJSON())
+    if (requests.length === 2) return route.abort()
+    if (requests.length === 3) return route.fulfill({ status: 403 })
+    return route.fulfill({ json: { ok: true } })
+  })
+  const row = page.locator('.row.them')
+  await row.hover()
+  await row.getByLabel('More message actions').click()
+  const modal = page.getByRole('dialog')
+  const click = (name: string) => modal.getByRole('button', { name, exact: true }).click()
+  await click('Forward message')
+  for (let i = 0; i < 4; i++) await modal.getByText('Friend ' + i, { exact: true }).click()
+  await click('Groups')
+  await modal.getByText('Group 0', { exact: true }).click()
+  await expect(modal.locator('.chat-row').nth(1)).toBeDisabled()
+  await click('Review')
+  await expect(modal.getByRole('button', { name: 'Forward', exact: true })).toBeDisabled()
+  expect(requests).toHaveLength(0)
+  await modal.getByRole('checkbox').check()
+  await click('Forward')
+  await expect(modal).toContainText('Check WhatsApp')
+  await expect(modal).toContainText('Declined')
+  expect(requests).toHaveLength(5)
+  expect(new Set(requests.map((r) => r.operationId)).size).toBe(5)
+  await click('Close')
+  await expect(page.locator('.thread header')).toContainText('Alex')
+})
+
+test('a confirmed multi-forward closes the dialog and keeps the source open', async ({ page }) => {
+  await linked(page)
+  const sent: string[] = []
+  await page.route('**/api/link/personal?**', (route) =>
+    route.fulfill({
+      json: {
+        next: null,
+        chats: ['Ada', 'Max'].map((name, i) => ({
+          id: 500 + i + '@lid',
+          kind: 'personal',
+          avatar: null,
+          last: null,
+          name,
+        })),
+      },
+    }),
+  )
+  await page.route('**/api/link/action', (route) => {
+    sent.push(route.request().postDataJSON().destination)
+    return route.fulfill({ json: { ok: true } })
+  })
+  const row = page.locator('.row.them')
+  await row.hover()
+  await row.getByLabel('More message actions').click()
+  const modal = page.getByRole('dialog')
+  for (const name of ['Forward message', 'Ada', 'Max', 'Review', 'Forward'])
+    await modal.getByRole('button', { name, exact: true }).click()
+  await expect(modal).toHaveCount(0)
+  expect(sent).toEqual(['500@lid', '501@lid'])
+  await expect(page.locator('.thread header')).toContainText('Alex')
+})
+
+test('full emoji search replaces selected text, restores the caret and sends one reaction', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 720 })
+  await linked(page)
+  const field = page.getByRole('textbox', { name: 'Message', exact: true })
+  await field.fill('A word here')
+  await field.evaluate((node: HTMLTextAreaElement) => node.setSelectionRange(2, 6))
+  await page.getByLabel('Emoji', { exact: true }).click()
+  await page.getByLabel('Search emoji').fill('waving hand')
+  await page.getByLabel('Skin tone').selectOption('4')
+  await page.getByRole('button', { name: 'waving hand 👋🏾', exact: true }).click()
+  await expect(field).toHaveValue('A 👋🏾 here')
+  await expect(field).toBeFocused()
+  await expect
+    .poll(() => field.evaluate((node: HTMLTextAreaElement) => node.selectionStart))
+    .toBe(6)
+  const reactions: string[] = []
+  await page.route('**/api/link/reaction', (route) => {
+    reactions.push(route.request().postDataJSON().reaction)
+    return route.fulfill({ json: { ok: true } })
+  })
+  const row = page.locator('.row.them')
+  await row.hover()
+  await row.getByLabel('React to message').click()
+  await page.getByRole('button', { name: 'More emoji' }).click()
+  await page.getByLabel('Search emoji').fill('avocado')
+  await page.getByRole('button', { name: 'avocado 🥑' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(reactions).toEqual(['🥑'])
+})
+
+test('motion is brief and reduced motion keeps instant feedback', async ({ page }) => {
+  await linked(page)
+  const toggle = page.getByLabel('Emoji', { exact: true })
+  const palette = page.locator('.emojis')
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    await toggle.click()
+    await expect(palette).toHaveCSS(
+      'animation-name',
+      reducedMotion === 'reduce' ? 'none' : 'panel-in',
+    )
+    await expect(page.locator('.row-actions').first()).toHaveCSS(
+      'transition-duration',
+      reducedMotion === 'reduce' ? '0s' : '0.1s',
+    )
+    await page.keyboard.press('Escape')
+    await expect(palette).toHaveCount(0)
+  }
+})
+
+test('incoming and sent formatting stays inline and never executes pasted markup', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 760 })
+  await linked(page)
+  const chatId = '101@lid'
+  const text = '*hello* _both_ ~ways~ <img src=x onerror=alert(1)>'
+  const incoming = { chatId, id: 'sample', from: 'them', at: 300, type: 'text', text }
+  await page.route('**/api/link/history', (route) =>
+    route.fulfill({ json: { messages: [incoming], next: null, earlierUnavailable: true } }),
+  )
+  let raw = ''
+  await page.route('**/api/link/text', (route) => {
+    const request = route.request().postDataJSON()
+    raw = request.text
+    return route.fulfill({
+      json: { ...incoming, from: 'me', id: 'response', at: 400, operationId: request.operationId },
+    })
+  })
+  await page.getByLabel('Back to chats').click()
+  await page.getByText('Alex', { exact: true }).click()
+  const field = page.getByRole('textbox', { name: 'Message', exact: true })
+  await field.fill(text)
+  await page.getByLabel('Send message', { exact: true }).click()
+  await expect(page.locator('[data-bubble]')).toHaveCount(2)
+  for (const row of ['.me', '.them']) {
+    const bubble = page.locator('.row' + row + ' [data-bubble]')
+    const bold = bubble.locator('strong')
+    await expect(bold).toHaveText('hello')
+    await expect(bold).toHaveCSS('display', 'inline')
+    await expect(bubble.locator('em')).toHaveText('both')
+    await expect(bubble.locator('s')).toHaveText('ways')
+    await expect(bubble).toContainText('<img src=x onerror=alert(1)>')
+    await expect(bubble.locator('img')).toHaveCount(0)
+  }
+  expect(raw).toBe(text)
 })
