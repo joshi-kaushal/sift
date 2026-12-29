@@ -1,5 +1,30 @@
 .guide-title {
-  padding: 50px 0 120px;
+  padding: 50px 0 96px;
+}
+.deploy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.deploy-actions .pill {
+  height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+  gap: 8px;
+}
+.deploy-note {
+  margin-top: 14px;
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #414d46;
+}
+.deploy-note a {
+  color: var(--rust);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .guide h1 {
   font-size: clamp(58px, 6vw, 88px);
@@ -279,6 +304,18 @@
   }
   .guide-title {
     padding: 32px 0 138px;
+  }
+  .deploy-actions {
+    gap: 9px;
+    margin-top: 22px;
+  }
+  .deploy-actions .pill {
+    height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .deploy-note {
+    font-size: 13px;
   }
   .guide-title p {
     font-size: 17px;

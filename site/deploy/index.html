@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fcf9f2" />
-    <title>Deploy Sift on Railway — Self-hosting guide</title>
+    <title>Deploy Sift — Railway &amp; Render self-hosting guide</title>
     <link rel="canonical" href="https://sift.kshl.link/deploy/" />
     <meta
       name="description"
-      content="Run your own open-source WhatsApp client on Railway. Set up the private WAHA gateway, environment variables, two-factor sign-in, storage and a custom domain."
+      content="Run your own open-source WhatsApp client on Railway or Render. Set up the private WAHA gateway, environment variables, two-factor sign-in, storage and a custom domain."
     />
     <meta
       name="keywords"
@@ -69,10 +69,42 @@
       </header>
       <div class="guide-title wrap">
         <div class="kicker">Self-hosting guide</div>
-        <h1>Deploy Sift <em>on Railway.</em></h1>
+        <h1>Deploy Sift <em>your way.</em></h1>
         <p>
           One inbox, two services. Give Sift a public address and keep its WhatsApp connection
           private.
+        </p>
+        <div class="deploy-actions">
+          <a
+            class="pill primary"
+            href="https://render.com/deploy?repo=https://github.com/joshi-kaushal/sift"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Deploy on Render ↗</a
+          >
+          <button id="copy-agents" type="button" class="pill outline">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span>Copy for agents</span>
+          </button>
+          <a class="pill dark" href="#credentials">Railway guide ↓</a>
+        </div>
+        <p class="deploy-note">
+          Render uses paid plans for private services and disks (live deploy unverified). Railway
+          1-click template is pending.
+          <a href="/deploy/agents.md">View agents.md ↗</a>
         </p>
       </div>
       <div class="scenery" aria-hidden="true">
@@ -92,6 +124,7 @@
           <a href="#signin">First sign-in</a>
           <a href="#domain">Custom domain</a>
           <a href="#link">Link WhatsApp</a>
+          <a href="#render">Render Blueprint</a>
           <a href="#recovery">Backups &amp; updates</a>
           <a href="#troubleshooting">Troubleshooting</a>
         </nav>
@@ -223,7 +256,7 @@ WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT=100</code></pre
           ><code>/usr/bin/tini -- /bin/sh -c 'exec /entrypoint.sh &gt;/dev/null 2&gt;&amp;1'</code></pre>
           <p>
             In the service’s source settings, connect the Docker image pinned in
-            <code>compose.link.yaml</code>. For Sift 1.0.0, use the full image reference below. If
+            <code>compose.link.yaml</code>. For Sift 1.0.1, use the full image reference below. If
             your checkout differs, use its matching digest.
           </p>
           <pre
@@ -392,6 +425,53 @@ WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT=100</code></pre
             Safari and choose Share → Add to Home Screen. Your computer can be off while the two
             Railway services stay online.
           </p>
+        </section>
+        <section id="render">
+          <h2>Deploy on Render (Blueprint)</h2>
+          <p>
+            The repository includes a root <code>render.yaml</code> Blueprint that provisions both
+            <code>sift</code> and the private <code>sift-gateway</code> with separate 1&nbsp;GB
+            persistent disks and the quiet-log gateway wrapper (
+            <code>infrastructure/docker/Dockerfile.gateway</code>).
+          </p>
+          <aside>
+            <strong>Paid plans &amp; live status.</strong> Render does not offer persistent disks or
+            private services on the free tier. Both services default to the
+            <code>starter</code> plan. Live deployment on Render has not been verified on a real
+            account yet — test with a secondary WhatsApp account after confirming storage, private
+            networking and quiet logs.
+          </aside>
+          <ol>
+            <li>
+              Generate credentials locally first using
+              <a href="#credentials"><code>node scripts/setup-railway.mjs</code></a
+              >. Never paste your passphrase into Render.
+            </li>
+            <li>
+              Open
+              <a
+                href="https://render.com/deploy?repo=https://github.com/joshi-kaushal/sift"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Deploy on Render ↗</a
+              >
+              and review both services and plans.
+            </li>
+            <li>
+              When prompted during initial Blueprint creation, enter <code>WAHA_API_KEY</code> (your
+              <code>SIFT_GATEWAY_KEY</code> value from <code>app.env</code>),
+              <code>SIFT_OWNER_RECORD</code> and <code>SIFT_TOTP_SECRET</code>. Render wires
+              <code>SIFT_GATEWAY_HOST</code> and <code>SIFT_GATEWAY_KEY</code> from
+              <code>sift-gateway</code>.
+            </li>
+            <li>
+              Wait for <code>/api/health</code> to turn healthy, open your
+              <code>.onrender.com</code> HTTPS URL, confirm <strong>Welcome back</strong> asks for
+              both factors, and verify <strong>Link account</strong> confirms the private gateway
+              connection. For a custom domain, set <code>SIFT_PUBLIC_ORIGIN</code> to your exact
+              HTTPS origin (no path or trailing slash) and redeploy <code>sift</code>.
+            </li>
+          </ol>
         </section>
         <section id="recovery">
           <h2>Backups and updates</h2>

@@ -204,9 +204,7 @@
         </thead>
         <tbody>
           <tr>
-            <th scope="row">
-              <a href="/deploy/">Sift</a><small>AGPL-3.0-only · Pre-release</small>
-            </th>
+            <th scope="row"><a href="/deploy/">Sift</a><small>AGPL-3.0-only · v1.0.1</small></th>
             <td>Self-hosted web app and private gateway. One account per server setup.</td>
             <td>
               Start with personal chats on phone and desktop, then catch up on groups separately.
@@ -265,24 +263,24 @@
               messages, and linking carries a risk of account restrictions.
             </p>
             <p>
-              <a href="/deploy/"><strong>Deploy Sift on Railway →</strong></a
+              <a href="/deploy/"><strong>Deploy Sift on Railway or Render →</strong></a
               ><br />
               Set up the private gateway, two-factor sign-in and your own domain.
             </p>
             <p>
-              To run the fictional inbox locally, download the
+              To run the fictional demo locally, download the
               <a href="https://github.com/joshi-kaushal/sift/releases">source code from GitHub</a>
               and extract it. Use Node.js 22.12+ on the 22.x line or Node.js 24 and run these
               commands from the project folder.
             </p>
             <div class="terminal">
               <pre><code>npm ci
-npm run dev</code></pre>
+npm run site:dev</code></pre>
               <button id="copy" type="button">Copy</button>
             </div>
             <p>
-              Open <code>http://127.0.0.1:5173</code> on the same computer. This demo uses fictional
-              chats and needs no WhatsApp account.
+              Open <code>http://127.0.0.1:4174/demo/</code> on the same computer. This demo uses
+              fictional chats and needs no WhatsApp account.
             </p>
           </div>
           <div class="steps">

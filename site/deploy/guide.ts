@@ -1,3 +1,6 @@
+/// <reference types="vite/client" />
+import agentInstructions from './agents.md?raw'
+
 const jump = document.querySelector<HTMLButtonElement>('.jump')!
 const chapters = document.getElementById('chapters')!
 const links = Array.from(chapters.querySelectorAll('a'))
@@ -29,6 +32,33 @@ document.addEventListener('keydown', (e) => {
     jump.focus()
   }
 })
+
+const copyAgents = document.getElementById('copy-agents') as HTMLButtonElement | null
+if (copyAgents) {
+  const label = copyAgents.querySelector('span')!
+  const original = label.textContent ?? 'Copy for agents'
+  copyAgents.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(agentInstructions)
+      label.textContent = 'Copied'
+    } catch {
+      const area = document.createElement('textarea')
+      area.value = agentInstructions
+      area.setAttribute('readonly', '')
+      area.style.position = 'fixed'
+      area.style.opacity = '0'
+      document.body.append(area)
+      area.select()
+      const ok = document.execCommand('copy')
+      area.remove()
+      label.textContent = ok ? 'Copied' : 'See agents.md'
+    }
+    window.setTimeout(() => {
+      label.textContent = original
+    }, 2200)
+  }
+}
+
 document.querySelectorAll<HTMLPreElement>('pre[data-label]').forEach((block) => {
   const code = block.querySelector('code')!
   const button = document.createElement('button')

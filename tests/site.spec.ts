@@ -246,9 +246,30 @@ test('public homepage works on mobile and desktop with no private inbox access',
       }
       await page.getByRole('link', { name: 'Exit' }).click()
       await page.getByRole('banner').getByRole('link', { name: 'Get started' }).click()
+      await expect(
+        page.locator('.deploy-actions').getByRole('link', { name: 'Deploy on Render ↗' }),
+      ).toHaveAttribute(
+        'href',
+        'https://render.com/deploy?repo=https://github.com/joshi-kaushal/sift',
+      )
+      await expect(page.getByRole('link', { name: 'View agents.md ↗' })).toHaveAttribute(
+        'href',
+        '/deploy/agents.md',
+      )
+      await page.getByRole('button', { name: 'Copy for agents' }).click()
+      await expect(page.locator('#copy-agents span')).toHaveText(/Copied|See agents\.md/)
+      const agentsResponse = await page.request.get(origin + '/deploy/agents.md')
+      expect(agentsResponse.ok()).toBe(true)
+      expect(await agentsResponse.text()).toContain(
+        'Never ask the owner to paste secrets into chat',
+      )
+      await expect(page.locator('#render')).toContainText('not been verified on a real account')
       await expect(page.locator('#signin')).toContainText('Trust this browser for 90 days')
       await expect(page.locator('#link aside')).toContainText('Settings → Privacy')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await page.setViewportSize({ width: 320, height: 740 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+      await page.setViewportSize({ width, height: 840 })
       await page.locator('header .brand').click()
       await page.locator('footer a[href="#read-rules"]').click()
       await expect(page.locator('#read-rules')).toContainText('Settings → Privacy')
