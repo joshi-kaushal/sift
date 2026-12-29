@@ -1,22 +1,15 @@
 import { Demo } from './demo'
-import { memo, useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { overviewSchema, searchMessages, searchPage, type Chat } from '@sift/shared'
 import { api, dayLabel, time } from './api'
 import { linkRequest } from './linkRequest'
 import { Button } from './ui'
+import { Formatted } from './Formatted'
 
 export type SearchTarget = { term: string; id: string; depth: number }
 type Task = { chat: Chat; before?: string; depth: number }
 type Hit = { chat: Chat; at: number; text: string } & SearchTarget
-
-export const Highlight = memo(function Highlight({ text, term }: { text: string; term: string }) {
-  if (!term || !text.toLowerCase().includes(term.toLowerCase())) return text
-  const literal = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return text
-    .split(new RegExp('(' + literal + ')', 'iu'))
-    .map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part))
-})
 
 // Keep the queue in this search only. Editing the query or leaving the inbox discards it.
 export function MessageSearch({
@@ -184,7 +177,7 @@ export function MessageSearch({
             </small>
           </span>
           <span className="line-clamp-2" dir="auto">
-            <Highlight text={hit.text} term={term} />
+            <Formatted text={hit.text} term={term} />
           </span>
         </button>
       ))}

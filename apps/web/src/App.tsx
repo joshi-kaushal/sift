@@ -1,3 +1,4 @@
+import { Formatted } from './Formatted'
 import { Organize, OrganizedRow } from './Organize'
 import { Archive, ArrowLeft } from 'lucide-react'
 import { Demo } from './demo'
@@ -137,7 +138,11 @@ const ChatPreview = memo(function ChatPreview({
           <span className="truncate">
             {last?.sender && last.sender + ': '}
             {last?.quote?.kind && last.quote.text + ' · '}
-            {last?.text ?? (readOnly ? 'Preview unavailable' : 'No messages yet')}
+            {last?.type === 'text' ? (
+              <Formatted text={last.text} />
+            ) : (
+              (last?.text ?? (readOnly ? 'Preview unavailable' : 'No messages yet'))
+            )}
           </span>
           {readOnly && !!chat.newInSift && (
             <span

@@ -8,7 +8,8 @@ import {
   useState,
 } from 'react'
 import { Demo, demoSendLimit } from './demo'
-import { Highlight, type SearchTarget } from './MessageSearch'
+import { Formatted, Highlight } from './Formatted'
+import { type SearchTarget } from './MessageSearch'
 import { ReadPrivacy } from './readPrivacy'
 import { ReadControls } from './Settings'
 import {
@@ -119,7 +120,9 @@ function QuoteBlock({ quote, name }: { quote: Quote; name: string }) {
             ? (quote.sender ?? name)
             : 'Quoted message'}
       </strong>
-      <span>{quote.text}</span>
+      <span>
+        <Formatted text={quote.text} />
+      </span>
     </blockquote>
   )
 }
@@ -912,7 +915,7 @@ export function Thread(props: Props) {
                           message.text.slice(message.text.indexOf(' · ') + 3) !==
                             message.file.name && (
                             <span>
-                              <Highlight
+                              <Formatted
                                 text={message.text.slice(message.text.indexOf(' · ') + 3)}
                                 term={term}
                               />
@@ -930,7 +933,7 @@ export function Thread(props: Props) {
                         />
                         {message.text !== 'Photo' && (
                           <span>
-                            <Highlight text={message.text.replace(/^Photo · /, '')} term={term} />
+                            <Formatted text={message.text.replace(/^Photo · /, '')} term={term} />
                           </span>
                         )}
                       </>

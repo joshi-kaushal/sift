@@ -1,6 +1,15 @@
 # Sift implementation plan
 
-**Current checkpoint** — Verify the [v1.0.0 release](docs/releases/v1.0.0.md) on the final commit. Review the [remaining phone checks](#5l--known-issues) and [read disclosures](#read-receipt-launch-checklist) before publication.
+**Current checkpoint** — Prepare 1.0.1 on a separate release branch. Use fictional data and verify each change before the next.
+
+## Conversation improvements · 1.0.1
+
+- [x] Render formatted text without interpreting HTML. Preserve mentions, search and raw send text.
+- [ ] Jump to a quoted original across history pages and return to the reply.
+- [ ] Load chat and contact results while searching or scrolling. Keep contact queries local.
+- [ ] Confirm up to five forward destinations, including groups. Show individual uncertain outcomes and never retry automatically.
+- [ ] Add a complete emoji picker, photo grouping and measured conversation virtualization.
+- [ ] Respect reduced motion and verify keyboard, phone layouts, read boundaries and release checks.
 
 ## Stable release · 1.0.0
 
@@ -9,7 +18,7 @@
 - [x] Verify desktop autofocus, mobile tap-to-send focus, line breaks and composition input in Chromium. Owner confirmed the Android Chrome on-screen keyboard check on the fictional fixture.
 - [x] Prepare versioned workspace manifests, changelog and release notes. Keep the release candidate tag unchanged.
 - [x] Verify the full offline and browser suites, production builds, lint, type checking and formatting on the exact release commit.
-- [ ] Review the PR on GitHub, merge to `main`, and verify the stable tag, archives and public release after publication.
+- [x] Confirm the merged stable release, tag and both published source archives at `b80847f`.
 
 ## 0 · Close the remaining feasibility checks
 

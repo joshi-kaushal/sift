@@ -4,6 +4,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+- Read bold, italic, struck-through, code, list and quoted text in conversations. Message contents stay plain text on the wire.
+
 ## 1.0.0 · 2026-12-29
 
 [Release notes](docs/releases/v1.0.0.md) · [Upgrade and recovery](docs/SECURITY.md#trusted-browsers)

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import { AtSign, RefreshCw, Search, Users } from 'lucide-react'
-import { Highlight } from './MessageSearch'
+import { Formatted } from './Formatted'
 import {
   groupInfoSchema,
   mentionLimit,
@@ -278,8 +278,7 @@ export function MentionText({
   people: Directory
   term?: string
 }) {
-  if (!message.mentions?.length)
-    return term ? <Highlight text={message.text} term={term} /> : message.text
+  if (!message.mentions?.length) return <Formatted text={message.text} term={term} />
   const names = new Map<string, string>()
   for (const id of message.mentions) {
     const member = people.byId.get(id)
@@ -287,17 +286,7 @@ export function MentionText({
     names.set(mentionToken(member.id), member.label)
     if (member.lid) names.set(mentionToken(member.lid), member.label)
   }
-  return message.text.split(/(@\d+\b)/g).map((part, i) =>
-    names.has(part) ? (
-      <strong key={i} className="mention-name">
-        @{names.get(part)}
-      </strong>
-    ) : term ? (
-      <Highlight key={i} text={part} term={term} />
-    ) : (
-      part
-    ),
-  )
+  return <Formatted text={message.text} term={term} names={names} />
 }
 
 export function GroupReactions({ message, people }: { message: Message; people: Directory }) {
