@@ -508,3 +508,23 @@ test('full emoji search replaces selected text, restores the caret and sends one
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(reactions).toEqual(['🥑'])
 })
+
+test('motion is brief and reduced motion keeps instant feedback', async ({ page }) => {
+  await linked(page)
+  const toggle = page.getByLabel('Emoji', { exact: true })
+  const palette = page.locator('.emojis')
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    await toggle.click()
+    await expect(palette).toHaveCSS(
+      'animation-name',
+      reducedMotion === 'reduce' ? 'none' : 'panel-in',
+    )
+    await expect(page.locator('.row-actions').first()).toHaveCSS(
+      'transition-duration',
+      reducedMotion === 'reduce' ? '0s' : '0.1s',
+    )
+    await page.keyboard.press('Escape')
+    await expect(palette).toHaveCount(0)
+  }
+})

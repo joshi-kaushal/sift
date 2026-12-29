@@ -11,7 +11,8 @@
 - [x] Pick emoji locally, including skin tones, in replies and reactions.
 - [x] Group consecutive photos without combining their actions or read status.
 - [x] Virtualize measured conversation rows while preserving position, search and receipts.
-- [ ] Respect reduced motion and verify keyboard, phone layouts, read boundaries and release checks.
+- [x] Respect reduced motion and verify keyboard behavior, responsive layouts and read boundaries in Chromium.
+- [ ] Run all release checks, confirm physical-device behavior, and review the release before publication.
 
 ## Stable release · 1.0.0
 
