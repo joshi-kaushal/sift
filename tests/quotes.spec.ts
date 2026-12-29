@@ -276,6 +276,19 @@ for (const media of [false, true]) {
 
 test.describe('touch message controls', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 760 } })
+  test('Enter adds a line on touch and only Send dispatches the draft', async ({ page }) => {
+    const sends = await linked(page)
+    const field = page.getByRole('textbox', { name: 'Message', exact: true })
+    await field.fill('First')
+    await field.press('End')
+    await field.press('Enter')
+    await field.pressSequentially('Second')
+    await expect(field).toHaveValue('First\nSecond')
+    expect(sends).toHaveLength(0)
+    await page.getByRole('button', { name: 'Send message' }).tap()
+    await expect(page.locator('.delivery')).toContainText('Delivery unknown')
+    expect(sends.map((send) => send.text)).toEqual(['First\nSecond'])
+  })
   test('mouse hover on a touch-capable device reveals all message controls', async ({ page }) => {
     await linked(page)
     const row = page.locator('.row.me')
