@@ -1,0 +1,3 @@
+FROM devlikeapro/waha:gows-2026.11.1@sha256:21fe3a3be3f500764ab7705609ad045e147845726423e896a90f7ba4ca179b76
+# Suppress raw gateway logs, which can contain identifiers or message metadata.
+ENTRYPOINT ["/usr/bin/tini", "--", "/bin/sh", "-c", "exec /entrypoint.sh >/dev/null 2>&1"]

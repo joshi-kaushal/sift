@@ -7,8 +7,12 @@ import { createLinkApp } from './link.js'
 import { fileOwner, publicOwner } from './owner.js'
 import { pushProvider } from './push.js'
 import { prepareRailwayVolume, railwayOrigin } from './railway.js'
+import { renderOrigin } from './render.js'
 
-const origin = railwayOrigin(process.env)
+const onRailway = process.env.RAILWAY_SERVICE_ID !== undefined
+const onRender = process.env.RENDER === 'true' || process.env.SIFT_GATEWAY_NETWORK === 'render'
+if (onRailway && onRender) throw Error('Invalid public server configuration')
+const origin = onRender ? renderOrigin(process.env) : railwayOrigin(process.env)
 if (process.env.SIFT_LINK !== 'true') {
   throw Error(
     'Sift requires SIFT_LINK=true. For the interactive fictional demo, run npm run site:dev and open http://127.0.0.1:4174/demo/.',
@@ -18,10 +22,11 @@ const hosted =
   origin !== undefined ||
   process.env.SIFT_OWNER_RECORD !== undefined ||
   process.env.SIFT_TOTP_SECRET !== undefined ||
-  process.env.SIFT_GATEWAY_NETWORK === 'railway'
+  process.env.SIFT_GATEWAY_NETWORK === 'railway' ||
+  onRender
 if (hosted && (process.env.SIFT_PRIVATE_ORIGIN || process.env.SIFT_SETUP_DIGEST))
   throw Error('Invalid public server configuration')
-if (process.env.RAILWAY_SERVICE_ID !== undefined) prepareRailwayVolume()
+if (onRailway || process.env.RENDER === 'true') prepareRailwayVolume()
 const root = new URL('../../web/dist/', import.meta.url)
 function linkedApp() {
   const key = process.env.SIFT_GATEWAY_KEY ?? ''

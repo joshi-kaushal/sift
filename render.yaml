@@ -1,0 +1,79 @@
+# Render Blueprint for Sift (one owner, one WhatsApp account).
+# Private services and persistent disks require paid Render plans.
+# Generate SIFT_GATEWAY_KEY / WAHA_API_KEY, SIFT_OWNER_RECORD and SIFT_TOTP_SECRET locally
+# with `node scripts/setup-railway.mjs` before applying this Blueprint.
+services:
+  - type: pserv
+    name: sift-gateway
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/Dockerfile.gateway
+    plan: starter
+    disk:
+      name: sift-gateway-sessions
+      mountPath: /app/.sessions
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: '3000'
+      - key: WHATSAPP_API_PORT
+        value: '3000'
+      - key: WHATSAPP_DEFAULT_ENGINE
+        value: GOWS
+      - key: WAHA_DASHBOARD_ENABLED
+        value: 'false'
+      - key: WHATSAPP_SWAGGER_ENABLED
+        value: 'false'
+      - key: WAHA_PRINT_QR
+        value: 'false'
+      - key: WAHA_LOG_LEVEL
+        value: error
+      - key: WAHA_HTTP_LOG_LEVEL
+        value: error
+      - key: WAHA_EVENTS_DOWNLOAD_MEDIA
+        value: 'false'
+      - key: WAHA_API_DOWNLOAD_MEDIA
+        value: 'false'
+      - key: WAHA_GOWS_DEVICE_REQUIRE_FULL_SYNC
+        value: 'false'
+      - key: WAHA_GOWS_DEVICE_HISTORY_SYNC_FULL_SYNC_DAYS_LIMIT
+        value: '30'
+      - key: WAHA_GOWS_DEVICE_HISTORY_SYNC_RECENT_SYNC_DAYS_LIMIT
+        value: '30'
+      - key: WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT
+        value: '100'
+      - key: WAHA_API_KEY
+        sync: false
+
+  - type: web
+    name: sift
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: sift-state
+      mountPath: /sift/state
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: '3000'
+      - key: SIFT_LINK
+        value: 'true'
+      - key: SIFT_CONTAINER
+        value: 'true'
+      - key: SIFT_GATEWAY_NETWORK
+        value: render
+      - key: SIFT_GATEWAY_HOST
+        fromService:
+          type: pserv
+          name: sift-gateway
+          property: host
+      - key: SIFT_GATEWAY_KEY
+        fromService:
+          type: pserv
+          name: sift-gateway
+          envVarKey: WAHA_API_KEY
+      - key: SIFT_OWNER_RECORD
+        sync: false
+      - key: SIFT_TOTP_SECRET
+        sync: false

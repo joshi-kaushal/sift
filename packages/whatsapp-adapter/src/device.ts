@@ -25,7 +25,7 @@ function statesKeys() {
   return Object.keys(states) as (keyof typeof states)[]
 }
 
-// Both transports carry credentials. Only select a known private service.
+// All transports carry credentials. Only select a known private service.
 export function gatewayAddress() {
   switch (process.env.SIFT_GATEWAY_NETWORK) {
     case undefined:
@@ -33,6 +33,12 @@ export function gatewayAddress() {
       return 'sift-gateway:3000'
     case 'railway':
       return 'sift-gateway.railway.internal:3000'
+    case 'render': {
+      const host = process.env.SIFT_GATEWAY_HOST
+      if (!host || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host))
+        throw Error('Invalid gateway host')
+      return host + ':3000'
+    }
     default:
       throw Error('Invalid gateway network')
   }

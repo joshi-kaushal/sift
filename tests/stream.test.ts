@@ -75,6 +75,19 @@ it('uses the same private Railway gateway for REST and updates and rejects unkno
     const socket = sockets.at(-1)!
     stop()
     expect(new URL(socket.url).origin).toBe('ws://sift-gateway.railway.internal:3000')
+    vi.stubEnv('SIFT_GATEWAY_NETWORK', 'render')
+    vi.stubEnv('SIFT_GATEWAY_HOST', 'sift-gateway-ab1c')
+    await createDevice('fixture', async (url, init) => {
+      expect(String(url)).toBe('http://sift-gateway-ab1c:3000/api/sessions?all=true')
+      expect(init?.redirect).toBe('error')
+      return Response.json([])
+    }).status()
+    const renderStop = createLive('fixture').subscribe(vi.fn(), vi.fn())
+    const renderSocket = sockets.at(-1)!
+    renderStop()
+    expect(new URL(renderSocket.url).origin).toBe('ws://sift-gateway-ab1c:3000')
+    vi.stubEnv('SIFT_GATEWAY_HOST', 'evil.example.org')
+    expect(() => createLive('fixture')).toThrow('Invalid gateway host')
     vi.stubEnv('SIFT_GATEWAY_NETWORK', 'other.invalid')
     expect(() => createLive('fixture')).toThrow('Invalid gateway network')
   } finally {
