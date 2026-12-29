@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, CheckCircle2, LogOut, ShieldCheck, Smartphone } from 'lucide-react'
 import { linkSchema, ownerSchema, type LinkState } from '@sift/shared'
 import { Modal } from './ui'
@@ -24,6 +24,8 @@ export function Pairing() {
   const [sharing, show] = useState(false)
   const [warning, warn] = useState('')
   const [busy, working] = useState(false)
+  const signingIn = useRef(false)
+  const authenticator = useRef<HTMLInputElement>(null)
   const [confirm, confirmUnlink] = useState(false)
   const [browsing, browse] = useState(false)
   const [resuming, resume] = useState(false)
@@ -138,6 +140,10 @@ export function Pairing() {
       }
       retry((n) => n + 1)
     } catch (error) {
+      if (path === 'login' && authenticator.current) {
+        authenticator.current.value = ''
+        authenticator.current.focus()
+      }
       if (error === 401 && path !== 'login') {
         clearReplies()
         account(undefined)
@@ -160,11 +166,15 @@ export function Pairing() {
   }
   function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (signingIn.current) return
+    signingIn.current = true
     const values = new FormData(event.currentTarget)
     void act('login', {
       code: values.get('code')?.toString().trim(),
       otp: values.get('otp')?.toString().trim(),
       passphrase: values.get('passphrase'),
+    }).finally(() => {
+      signingIn.current = false
     })
   }
   const connected = state === 'connected'
@@ -252,17 +262,26 @@ export function Pairing() {
               )}
             </label>
             {owner.totp && (
-              <label>
+              <label htmlFor="authenticator">
                 Authenticator code
                 <input
+                  id="authenticator"
                   name="otp"
+                  ref={authenticator}
+                  readOnly={busy}
+                  onChange={({ currentTarget: field }) => {
+                    if (field.value.length === 6 && field.form?.checkValidity())
+                      field.form.requestSubmit()
+                  }}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   required
                   pattern="[0-9]{6}"
                   maxLength={6}
                   placeholder="6-digit code"
+                  aria-describedby="code-help"
                 />
+                <small id="code-help">Sift signs in when you enter the sixth digit.</small>
               </label>
             )}
             <button className="pair-action" disabled={busy}>

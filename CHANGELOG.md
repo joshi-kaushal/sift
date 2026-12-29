@@ -4,6 +4,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+- Sign in automatically when you enter or paste a six-digit authenticator code with a valid-length passphrase.
+
 - Resume your conversation after switching apps or tabs. Sift checks your session on return and keeps background tabs from sending read receipts.
 
 - Keep the message field focused when tapping Send so you can keep typing on mobile.
