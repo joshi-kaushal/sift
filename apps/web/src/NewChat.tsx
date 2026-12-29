@@ -1,3 +1,4 @@
+import { MoreResults } from './MoreResults'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { chosenContact, contactsPage, type Chat, type Contact } from '@sift/shared'
@@ -44,24 +45,19 @@ export function NewChat({
     const controller = new AbortController()
     const { signal } = controller
     async function read() {
-      let offset = batch.offset
+      const offset = batch.offset
       setStatus('loading')
       try {
-        // Fetch progressively. Require a deliberate continuation for large directories.
-        for (let i = 0; i < 10; i++) {
-          const res = await linkRequest('contacts?offset=' + offset, undefined, signal)
-          const page = contactsPage.parse(await res.json())
-          if (signal.aborted) return
-          if (page.next !== null && page.next <= offset) throw Error()
-          setPeople((current) => {
-            const all = new Map(current.map((person) => [person.id, person]))
-            for (const person of page.contacts) all.set(person.id, person)
-            return [...all.values()].sort((a, b) => a.name.localeCompare(b.name))
-          })
-          more(page.next)
-          if (page.next === null) break
-          offset = page.next
-        }
+        const res = await linkRequest('contacts?offset=' + offset, undefined, signal)
+        const page = contactsPage.parse(await res.json())
+        if (signal.aborted) return
+        if (page.next !== null && page.next <= offset) throw Error()
+        setPeople((current) => {
+          const all = new Map(current.map((person) => [person.id, person]))
+          for (const person of page.contacts) all.set(person.id, person)
+          return [...all.values()].sort((a, b) => a.name.localeCompare(b.name))
+        })
+        more(page.next)
         setStatus('ready')
       } catch {
         if (!signal.aborted) {
@@ -70,9 +66,9 @@ export function NewChat({
         }
       }
     }
-    void read()
+    if (online) void read()
     return () => controller.abort()
-  }, [batch])
+  }, [batch, online])
 
   async function choose(person: Contact) {
     if (selection.current || !online) return
@@ -160,9 +156,7 @@ export function NewChat({
           </button>
         ))}
         {results.length > limit && (
-          <button className="older" onClick={() => show(limit + 50)}>
-            Show more results
-          </button>
+          <MoreResults key={limit} count={limit} load={() => show(limit + 50)} />
         )}
         {status === 'loading' ? (
           <p className="notice" role="status">
@@ -175,19 +169,19 @@ export function NewChat({
           </p>
         ) : (
           <>
-            {!results.length && (
+            {!results.length && next === null && (
               <p className="notice">
-                {next !== null
-                  ? 'No matches in loaded contacts'
-                  : query
-                    ? 'No matching contacts'
-                    : 'No saved contacts synced yet'}
+                {query ? 'No matching contacts' : 'No saved contacts synced yet'}
               </p>
             )}
-            {next !== null && (
-              <button className="older" onClick={() => load({ offset: next })}>
-                Load more contacts
-              </button>
+            {next !== null && results.length <= limit && !opening && (
+              <MoreResults
+                key={next}
+                count={results.length}
+                query={query}
+                online={online}
+                load={() => load({ offset: next })}
+              />
             )}
           </>
         )}

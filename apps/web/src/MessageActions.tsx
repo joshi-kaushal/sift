@@ -1,3 +1,4 @@
+import { MoreResults } from './MoreResults'
 import { Demo } from './demo'
 import { Copy, Reply, SmilePlus } from 'lucide-react'
 import { useContext, useEffect, useRef, useState } from 'react'
@@ -41,6 +42,7 @@ function DestinationPicker({ source, choose }: { source: string; choose: (chat: 
     void result
       .then((page) => {
         if (controller.signal.aborted) return
+        if (page.next !== null && page.next <= offset) throw Error()
         list((current) => {
           const rows = new Map((offset ? current : []).map((c) => [c.id, c]))
           for (const chat of page.chats)
@@ -63,7 +65,7 @@ function DestinationPicker({ source, choose }: { source: string; choose: (chat: 
         <Search size={18} />
         <input
           aria-label="Search recipients"
-          placeholder="Search loaded chats"
+          placeholder="Search chats"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
@@ -93,6 +95,9 @@ function DestinationPicker({ source, choose }: { source: string; choose: (chat: 
             <span className="truncate">{chat.name}</span>
           </button>
         ))}
+        {status === 'ready' && next !== null && (
+          <MoreResults key={next} count={shown.length} query={query} load={() => load(next)} />
+        )}
       </div>
       {status === 'loading' ? (
         <p role="status">Loading chats…</p>
@@ -104,14 +109,7 @@ function DestinationPicker({ source, choose }: { source: string; choose: (chat: 
           </button>
         </p>
       ) : (
-        <>
-          {!shown.length && <p>No matching chats loaded.</p>}
-          {next !== null && (
-            <button className="underline" onClick={() => load(next)}>
-              Load more chats
-            </button>
-          )}
-        </>
+        <>{!shown.length && next === null && <p>No matching chats.</p>}</>
       )}
     </>
   )

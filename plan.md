@@ -6,7 +6,7 @@
 
 - [x] Render formatted text without interpreting HTML. Preserve mentions, search and raw send text.
 - [x] Jump to a quoted original across history pages and return to the reply.
-- [ ] Load chat and contact results while searching or scrolling. Keep contact queries local.
+- [x] Load chat and contact results while searching or scrolling. Keep contact queries local.
 - [ ] Confirm up to five forward destinations, including groups. Show individual uncertain outcomes and never retry automatically.
 - [ ] Add a complete emoji picker, photo grouping and measured conversation virtualization.
 - [ ] Respect reduced motion and verify keyboard, phone layouts, read boundaries and release checks.

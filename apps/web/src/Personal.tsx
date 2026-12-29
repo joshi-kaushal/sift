@@ -1,3 +1,4 @@
+import { MoreResults } from './MoreResults'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { Archive, ArrowLeft, RefreshCw, Search, X, SquarePen } from 'lucide-react'
 import { Organize, OrganizedRow } from './Organize'
@@ -104,6 +105,7 @@ export function Personal({
     loadOverview('personal?offset=' + offset + view)
       .then((data) => {
         if (stale) return
+        if (data.next !== null && data.next <= offset) throw Error()
         if (offset && organizationRevision.current !== data.organizationRevision) {
           more(0)
           return
@@ -283,10 +285,10 @@ export function Personal({
             </p>
           ) : (
             <>
-              {!shown.length && !missingSaved && (
+              {!shown.length && !missingSaved && next === null && (
                 <p className="notice no-chat-results">
                   {query
-                    ? 'No matching chats loaded'
+                    ? 'No matching chats'
                     : archived
                       ? 'No archived chats in this view'
                       : scope === 'Groups'
@@ -298,7 +300,13 @@ export function Personal({
               )}
               {next !== null && (
                 <div className="notice">
-                  <button onClick={() => more(next)}>Load more chats</button>
+                  <MoreResults
+                    key={next}
+                    count={shown.length}
+                    query={query}
+                    online={online}
+                    load={() => more(next)}
+                  />
                 </div>
               )}
             </>
