@@ -6,10 +6,10 @@
 
 - [x] Check automatic six-digit sign-in, opt-in 90-day trusted browsers, expiry, restart and revocation with fictional credentials.
 - [x] Verify draft and scroll preservation, expired access, recording cleanup and missed updates after switching apps in a simulated linked inbox.
-- [x] Verify desktop autofocus, mobile tap-to-send focus, line breaks and composition input in Chromium. Confirm the native phone keyboard separately.
+- [x] Verify desktop autofocus, mobile tap-to-send focus, line breaks and composition input in Chromium. Owner confirmed the Android Chrome on-screen keyboard check on the fictional fixture.
 - [x] Prepare versioned workspace manifests, changelog and release notes. Keep the release candidate tag unchanged.
-- [ ] Verify the full offline and browser suites, production builds, lint, type checking and formatting on the exact release commit.
-- [ ] Confirm phone behavior, review the final diff and obtain publication approval. Verify the stable tag, archives and public release after publication.
+- [x] Verify the full offline and browser suites, production builds, lint, type checking and formatting on the exact release commit.
+- [ ] Review the PR on GitHub, merge to `main`, and verify the stable tag, archives and public release after publication.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -48,7 +48,7 @@ Deliver each slice as a reviewable change. Keep normal development and tests ind
 - [x] Add a secret-free environment example and document install, development, build and verification commands.
 - [x] Exercise the mock on desktop and mobile browser layouts. Verify a missing response never triggers a second POST and a known operation ID reconciles against history.
 - [x] Build and start the default stack. Verify mock health, loopback access and absence of the gateway. Inspect the pinned release in an isolated builder.
-- [ ] Confirm composer accessibility with a real mobile keyboard. The current checks use a mobile viewport in desktop Chrome.
+- [x] Confirm composer accessibility with a real Android Chrome keyboard using the fictional phone fixture (hosted/linked-account phone checks remain separate).
 
 **Done when** the default stack starts with fictional data, the gateway remains stopped, health checks pass and the README reproduces those results.
 
