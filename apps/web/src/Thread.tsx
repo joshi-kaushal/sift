@@ -951,7 +951,7 @@ export function Thread(props: Props) {
                       className={'bubble ' + (photo ? 'art' : '') + (actions ? ' can-react' : '')}
                     >
                       {message.sender && (
-                        <strong>
+                        <strong className="sender-label">
                           {details.people.byId.get(message.memberId ?? '')?.name || message.sender}
                         </strong>
                       )}

@@ -528,3 +528,41 @@ test('motion is brief and reduced motion keeps instant feedback', async ({ page 
     await expect(palette).toHaveCount(0)
   }
 })
+
+test('incoming and sent formatting stays inline and never executes pasted markup', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 760 })
+  await linked(page)
+  const chatId = '101@lid'
+  const text = '*hello* _both_ ~ways~ <img src=x onerror=alert(1)>'
+  const incoming = { chatId, id: 'sample', from: 'them', at: 300, type: 'text', text }
+  await page.route('**/api/link/history', (route) =>
+    route.fulfill({ json: { messages: [incoming], next: null, earlierUnavailable: true } }),
+  )
+  let raw = ''
+  await page.route('**/api/link/text', (route) => {
+    const request = route.request().postDataJSON()
+    raw = request.text
+    return route.fulfill({
+      json: { ...incoming, from: 'me', id: 'response', at: 400, operationId: request.operationId },
+    })
+  })
+  await page.getByLabel('Back to chats').click()
+  await page.getByText('Alex', { exact: true }).click()
+  const field = page.getByRole('textbox', { name: 'Message', exact: true })
+  await field.fill(text)
+  await page.getByLabel('Send message', { exact: true }).click()
+  await expect(page.locator('[data-bubble]')).toHaveCount(2)
+  for (const row of ['.me', '.them']) {
+    const bubble = page.locator('.row' + row + ' [data-bubble]')
+    const bold = bubble.locator('strong')
+    await expect(bold).toHaveText('hello')
+    await expect(bold).toHaveCSS('display', 'inline')
+    await expect(bubble.locator('em')).toHaveText('both')
+    await expect(bubble.locator('s')).toHaveText('ways')
+    await expect(bubble).toContainText('<img src=x onerror=alert(1)>')
+    await expect(bubble.locator('img')).toHaveCount(0)
+  }
+  expect(raw).toBe(text)
+})

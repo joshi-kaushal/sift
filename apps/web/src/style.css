@@ -283,7 +283,7 @@ textarea::placeholder {
   background: var(--selection);
   color: var(--accent);
 }
-.chat-row strong {
+.chat-row strong:not(.preview *) {
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.25px;
@@ -515,7 +515,7 @@ h1 {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.bubble > strong {
+.bubble > .sender-label {
   display: block;
   font-size: 13px;
   color: var(--accent);
@@ -1419,7 +1419,7 @@ h1 {
 .photo-set .row-actions svg {
   width: 16px;
 }
-.photo-set .bubble > strong {
+.photo-set .bubble > .sender-label {
   padding: 3px 5px;
 }
 .photo-set .art img {
