@@ -309,10 +309,11 @@ export function Pairing() {
                 <CheckCircle2 className="pair-icon" />
                 <h1>WhatsApp connected</h1>
                 <p>
-                  Read receipts start on for personal and group chats. Senders may see when you read
-                  their texts. Review Settings → Privacy before opening a conversation.
+                  Read receipts start on for personal and group chats across your Sift browsers.
+                  Senders, including group members, may see when you read their texts. Turn either
+                  switch off in Settings → Privacy before opening a chat.
                 </p>
-                <p>Sift’s unread counts may differ from your phone’s.</p>
+                <p>Sift counts arrivals it sees, so its badges may differ from your phone’s.</p>
                 <button className="pair-action" onClick={() => browse(true)}>
                   Open personal chats <ArrowRight size={19} />
                 </button>

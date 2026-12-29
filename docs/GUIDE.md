@@ -19,7 +19,7 @@ Start in Personal. Try filtering by name, switching chats with an unfinished dra
 
 ## Public homepage
 
-For automatic updates to the official site, use [Deploy Sift website](../.github/workflows/pages.yml). In GitHub **Settings → Secrets and variables → Actions**, save a [Cloudflare Pages Edit token](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) as the repository secret `CLOUDFLARE_API_TOKEN`. Set `CLOUDFLARE_ACCOUNT_ID` as a repository secret for log masking. An existing variable of that name also works. Use the account ID for the Pages project, not a zone ID. The workflow finds the unique Pages project serving `sift.kshl.link` and stops if it cannot confirm the target. No project name variable is needed. Run the workflow manually from `main` once to verify the setup. Future pushes to `main` that affect the site, demo dependencies or workflow publish only `site/dist/`.
+The official [Deploy Sift website](../.github/workflows/pages.yml) workflow builds the public site for selected pushes to main. It checks the custom domain’s account, Worker name and environment before deploying only `site/dist/` to the existing Cloudflare Worker. Keep the deployment token in the repository’s Actions secrets. The separate Pages Direct Upload instructions below are for manual hosting.
 
 After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [comparison](http://127.0.0.1:4174/#compare) links to the client documentation. The [full-screen demo](http://127.0.0.1:4174/demo/) reuses the app’s inbox with a separate in-memory data source for each tab. Try asking about the last deploy, replying in a group, searching, reacting or changing the theme.
 

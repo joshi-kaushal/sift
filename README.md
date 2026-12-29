@@ -83,7 +83,9 @@ Tab badges count chats with new messages that Sift observed. Five new messages i
 
 ## Project status
 
-Sift is in pre-release. The linked client works locally. Hosted sign-in and private gateway status checks work on Railway. Live updates on Railway, recovery on persistent volumes and physical phone checks remain open.
+[Sift v1.0.0](docs/releases/v1.0.0.md) is the first stable source release. The linked client works locally. Hosted sign-in and private gateway status checks work on Railway. Live updates on Railway, recovery on persistent volumes and physical phone checks remain open.
+
+Hosted sign-in can [trust a private browser for 90 days](docs/GUIDE.md#trust-a-private-browser). Select the option before entering your authenticator code. Anyone using that profile can read and send messages. Revoke access under **Manage device → Trusted browsers**.
 
 Keep WhatsApp handy for gaps in synced history, expired attachments and reactions sent while Sift was disconnected.
 

@@ -174,7 +174,11 @@ test('public homepage works on mobile and desktop with no private inbox access',
       await page.locator('header .brand').click()
       await page.locator('footer a[href="#read-rules"]').click()
       await expect(page.locator('#read-rules')).toContainText('Settings → Privacy')
-      await page.locator('#read-rules a').click()
+      await expect(page.getByRole('link', { name: 'Full read rules' })).toHaveAttribute(
+        'href',
+        'https://github.com/joshi-kaushal/sift#new-messages-ticks-and-read-receipts',
+      )
+      await page.locator('#read-rules a[href="#counts"]').click()
       await expect(page.locator('#counts')).toHaveAttribute('open', '')
       await expect(page.getByRole('link', { name: 'Source code', exact: true })).toHaveAttribute(
         'href',

@@ -1,6 +1,15 @@
 # Sift implementation plan
 
-**Current checkpoint** — The [Railway trial](#6--production-readiness-and-deployment) supports owner sign-in and private gateway status checks. Verify the public site at `sift.kshl.link` before launch. Verify the [remaining read behavior](#5l--known-issues) on both phones and complete the [launch disclosures](#read-receipt-launch-checklist).
+**Current checkpoint** — Verify the [v1.0.0 release](docs/releases/v1.0.0.md) on the final commit. Review the [remaining phone checks](#5l--known-issues) and [read disclosures](#read-receipt-launch-checklist) before publication.
+
+## Stable release · 1.0.0
+
+- [x] Check automatic six-digit sign-in, opt-in 90-day trusted browsers, expiry, restart and revocation with fictional credentials.
+- [x] Verify draft and scroll preservation, expired access, recording cleanup and missed updates after switching apps in a simulated linked inbox.
+- [x] Verify desktop autofocus, mobile tap-to-send focus, line breaks and composition input in Chromium. Confirm the native phone keyboard separately.
+- [x] Prepare versioned workspace manifests, changelog and release notes. Keep the release candidate tag unchanged.
+- [ ] Verify the full offline and browser suites, production builds, lint, type checking and formatting on the exact release commit.
+- [ ] Confirm phone behavior, review the final diff and obtain publication approval. Verify the stable tag, archives and public release after publication.
 
 ## 0 · Close the remaining feasibility checks
 
@@ -312,14 +321,14 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Verify the public repository, releases and Issues links. Add project and author links, troubleshooting contacts, static page metadata and three social previews.
 - [x] Verify the published site and social images. Recheck HTTPS after clock synchronization.
 - [x] Set Railway app watch paths and add a path-filtered Pages workflow for main.
-- [ ] Configure the GitHub Actions variables and Pages token, then verify the first automated website deployment.
+- [ ] Verify the production Worker deployment and published site after the release push.
 - [ ] Test recording and installation on a physical phone over HTTPS.
 - [ ] Review public Git author metadata and confirm private security reporting is enabled. Check the first stable release notes before publication.
 
 ### Read receipt launch checklist
 
 - [x] Explain both defaults, who can see a read and how to opt out in the [GitHub README](README.md#project-status), onboarding, Settings and Unreleased notes.
-- [ ] Before the first public release, place the same disclosure on the website near setup or download, with a link to the [read rules](README.md#new-messages-ticks-and-read-receipts). Include it in the first release notes and in upgrade notices whenever defaults change.
+- [x] Include the disclosure and [read rules](README.md#new-messages-ticks-and-read-receipts) near website setup and in the [release notes](docs/releases/v1.0.0.md). Repeat it when defaults change.
 - [ ] Review the published README, website and first-run flow on phone and desktop. A new user should know before opening any chat that both switches start on across browsers, who may see a receipt, how to turn either off and why Sift badges can differ from WhatsApp.
 
 ### Group phone checks

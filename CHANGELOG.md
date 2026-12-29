@@ -4,6 +4,14 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+## 1.0.0 · 2026-12-29
+
+[Release notes](docs/releases/v1.0.0.md) · [Upgrade and recovery](docs/SECURITY.md#trusted-browsers)
+
+**Before opening a chat**, review **Settings → Privacy**. Both personal and group read receipts start on across browsers. Senders, including group members, may see when you read their texts. Turn either switch off there. Sift counts arrivals it observed, so its badges may differ from WhatsApp.
+
+### Changes since 1.0.0-rc.1
+
 - On a private device, opt into 90 days of browser access after public two-factor sign-in. Reopen Personal directly and revoke other trusted sessions under **Manage device → Trusted browsers**. Ordinary sessions still expire after eight hours or a server restart.
 
 - Sign in automatically when you enter or paste a six-digit authenticator code with a valid-length passphrase.
@@ -14,14 +22,12 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 - Focus the message box at the end of the draft when opening a writable desktop chat. Phone users can read first and tap to type.
 
-- Identify the Cloudflare Pages project by its public hostname and report lookup errors before uploading.
+- Add the Railway deployment guide, public project links and social previews. Publish static assets from main to the verified Cloudflare Worker. Document Railway build filters.
 
-- Add a Railway deployment guide at `/deploy/` with copyable commands, authenticator setup, private gateway settings, custom domains and troubleshooting. Package the public pages separately for Cloudflare Pages.
+## 1.0.0-rc.1 · 2026-12-25
 
 ### Added
 
-- Automate website uploads from main when Cloudflare Pages is configured. Document Railway build filters so website-only pushes skip app deployment.
-- Link the website and demo to the public GitHub project. Add maintainer links, troubleshooting contacts and custom link previews for the homepage, deployment guide and demo.
 - Try the installable Sift Demo with scripted replies, file attachments and local chat and message menus. Each demo session holds up to 25 MiB including voice notes, with a 5 MiB file limit.
 - Add right-click message actions to the linked inbox, including copy, reply and react where available.
 
