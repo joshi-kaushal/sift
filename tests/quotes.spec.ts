@@ -287,7 +287,34 @@ test.describe('touch message controls', () => {
     expect(sends).toHaveLength(0)
     await page.getByRole('button', { name: 'Send message' }).tap()
     await expect(page.locator('.delivery')).toContainText('Delivery unknown')
+    await expect(field).toBeFocused()
     expect(sends.map((send) => send.text)).toEqual(['First\nSecond'])
+  })
+  test('tapping Send keeps the active textarea through consecutive replies', async ({ page }) => {
+    const sends = await linked(page)
+    const field = page.getByRole('textbox', { name: 'Message', exact: true })
+    await expect(field).not.toBeFocused()
+    await field.tap()
+    await field.evaluate((node) => {
+      node.addEventListener('blur', () => node.setAttribute('data-blurred', 'true'))
+    })
+    await page.route('**/api/link/text', async (route) => {
+      const input = route.request().postDataJSON()
+      sends.push(input)
+      await route.fulfill({
+        json: { ...input, id: 'reply-' + sends.length, from: 'me', type: 'text', at: Date.now() },
+      })
+    })
+    for (const text of ['First reply', 'Second reply']) {
+      await page.keyboard.type(text)
+      await page.getByRole('button', { name: 'Send message' }).tap()
+      await expect(page.locator('.bubble').last()).toContainText(text)
+      await expect(page.getByLabel('Record voice note')).toBeEnabled()
+      await expect(field).toHaveValue('')
+      await expect(field).toBeFocused()
+      await expect(field).not.toHaveAttribute('data-blurred', 'true')
+    }
+    expect(sends.map((send) => send.text)).toEqual(['First reply', 'Second reply'])
   })
   test('mouse hover on a touch-capable device reveals all message controls', async ({ page }) => {
     await linked(page)

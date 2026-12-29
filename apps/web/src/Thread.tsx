@@ -1201,6 +1201,10 @@ export function Thread(props: Props) {
                 aria-label="Send message"
                 variant="default"
                 disabled={!online || !draft.trim() || !!pending || !page}
+                onPointerDown={(event) => {
+                  // Keep the active textarea through the Send → microphone button swap.
+                  if (document.activeElement === composer.current) event.preventDefault()
+                }}
                 onClick={() => void send(draft)}
               >
                 <ArrowUp size={23} strokeWidth={2.3} />
