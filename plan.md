@@ -334,6 +334,10 @@ On 2026-12-15 the mock passed type checking, lint, formatting, build, nine Vites
 - [x] Verify the public repository, releases and Issues links. Add project and author links, troubleshooting contacts, static page metadata and three social previews.
 - [x] Verify the published site and social images. Recheck HTTPS after clock synchronization.
 - [x] Set Railway app watch paths and add a path-filtered Pages workflow for main.
+- [x] Remove the Phase 1 API mock (`compose.yaml`, `mockAdapter`, `/api/chats`) and consolidate fictional testing into `/demo/` with formatting, quote jumps, grouped photo slider, virtualized history, **Known issues**, and fictional **New chat** directory.
+- [x] Add root `render.yaml` Blueprint, quiet-log gateway wrapper (`infrastructure/docker/Dockerfile.gateway`), strict `SIFT_GATEWAY_NETWORK=render` validation, `/deploy/` **Deploy on Render** CTA, **Copy for agents**, and `/deploy/agents.md`.
+- [ ] Publish a Railway template and wire its real `https://railway.com/template/...` URL into `/deploy/`.
+- [ ] Verify Render Blueprint deployment on a live Render account with a secondary WhatsApp account.
 - [ ] Verify the production Worker deployment and published site after the release push.
 - [ ] Test recording and installation on a physical phone over HTTPS.
 - [ ] Review public Git author metadata and confirm private security reporting is enabled. Check the first stable release notes before publication.

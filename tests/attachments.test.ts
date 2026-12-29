@@ -166,7 +166,7 @@ it('sends one bounded inline file from an opened personal chat with a validated 
 })
 
 it('routes verified formats, limits size and keeps audio as a named file', async () => {
-  const jpeg = readFileSync('apps/web/public/beach.jpg')
+  const jpeg = readFileSync('tests/fixtures/beach.jpg')
   const mp4 = Buffer.from('000000186674797069736f6d0000020069736f6d6d703432', 'hex')
   const wav = Buffer.from(
     '524946462400000057415645666d74201000000001000100401f0000803e0000020010006461746100000000',

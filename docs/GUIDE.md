@@ -2,7 +2,7 @@
 
 [Overview](../README.md) | [Local demo](#public-homepage) | [Pairing](#local-pairing-preview) | [Using Sift](#using-sift) | [Privacy and read receipts](#new-messages-ticks-and-read-receipts)
 
-The website demo runs entirely in your browser. The development mock below shares its fictional conversations through a local API. For real pairing use the [separate Docker setup](#local-pairing-preview).
+The website demo runs entirely in your browser and is the single fictional demo for Sift. For real pairing use the [separate Docker setup](#local-pairing-preview).
 
 ## Run locally
 
@@ -10,12 +10,10 @@ Use Node.js 22.12+ on the 22.x line or Node.js 24.x, with npm. From the reposito
 
 ```sh
 npm ci
-npm run dev
+npm run site:dev
 ```
 
-Open [the Vite inbox](http://127.0.0.1:5173). The dev server proxies `/api` to Express on port 3100. For a built preview instead, stop the dev process, run `npm run build` and then `npm start`. Open [the built inbox](http://127.0.0.1:3100). Both modes work without Docker, environment variables or WhatsApp credentials.
-
-Start in Personal. Try filtering by name, switching chats with an unfinished draft, scrolling up in Maya’s thread or opening the print. Use Enter to send on desktop and Shift+Enter for a new line. Thread search covers loaded messages. Settings controls the theme. Sending changes only the mock server. Other tabs need a refresh.
+Open [the browser demo](http://127.0.0.1:4174/demo/) (`npm run dev` runs the same command). It works without Docker, environment variables or WhatsApp credentials. The API server (`npm start`) requires `SIFT_LINK=true` and a linked configuration.
 
 ## Public homepage
 
@@ -23,7 +21,7 @@ The official [Deploy Sift website](../.github/workflows/pages.yml) workflow buil
 
 After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [comparison](http://127.0.0.1:4174/#compare) links to the client documentation. The [full-screen demo](http://127.0.0.1:4174/demo/) reuses the app’s inbox with a separate in-memory data source for each tab. Try asking about the last deploy, replying in a group, searching, reacting or changing the theme.
 
-The static demo needs no account or API. Contacts follow scripts and acknowledge voice notes without listening to them. Each session allows 50 sends, including recordings of up to 30 seconds each. Files are limited to 5 MiB each and 25 MiB in total, including voice recordings. Drop or paste a file, or choose the paperclip. The demo previews supported images, video and audio. Click the filename to save a local copy of a document. Install Sift Demo to open it separately from a linked inbox. It needs a connection at launch. Recording requires localhost or HTTPS and microphone permission. Reset or reload to clear chats and recordings. Appearance preferences can persist. The development mock at port 5173 still shares state through its own server.
+The static demo needs no account or API. Contacts follow scripts and acknowledge voice notes without listening to them. It includes formatted notes, a multi-page quote jump, a three-photo collage with the slider viewer, a virtualized long thread, **Known issues** in Settings, and a fictional **New chat** directory. Each session allows 50 sends, including recordings of up to 30 seconds each. Files are limited to 5 MiB each and 25 MiB in total, including voice recordings. Drop or paste a file, or choose the paperclip. The demo previews supported images, video and audio. Click the filename to save a local copy of a document. Install Sift Demo to open it separately from a linked inbox. It needs a connection at launch. Recording requires localhost or HTTPS and microphone permission. Reset or reload to clear chats and recordings. Appearance preferences can persist.
 
 Run `npm run site:build` for the standalone static build. Stop the development server before running `npm run site:preview` on the same port. The [deployment guide](http://127.0.0.1:4174/deploy/) walks through owner enrollment and both Railway services. Check its image digest and settings against `compose.link.yaml` and `compose.rehearsal.yaml` when updating WAHA.
 
@@ -31,7 +29,7 @@ For [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get
 
 ## Verification
 
-During development, run the tests for the behavior you changed. For example, run `npx vitest run tests/web.test.tsx` for the mock inbox and `npm run build` followed by `npx playwright test tests/personal.spec.ts` for the simulated linked composer. Before a release, run all checks below.
+During development, run the tests for the behavior you changed. For example, run `npx vitest run tests/web.test.tsx` for chat filter helpers and `npm run build` followed by `npx playwright test tests/personal.spec.ts` for the simulated linked composer. Before a release, run all checks below.
 
 ```sh
 npm run typecheck
@@ -41,11 +39,11 @@ npm test
 npm run test:e2e
 ```
 
-The browser suite starts a separate mock on port 3199. Use a Playwright Chromium installation or set `$env:PLAYWRIGHT_CHANNEL = 'chrome'` in PowerShell for installed Chrome. For a project-local browser install set `$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD/.local/browsers"` before `npx playwright install chromium` and keep it set for the test run.
+The browser suite serves `apps/web/dist` with Vite preview on port 3199. Use a Playwright Chromium installation or set `$env:PLAYWRIGHT_CHANNEL = 'chrome'` in PowerShell for installed Chrome. For a project-local browser install set `$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD/.local/browsers"` before `npx playwright install chromium` and keep it set for the test run.
 
-## Optional Docker preview
+## Optional Docker pairing preview
 
-The default Compose configuration builds the web app into the API image. Run `docker compose up --build --wait` and open the built inbox. When the local Node preview is already using port 3100, set `$env:SIFT_PORT = '3110'` in PowerShell before starting Compose and open [the Docker inbox](http://127.0.0.1:3110). Stop it with `docker compose stop`. The separate `gateway` profile has no published port or route to the mock. Reserve it for the [unpaired checks](PHASE-0.md#unpaired-checks).
+The Phase 1 mock `compose.yaml` has been removed. Use `compose.link.yaml` below for the local linked setup, or `npm run site:dev` for the fictional browser demo.
 
 ## Local pairing preview
 

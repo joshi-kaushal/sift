@@ -107,9 +107,9 @@ Owner's browsers ── HTTPS REST + WSS ──► sift-api ── private HTTP 
 | --- | --- |
 | `apps/web` · sift-web | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Lucide and PWA shell. Own focus, navigation, in-memory drafts and optimistic rendering. |
 | `apps/api` · sift-api | Node.js, TypeScript and Express. Authenticate browsers, serve REST, authorize WebSockets, validate webhooks and coordinate reconciliation. |
-| `packages/whatsapp-adapter` | Server-only boundary for mock and WAHA implementations. Validate gateway payloads, translate errors and normalize IDs, capability differences, events and media. |
+| `packages/whatsapp-adapter` | Server-only boundary for the WAHA implementation. Validate gateway payloads, translate errors and normalize IDs, capability differences, events and media. |
 | `packages/shared` | Browser-safe types and runtime schemas shared by web and API. No raw WAHA types, secrets or server configuration. |
-| `infrastructure/docker` and root `compose.yaml` | Container builds, private networking, health checks and persistent mounts. WAHA runs as sift-gateway. |
+| `infrastructure/docker` and `compose.link.yaml` / `render.yaml` | Container builds (including the quiet-log gateway wrapper), private networking, health checks and persistent mounts. WAHA runs as sift-gateway. |
 
 Use npm workspaces and a modular API. WAHA owns linked credentials and its message store. Add SQLite only for demonstrated application-specific needs such as revocable session records. Use local files or Docker volumes for transient media. Keep PostgreSQL, Redis, Kafka, RabbitMQ, Kubernetes and additional services out of the MVP.
 

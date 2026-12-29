@@ -83,7 +83,7 @@ Tab badges count chats with new messages that Sift observed. Five new messages i
 
 ## Project status
 
-[Sift v1.0.0](docs/releases/v1.0.0.md) is the first stable source release. The linked client works locally. Hosted sign-in and private gateway status checks work on Railway. Live updates on Railway, recovery on persistent volumes and physical phone checks remain open.
+[Sift v1.0.1](docs/releases/v1.0.1.md) is the latest stable release. The linked client works locally. Hosted sign-in and private gateway status checks work on Railway. Live updates on Railway, Render Blueprint deployment, recovery on persistent volumes and physical phone checks remain open.
 
 Hosted sign-in can [trust a private browser for 90 days](docs/GUIDE.md#trust-a-private-browser). Select the option before entering your authenticator code. Anyone using that profile can read and send messages. Revoke access under **Manage device → Trusted browsers**.
 
@@ -97,7 +97,7 @@ The [homepage](https://sift.kshl.link/), [client comparison](https://sift.kshl.l
 
 ## Development
 
-`npm run dev` starts the [development mock](docs/GUIDE.md#run-locally) and a local API. Its fictional chats are shared between browsers until the API restarts. Use the standalone demo above for per-tab isolation.
+`npm run site:dev` (or `npm run dev`) starts the single browser-only fictional demo at `http://127.0.0.1:4174/demo/`. Running `npm start` requires `SIFT_LINK=true` and the linked environment; use `compose.link.yaml` for local pairing.
 
 | Working on | Start here |
 | --- | --- |

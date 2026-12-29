@@ -144,7 +144,7 @@ for (const width of [390, 1366]) {
     await expect(draft).toHaveValue('Keep this draft')
     const chooser = page.waitForEvent('filechooser')
     await attach.click()
-    await (await chooser).setFiles(resolve('apps/web/public/beach.jpg'))
+    await (await chooser).setFiles(resolve('tests/fixtures/beach.jpg'))
     await expect(modal).toContainText('Send to Taylor')
     await expect(modal.getByRole('img')).toBeVisible()
     expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)

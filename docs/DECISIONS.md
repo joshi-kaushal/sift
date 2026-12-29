@@ -258,6 +258,14 @@ Extend D29 to a selection of up to five existing destinations. Review the full l
 
 Use the pinned English catalog from emoji-picker-element-data in both the browser and the API. Load its separate browser chunk when a picker opens, search in memory and use the system emoji font. This avoids an external service, persistent usage history and a duplicate picker framework. The API accepts only complete catalog entries or removal, excluding standalone modifiers. Older device fonts may lack newer glyphs.
 
+## D53 · Single browser demo; remove Phase 1 mock
+
+Supersede the dual-mock setup in [D46](#d46--browser-only-public-demo). Keep only the standalone browser demo under `site/demo/` (`npm run site:dev` or `npm run dev` → `http://127.0.0.1:4174/demo/`) and upgrade it to cover formatting, multi-page quote jumps, grouped photos with the slider viewer, virtualized history, **Known issues**, and a fictional **New chat** directory. Remove the Phase 1 API mock (`apps/api/src/app.ts`, `mockAdapter`, `fixtures.ts`, `connectionSchema`, `compose.yaml`, `.env.example`, and `apps/web/src/api.ts`). `apps/api/src/server.ts` now fails fast unless `SIFT_LINK=true`.
+
+## D54 · Render Blueprint and agent deploy instructions
+
+Add a root `render.yaml` Blueprint backed by `infrastructure/docker/Dockerfile.gateway` (to preserve quiet gateway logs) and strict `SIFT_GATEWAY_NETWORK=render` validation matching Railway's single-label private host and HTTPS origin guarantees. Render requires paid plans for private services and persistent disks, and live deployment remains unverified until tested on an account. Keep the Railway 1-click button off `/deploy/` until a real published template URL exists. Provide a single-source `site/deploy/agents.md` prompt served statically and copied by **Copy for agents** on `/deploy/`.
+
 ## D53 · Group photos visually
 
 The synced message contract has no album identifier. Present up to four consecutive photos from one sender within 60 seconds of the first as a grid. Require a matching member ID for incoming group photos. Split at the new-message divider, date changes and quoted or restricted media. Keep each bubble, caption, read eligibility and action target independent. Never fetch originals to build the grid.

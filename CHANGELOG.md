@@ -4,7 +4,14 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
-### [1.0.1](docs/releases/v1.0.1.md) · In review
+### After 1.0.1
+
+- Removed the Phase 1 API-backed mock inbox, `/api/chats` mock routes, `compose.yaml`, and `.env.example`. `SIFT_LINK=true` is now required to run the API server. **Breaking change** for bare `docker compose up` or `npm start` without `SIFT_LINK=true`.
+- Consolidated local fictional testing into the standalone browser demo (`npm run site:dev` / `npm run dev` → `http://127.0.0.1:4174/demo/`), adding formatted sample notes, a multi-page quoted-reply jump, a 3-photo collage opening in the slider viewer, virtualized long history, **Known issues** in Settings, and a fictional **New chat** directory with automatic search paging.
+- Added a root `render.yaml` Blueprint, quiet-log gateway wrapper (`infrastructure/docker/Dockerfile.gateway`), and strict `SIFT_GATEWAY_NETWORK=render` support (live Render deploy unverified; requires paid plans for private services and persistent disks).
+- Added **Deploy on Render**, a prominent **Copy for agents** button, and `/deploy/agents.md` to `/deploy/`. Railway 1-click template link remains pending until a template is published.
+
+### [1.0.1](docs/releases/v1.0.1.md) · 2026-12-29
 
 - Read bold, italic, struck-through, code, list and quoted text in conversations. Message contents stay plain text on the wire.
 - Select a quoted message to find its original in synced history, then return to the reply.
