@@ -4,6 +4,8 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 
 ## Unreleased
 
+- Resume your conversation after switching apps or tabs. Sift checks your session on return and keeps background tabs from sending read receipts.
+
 - Keep the message field focused when tapping Send so you can keep typing on mobile.
 
 - Focus the message box at the end of the draft when opening a writable desktop chat. Phone users can read first and tap to type.

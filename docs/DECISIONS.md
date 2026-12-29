@@ -239,3 +239,7 @@ Keep the current repository private during preparation. Review author metadata, 
 ## D48 · Owner-managed static website upload
 
 The owner will publish the reviewed static build through the Cloudflare Pages dashboard. Direct Upload needs no repository connection or Railway secrets. Updates require another upload or a CI workflow. Cloudflare's built-in Git integration would require a new Pages project. Keep the authenticated app, private gateway and their DNS records separate from the public website.
+
+## D49 · Resume after an app switch
+
+Supersede D13’s rule to close the inbox whenever the tab is hidden. Retain the mounted thread, drafts and position, mask the inbox until a fresh session check succeeds and refresh missed changes on return. Hide pairing secrets, discard recordings and keep D34’s rules for focused, visible messages. Losing authorization still closes the inbox and clears drafts.

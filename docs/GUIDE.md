@@ -78,7 +78,7 @@ After signing in, choose **Open personal chats**. The inbox starts in **Personal
 
 Open a conversation and scroll up for older messages. When the linked device only has one message, check the phone for earlier history. Names and profile pictures can be missing. Sift shows initials when a thumbnail is unavailable.
 
-While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching away from the tab closes the inbox view. Use the back arrow beside Sift to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
+While the inbox is open, incoming changes trigger a refresh of recent chats and the selected thread. Sift also rechecks every 30 seconds and after reconnecting. Use the refresh icon for a manual check. Switching apps or tabs keeps the conversation and draft in memory. Sift checks your session on return. Recording stops and unsent voice notes are discarded when you leave. Use the back arrow beside Sift to manage the device or sign out. Restarting the Sift API requires signing back in with your passphrase.
 
 ### Install Sift
 

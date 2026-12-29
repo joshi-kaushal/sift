@@ -158,3 +158,18 @@
   text-align: center;
   letter-spacing: 0.08em;
 }
+
+/* Keep the thread positioned while concealing both it and portalled dialogs. */
+body:has(.resume-check) .shell,
+body:has(.resume-check) > :not(#root) {
+  visibility: hidden;
+}
+.resume-check {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: var(--quiet);
+  background: var(--bg);
+}

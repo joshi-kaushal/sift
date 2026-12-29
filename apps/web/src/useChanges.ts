@@ -77,6 +77,12 @@ export function useChanges(groups = false) {
         void listen()
       }
     }
+    function resume() {
+      if (document.hidden) return
+      groupChanged = true
+      changed()
+    }
+    document.addEventListener('visibilitychange', resume)
     window.addEventListener('online', network)
     window.addEventListener('offline', network)
     if (navigator.onLine) void listen()
@@ -91,6 +97,7 @@ export function useChanges(groups = false) {
       clearTimeout(timeout)
       clearTimeout(retry)
       clearInterval(fallback)
+      document.removeEventListener('visibilitychange', resume)
       window.removeEventListener('online', network)
       window.removeEventListener('offline', network)
     }

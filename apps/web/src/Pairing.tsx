@@ -26,6 +26,7 @@ export function Pairing() {
   const [busy, working] = useState(false)
   const [confirm, confirmUnlink] = useState(false)
   const [browsing, browse] = useState(false)
+  const [resuming, resume] = useState(false)
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [attempt, retry] = useState(0)
   const signedIn = owner?.signedIn
@@ -60,6 +61,8 @@ export function Pairing() {
         }
         const result = linkSchema.parse(await response.json())
         if (stopped) return
+        if (document.hidden) return
+        resume(false)
         applyReads(result.reads)
         update(result.state)
         reach(true)
@@ -97,8 +100,15 @@ export function Pairing() {
       if (document.hidden) {
         clearQR()
         show(false)
-        browse(false)
-      } else retry((n) => n + 1)
+        if (signedIn) {
+          resume(true)
+          document.querySelectorAll('audio, video').forEach((el) => {
+            if (el instanceof HTMLMediaElement) el.pause()
+          })
+        }
+      }
+      // Invalidate any in-flight poll. Only a fresh session may reveal the inbox.
+      retry((n) => n + 1)
     }
     document.addEventListener('visibilitychange', visibility)
     void refresh()
@@ -161,7 +171,25 @@ export function Pairing() {
   if (signedIn && connected && browsing)
     return (
       <ReadPrivacy.Provider value={privacy}>
-        <Personal connected={reachable} replies={replies} close={() => browse(false)} />
+        <Personal
+          connected={reachable && !resuming}
+          replies={replies}
+          close={() => browse(false)}
+        />
+        {resuming && (
+          <div className="resume-check" role="status">
+            {reachable ? (
+              'Checking connection…'
+            ) : (
+              <>
+                Reconnecting to Sift…
+                <button className="pair-secondary" onClick={() => retry((n) => n + 1)}>
+                  Try again
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </ReadPrivacy.Provider>
     )
   return (

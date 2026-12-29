@@ -35,7 +35,7 @@ The owner accepts hosting on Railway with a public HTTPS sign-in and private gat
 
 ## Data handling
 
-**Microphone.** Request audio only after a deliberate tap in a writable composer. Keep the clip in browser memory until explicit send. Stop all tracks on stop, dismissal or tab hide, including streams granted after dismissal. Hiding the tab closes the inbox and discards any unsent clip. Revoke preview URLs on close. Sift accepts up to 8 MiB for voice conversion under the authenticated upload rules below.
+**Microphone.** Request audio only after a deliberate tap in a writable composer. Keep the clip in browser memory until explicit send. Stop all tracks on stop, dismissal or tab hide, including streams granted after dismissal. Hiding the tab discards any unsent clip, pauses playback and conceals the inbox until the session is checked again. Revoke preview URLs on close. Sift accepts up to 8 MiB for voice conversion under the authenticated upload rules below.
 
 Only the authenticated attachment POST accepts multipart data. Restrict it to one transfer at a time, up to 16 MiB of file data plus 16 KiB of form overhead. Validate a single file and strict metadata, safe filename, size, extension and MIME. Check binary signatures and reject invalid UTF-8 or NUL bytes in text. These checks do not establish that a document is safe to open. Preserve the original bytes, including any embedded metadata. Never send caller-supplied URLs to WAHA.
 
