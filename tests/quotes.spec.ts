@@ -476,3 +476,35 @@ test('a confirmed multi-forward closes the dialog and keeps the source open', as
   expect(sent).toEqual(['500@lid', '501@lid'])
   await expect(page.locator('.thread header')).toContainText('Alex')
 })
+
+test('full emoji search replaces selected text, restores the caret and sends one reaction', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 720 })
+  await linked(page)
+  const field = page.getByRole('textbox', { name: 'Message', exact: true })
+  await field.fill('A word here')
+  await field.evaluate((node: HTMLTextAreaElement) => node.setSelectionRange(2, 6))
+  await page.getByLabel('Emoji', { exact: true }).click()
+  await page.getByLabel('Search emoji').fill('waving hand')
+  await page.getByLabel('Skin tone').selectOption('4')
+  await page.getByRole('button', { name: 'waving hand 👋🏾', exact: true }).click()
+  await expect(field).toHaveValue('A 👋🏾 here')
+  await expect(field).toBeFocused()
+  await expect
+    .poll(() => field.evaluate((node: HTMLTextAreaElement) => node.selectionStart))
+    .toBe(6)
+  const reactions: string[] = []
+  await page.route('**/api/link/reaction', (route) => {
+    reactions.push(route.request().postDataJSON().reaction)
+    return route.fulfill({ json: { ok: true } })
+  })
+  const row = page.locator('.row.them')
+  await row.hover()
+  await row.getByLabel('React to message').click()
+  await page.getByRole('button', { name: 'More emoji' }).click()
+  await page.getByLabel('Search emoji').fill('avocado')
+  await page.getByRole('button', { name: 'avocado 🥑' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(reactions).toEqual(['🥑'])
+})

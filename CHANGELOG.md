@@ -8,6 +8,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 - Select a quoted message to find its original in synced history, then return to the reply.
 - Load more chat, contact and forwarding results automatically while searching or scrolling. Contact searches remain local.
 - Review up to five forward destinations. Confirm groups explicitly, open a single destination on success and check individual outcomes when needed.
+- Search the full local emoji catalog, pick a skin tone and insert at the cursor or react to a message.
 
 ## 1.0.0 · 2026-12-29
 

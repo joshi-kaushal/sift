@@ -8,7 +8,9 @@
 - [x] Jump to a quoted original across history pages and return to the reply.
 - [x] Load chat and contact results while searching or scrolling. Keep contact queries local.
 - [x] Confirm up to five forward destinations, including groups. Show individual uncertain outcomes and never retry automatically.
-- [ ] Add a complete emoji picker, photo grouping and measured conversation virtualization.
+- [x] Pick emoji locally, including skin tones, in replies and reactions.
+- [ ] Group consecutive photos without combining their actions or read status.
+- [ ] Virtualize measured conversation rows while preserving position, search and receipts.
 - [ ] Respect reduced motion and verify keyboard, phone layouts, read boundaries and release checks.
 
 ## Stable release · 1.0.0

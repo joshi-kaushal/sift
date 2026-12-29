@@ -847,22 +847,76 @@ h1 {
 .emojis {
   position: absolute;
   bottom: 100%;
-  left: 24px;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
-  padding: 10px;
-  font-size: 24px;
+  left: 18px;
+  z-index: 4;
+  width: min(352px, 100% - 24px);
+  padding: 12px;
   background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 18px;
-  box-shadow: 0 3px 18px #0002;
+  box-shadow: 0 8px 32px #0002;
 }
-.emojis button {
+.emoji-tools,
+.emoji-categories {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.emoji-tools label {
+  flex: 1;
+  min-width: 0;
+}
+.emoji-tools input {
+  min-width: 0;
+  width: 100%;
+}
+.emoji-tools select {
+  font-size: 18px;
+  max-width: 60px;
   padding: 4px;
-}
-.emojis button:hover {
   background: var(--shade);
   border-radius: 10px;
+}
+.emoji-categories {
+  gap: 0;
+  margin: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.emoji-categories button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 36px;
+  color: var(--muted);
+}
+.emoji-categories button[aria-pressed='true'] {
+  color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(37px, 1fr));
+  grid-auto-rows: 40px;
+  align-content: start;
+  height: min(240px, 36dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 23px;
+}
+.emoji-grid span {
+  grid-column: 1/-1;
+  font-size: 14px;
+  color: var(--quiet);
+  padding: 8px;
+}
+.emoji-grid button {
+  border-radius: 10px;
+}
+.emoji-grid button:hover {
+  background: var(--shade);
+}
+.emoji-grid button:disabled {
+  opacity: 0.45;
 }
 .delivery {
   display: flex;

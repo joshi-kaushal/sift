@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.build.json",
   "compilerOptions": {
     "outDir": "dist",
+    "resolveJsonModule": true,
     "rootDir": "src",
     "tsBuildInfoFile": "dist/build.tsbuildinfo"
   },

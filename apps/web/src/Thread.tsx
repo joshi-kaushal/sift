@@ -1,3 +1,4 @@
+import { EmojiPalette } from './EmojiPalette'
 import { useQuoteJump } from './useQuoteJump'
 import {
   useContext,
@@ -209,6 +210,21 @@ export function Thread(props: Props) {
     own.find((m) => m.id === reactingTo && m.canReact)
   const [failedImage, setFailedImage] = useState<string>()
   const [emoji, pickEmoji] = useState(false)
+  const [range, setRange] = useState([0, 0])
+  const emojiBox = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!emoji) return
+    const outside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Element &&
+        !emojiBox.current?.contains(event.target) &&
+        !event.target.closest('[aria-label="Emoji"]')
+      )
+        pickEmoji(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [emoji])
   const [search, find] = useState(props.initialSearch?.term)
   const [selectedMatch, selectMatch] = useState(props.initialSearch?.id)
   const remaining = useRef(props.initialSearch?.depth ?? 0)
@@ -1190,21 +1206,22 @@ export function Thread(props: Props) {
             </div>
           )}
           {emoji && (
-            <div className="emojis">
-              {['😀', '😂', '🥹', '😍', '❤️', '👍', '🙌', '✨', '🔥', '🌞', '👋', '🎉'].map(
-                (value) => (
-                  <button
-                    key={value}
-                    onClick={() => {
-                      if (draft.length + value.length <= 4096) props.setDraft(draft + value)
-                      pickEmoji(false)
-                      composer.current?.focus()
-                    }}
-                  >
-                    {value}
-                  </button>
-                ),
-              )}
+            <div className="emojis" ref={emojiBox}>
+              <EmojiPalette
+                space={4096 - draft.length + range[1] - range[0]}
+                choose={(value) => {
+                  const [start, end] = range
+                  const next = draft.slice(0, start) + value + draft.slice(end)
+                  if (next.length > 4096) return
+                  props.setDraft(next)
+                  pickEmoji(false)
+                  const field = composer.current
+                  field?.focus({ preventScroll: true })
+                  requestAnimationFrame(() =>
+                    field?.setSelectionRange(start + value.length, start + value.length),
+                  )
+                }}
+              />
             </div>
           )}
           {group && (
@@ -1221,6 +1238,8 @@ export function Thread(props: Props) {
               aria-expanded={emoji}
               onClick={() => {
                 picker.close()
+                const field = composer.current
+                if (field) setRange([field.selectionStart, field.selectionEnd])
                 pickEmoji(!emoji)
               }}
             >

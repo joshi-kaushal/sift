@@ -241,7 +241,7 @@ export const reactions = [
   '😅',
 ] as const
 export const reactionQuery = photoQuery.extend({
-  reaction: z.union([z.enum(reactions), z.literal('')]),
+  reaction: z.string().max(32),
   operationId: z.uuid(),
 })
 export type ReactionRequest = z.infer<typeof reactionQuery>

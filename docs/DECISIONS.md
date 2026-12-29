@@ -253,3 +253,7 @@ Use the existing owner volume and one API writer. Replace a bounded, authenticat
 ## D51 · Forward to up to five reviewed chats
 
 Extend D29 to a selection of up to five existing destinations. Review the full list and require an additional confirmation for groups. Use one native forward and a unique operation ID per recipient, preserving all server-side source and destination checks. Show partial outcomes without automatic retries. Keep the original content intact, without sending a separate caption. Only navigate when exactly one chat was chosen and confirmed.
+
+## D52 · Local emoji data
+
+Use the pinned English catalog from emoji-picker-element-data in both the browser and the API. Load its separate browser chunk when a picker opens, search in memory and use the system emoji font. This avoids an external service, persistent usage history and a duplicate picker framework. The API accepts only complete catalog entries or removal, excluding standalone modifiers. Older device fonts may lack newer glyphs.
