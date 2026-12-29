@@ -5,10 +5,32 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 const path = (file: string) => fileURLToPath(new URL(file, import.meta.url))
+const umamiId = process.env.VITE_UMAMI_WEBSITE_ID?.trim()
+const umamiDomains = process.env.VITE_UMAMI_DOMAINS?.trim() || 'sift.kshl.link'
+if (umamiId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(umamiId)) {
+  throw Error('Invalid VITE_UMAMI_WEBSITE_ID')
+}
+if (umamiId && !/^[a-z0-9.-]+(?:,[a-z0-9.-]+)*$/i.test(umamiDomains)) {
+  throw Error('Invalid VITE_UMAMI_DOMAINS')
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'optional-umami-analytics',
+      apply: 'build',
+      transformIndexHtml(html, ctx) {
+        if (!umamiId || (ctx.path !== '/index.html' && ctx.path !== '/deploy/index.html')) {
+          return html
+        }
+        return html.replace(
+          '</head>',
+          `    <script defer src="https://cloud.umami.is/script.js" data-website-id="${umamiId}" data-domains="${umamiDomains}"></script>\n  </head>`,
+        )
+      },
+    },
     {
       name: 'static-demo-policy',
       apply: 'build',

@@ -17,7 +17,7 @@ Open [the browser demo](http://127.0.0.1:4174/demo/) (`npm run dev` runs the sam
 
 ## Public homepage
 
-The official [Deploy Sift website](../.github/workflows/pages.yml) workflow builds the public site for selected pushes to main. It checks the custom domain’s account, Worker name and environment before deploying only `site/dist/` to the existing Cloudflare Worker. Keep the deployment token in the repository’s Actions secrets. The separate Pages Direct Upload instructions below are for manual hosting.
+The official [Deploy Sift website](../.github/workflows/pages.yml) workflow builds the public site for selected pushes to main. It checks the custom domain’s account, Worker name and environment before deploying only `site/dist/` to the existing Cloudflare Worker. Keep the deployment token in the repository’s Actions secrets. Optional cookieless Umami pageview stats can be enabled for `/` and `/deploy/` only by setting the `VITE_UMAMI_WEBSITE_ID` (and optional `VITE_UMAMI_DOMAINS`, defaulting to `sift.kshl.link`) Actions variables. `/demo/` stays locked to `connect-src 'none'` and the self-hosted app includes no analytics. The separate Pages Direct Upload instructions below are for manual hosting.
 
 After `npm ci`, run `npm run site:dev` to open the [local homepage](http://127.0.0.1:4174/). The [comparison](http://127.0.0.1:4174/#compare) links to the client documentation. The [full-screen demo](http://127.0.0.1:4174/demo/) reuses the app’s inbox with a separate in-memory data source for each tab. Try asking about the last deploy, replying in a group, searching, reacting or changing the theme.
 

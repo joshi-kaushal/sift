@@ -266,6 +266,10 @@ Supersede the dual-mock setup in [D46](#d46--browser-only-public-demo). Keep onl
 
 Add a root `render.yaml` Blueprint backed by `infrastructure/docker/Dockerfile.gateway` (to preserve quiet gateway logs) and strict `SIFT_GATEWAY_NETWORK=render` validation matching Railway's single-label private host and HTTPS origin guarantees. Render requires paid plans for private services and persistent disks, and live deployment remains unverified until tested on an account. Keep the Railway 1-click button off `/deploy/` until a real published template URL exists. Provide a single-source `site/deploy/agents.md` prompt served statically and copied by **Copy for agents** on `/deploy/`.
 
+## D55 · Opt-in Umami analytics on public docs pages only
+
+Inject Umami Cloud at static build time only when `VITE_UMAMI_WEBSITE_ID` (validated UUID) is provided, restricted by `data-domains` (defaulting to `sift.kshl.link`). Emit the script only on `/` and `/deploy/`, keeping `/demo/` at `connect-src 'none'` and keeping the self-hosted app (`apps/web/`) completely free of analytics or telemetry. This keeps forks and offline tests clean while giving the official site basic cookieless pageview counts.
+
 ## D53 · Group photos visually
 
 The synced message contract has no album identifier. Present up to four consecutive photos from one sender within 60 seconds of the first as a grid. Require a matching member ID for incoming group photos. Split at the new-message divider, date changes and quoted or restricted media. Keep each bubble, caption, read eligibility and action target independent. Never fetch originals to build the grid.

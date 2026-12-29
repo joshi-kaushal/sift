@@ -10,6 +10,7 @@ Use major.minor.patch for releases. Keep pending changes under Unreleased until 
 - Consolidated local fictional testing into the standalone browser demo (`npm run site:dev` / `npm run dev` → `http://127.0.0.1:4174/demo/`), adding formatted sample notes, a multi-page quoted-reply jump, a 3-photo collage opening in the slider viewer, virtualized long history, **Known issues** in Settings, and a fictional **New chat** directory with automatic search paging.
 - Added a root `render.yaml` Blueprint, quiet-log gateway wrapper (`infrastructure/docker/Dockerfile.gateway`), and strict `SIFT_GATEWAY_NETWORK=render` support (live Render deploy unverified; requires paid plans for private services and persistent disks).
 - Added **Deploy on Render**, a prominent **Copy for agents** button, and `/deploy/agents.md` to `/deploy/`. Railway 1-click template link remains pending until a template is published.
+- Added opt-in, build-time Umami analytics (`VITE_UMAMI_WEBSITE_ID` + `data-domains`) strictly for `/` and `/deploy/`, leaving `/demo/` at `connect-src 'none'` and the self-hosted app telemetry-free.
 
 ### [1.0.1](docs/releases/v1.0.1.md) · 2026-12-29
 
