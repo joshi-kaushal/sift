@@ -218,7 +218,7 @@ for (const width of [390, 1366]) {
     await expect(page.getByLabel('36 new in Sift')).toBeVisible()
     await page.getByText('Jordan').click()
     await expect(page.getByText('36 new messages')).toBeInViewport()
-    const first = page.locator('.new-divider + [data-bubble]')
+    const first = page.locator('.new-divider + .row > [data-bubble]')
     await expect(first).toContainText('Fictional message 4')
     await expect(first).toBeInViewport()
     const last = page.locator('[data-bubble]').last()

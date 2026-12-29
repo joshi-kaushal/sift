@@ -1350,3 +1350,78 @@ h1 {
   width: 18px;
   flex: none;
 }
+.photo-set {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  width: min(100%, 430px);
+  margin-top: 14px;
+  align-self: flex-start;
+}
+.photo-set.me {
+  align-self: flex-end;
+}
+.photo-set[data-count='3'] > .row:first-child {
+  grid-column: 1/-1;
+}
+.photo-set .row {
+  min-width: 0;
+  margin: 0;
+}
+.photo-set[data-count] .row .bubble {
+  width: 100%;
+  max-width: none;
+  padding: 4px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.photo-set .photo-preview,
+.photo-set .open-photo {
+  width: 100%;
+  aspect-ratio: 1.14 !important;
+  min-height: 0;
+  border-radius: 11px;
+}
+.photo-set[data-count='3'] > .row:first-child :is(.photo-preview, .open-photo) {
+  aspect-ratio: 2.3 !important;
+}
+.photo-set .photo-preview img {
+  object-fit: cover;
+}
+.photo-set .open-photo {
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px;
+}
+.photo-set .photo-preview + span {
+  margin: 6px 6px 0;
+}
+.photo-set .bubble time {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 5px;
+}
+.photo-set .row-actions {
+  top: 5px;
+  right: auto;
+  left: 5px;
+  transform: none;
+  z-index: 1;
+  background: var(--paper);
+  box-shadow: var(--lift);
+  border-radius: 20px;
+}
+.photo-set .row-actions .react-button {
+  width: clamp(31px, 9vw, 40px);
+  height: 36px;
+}
+.photo-set .row-actions svg {
+  width: 16px;
+}
+.photo-set .bubble > strong {
+  padding: 3px 5px;
+}
+.photo-set .art img {
+  max-width: 100%;
+}

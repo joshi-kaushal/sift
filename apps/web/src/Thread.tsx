@@ -1,3 +1,4 @@
+import { ConversationRows } from './ConversationRows'
 import { EmojiPalette } from './EmojiPalette'
 import { useQuoteJump } from './useQuoteJump'
 import {
@@ -879,248 +880,260 @@ export function Thread(props: Props) {
                     : 'No messages available in this history'}
             </p>
           )}
-          {results?.map((message, index) => {
-            const date = dayLabel(message.at)
-            const previous = results[index - 1]
-            const photo =
-              message.type === 'attachment' && message.art && message.id !== failedImage
-                ? images[message.art]
-                : undefined
-            const separate = !previous || dayLabel(previous.at) !== date
-            const options = messageOptions(message)
-            const moreActions =
-              (live || !!demo) && (options.forward || (writable && options.delete))
-            const actions =
-              moreActions ||
-              ((live || demo) && ((canReact && message.canReact) || (writable && message.canQuote)))
-            return (
-              <div
-                className={
-                  'row ' +
-                  message.from +
-                  (touchRow === message.id ? ' touched' : '') +
-                  (!separate && previous.from === message.from ? ' together' : '')
-                }
-                key={message.id}
-                onContextMenu={(event) => {
-                  if (
-                    !actions ||
-                    window.getSelection()?.toString() ||
-                    (event.target as HTMLElement).closest('audio,video,a')
-                  )
-                    return
-                  event.preventDefault()
-                  anchorActions(
-                    event.currentTarget.querySelector<HTMLElement>(
-                      '.row-actions button:last-child',
-                    ) ?? event.currentTarget,
-                  )
-                  showActions(message)
-                }}
-                onPointerDown={(event) => {
-                  if (event.pointerType !== 'mouse') touch(message.id)
-                }}
-              >
-                {separate && <div className="day">{date}</div>}
-                {divider?.id === message.id && (
-                  <div className="new-divider" role="separator">
-                    {divider.count} new {divider.count === 1 ? 'message' : 'messages'}
-                    {divider.partial && ' loaded'}
-                  </div>
-                )}
-                <div
-                  data-bubble
-                  data-message-index={index}
-                  data-spotlight={jump.highlight === message.id || undefined}
-                  data-current-match={current === message.id ? true : undefined}
-                  className={'bubble ' + (photo ? 'art' : '') + (actions ? ' can-react' : '')}
-                >
-                  {message.sender && (
-                    <strong>
-                      {details.people.byId.get(message.memberId ?? '')?.name || message.sender}
-                    </strong>
-                  )}
-                  {message.quote && (
-                    <QuoteBlock
-                      quote={message.quote}
-                      name={chat.name}
-                      jump={
-                        message.quote.id || message.replyKey
-                          ? () => {
-                              changeSearch()
-                              jump.jump(message)
-                            }
-                          : undefined
-                      }
-                    />
-                  )}
-                  {message.type === 'attachment' ? (
-                    demo && message.file ? (
-                      <DemoFile
-                        file={message.file}
-                        src={demo.media(message.id)}
-                        voice={message.voice}
-                        text={message.text}
-                      />
-                    ) : message.viewOnce ? (
-                      <span className="flex items-center gap-2">
-                        <EyeOff size={18} className="shrink-0" aria-hidden />
-                        <span>
-                          View once message
-                          <small className="block">Check WhatsApp on your phone</small>
-                        </span>
-                      </span>
-                    ) : photo ? (
-                      <button onClick={() => preview(photo)} aria-label={'Enlarge ' + photo.title}>
-                        <img
-                          src={photo.src}
-                          width={photo.width}
-                          height={photo.height}
-                          alt={photo.alt}
-                          onError={() => setFailedImage(message.id)}
+          {results && (
+            <ConversationRows items={results} group={chat.kind === 'group'} divider={divider}>
+              {(message, index) => {
+                const date = dayLabel(message.at)
+                const previous = results[index - 1]
+                const photo =
+                  message.type === 'attachment' && message.art && message.id !== failedImage
+                    ? images[message.art]
+                    : undefined
+                const separate = !previous || dayLabel(previous.at) !== date
+                const options = messageOptions(message)
+                const moreActions =
+                  (live || !!demo) && (options.forward || (writable && options.delete))
+                const actions =
+                  moreActions ||
+                  ((live || demo) &&
+                    ((canReact && message.canReact) || (writable && message.canQuote)))
+                return (
+                  <div
+                    className={
+                      'row ' +
+                      message.from +
+                      (touchRow === message.id ? ' touched' : '') +
+                      (!separate && previous.from === message.from ? ' together' : '')
+                    }
+                    key={message.id}
+                    onContextMenu={(event) => {
+                      if (
+                        !actions ||
+                        window.getSelection()?.toString() ||
+                        (event.target as HTMLElement).closest('audio,video,a')
+                      )
+                        return
+                      event.preventDefault()
+                      anchorActions(
+                        event.currentTarget.querySelector<HTMLElement>(
+                          '.row-actions button:last-child',
+                        ) ?? event.currentTarget,
+                      )
+                      showActions(message)
+                    }}
+                    onPointerDown={(event) => {
+                      if (event.pointerType !== 'mouse') touch(message.id)
+                    }}
+                  >
+                    <div
+                      data-bubble
+                      data-message-index={index}
+                      data-spotlight={jump.highlight === message.id || undefined}
+                      data-current-match={current === message.id ? true : undefined}
+                      className={'bubble ' + (photo ? 'art' : '') + (actions ? ' can-react' : '')}
+                    >
+                      {message.sender && (
+                        <strong>
+                          {details.people.byId.get(message.memberId ?? '')?.name || message.sender}
+                        </strong>
+                      )}
+                      {message.quote && (
+                        <QuoteBlock
+                          quote={message.quote}
+                          name={chat.name}
+                          jump={
+                            message.quote.id || message.replyKey
+                              ? () => {
+                                  changeSearch()
+                                  jump.jump(message)
+                                }
+                              : undefined
+                          }
                         />
-                      </button>
-                    ) : live && message.file ? (
-                      <>
-                        <button
-                          className="shared-file"
-                          disabled={!online}
-                          onClick={() => openFile(message)}
-                        >
-                          {message.voice ? <Mic size={18} /> : <Paperclip size={18} />}
-                          <span className="min-w-0 truncate">
-                            <Highlight
-                              text={message.voice ? 'Voice note' : message.file.name}
-                              term={term}
-                            />
-                          </span>
-                          <small>{Math.ceil(message.file.size / 1024)} KiB</small>
-                        </button>
-                        {message.text.includes(' · ') &&
-                          message.text.slice(message.text.indexOf(' · ') + 3) !==
-                            message.file.name && (
+                      )}
+                      {message.type === 'attachment' ? (
+                        demo && message.file ? (
+                          <DemoFile
+                            file={message.file}
+                            src={demo.media(message.id)}
+                            voice={message.voice}
+                            text={message.text}
+                          />
+                        ) : message.viewOnce ? (
+                          <span className="flex items-center gap-2">
+                            <EyeOff size={18} className="shrink-0" aria-hidden />
                             <span>
-                              <Formatted
-                                text={message.text.slice(message.text.indexOf(' · ') + 3)}
-                                term={term}
-                              />
+                              View once message
+                              <small className="block">Check WhatsApp on your phone</small>
                             </span>
-                          )}
-                      </>
-                    ) : live && message.sticker && message.canViewPhoto ? (
-                      <Sticker chatId={id} messageId={message.id} />
-                    ) : live && message.canViewPhoto ? (
-                      <>
-                        <PhotoButton
-                          preview={message.preview}
-                          online={online}
-                          open={() => openPhoto(message.id)}
-                        />
-                        {message.text !== 'Photo' && (
-                          <span>
-                            <Formatted text={message.text.replace(/^Photo · /, '')} term={term} />
                           </span>
+                        ) : photo ? (
+                          <button
+                            onClick={() => preview(photo)}
+                            aria-label={'Enlarge ' + photo.title}
+                          >
+                            <img
+                              src={photo.src}
+                              width={photo.width}
+                              height={photo.height}
+                              alt={photo.alt}
+                              onError={() => setFailedImage(message.id)}
+                            />
+                          </button>
+                        ) : live && message.file ? (
+                          <>
+                            <button
+                              className="shared-file"
+                              disabled={!online}
+                              onClick={() => openFile(message)}
+                            >
+                              {message.voice ? <Mic size={18} /> : <Paperclip size={18} />}
+                              <span className="min-w-0 truncate">
+                                <Highlight
+                                  text={message.voice ? 'Voice note' : message.file.name}
+                                  term={term}
+                                />
+                              </span>
+                              <small>{Math.ceil(message.file.size / 1024)} KiB</small>
+                            </button>
+                            {message.text.includes(' · ') &&
+                              message.text.slice(message.text.indexOf(' · ') + 3) !==
+                                message.file.name && (
+                                <span>
+                                  <Formatted
+                                    text={message.text.slice(message.text.indexOf(' · ') + 3)}
+                                    term={term}
+                                  />
+                                </span>
+                              )}
+                          </>
+                        ) : live && message.sticker && message.canViewPhoto ? (
+                          <Sticker chatId={id} messageId={message.id} />
+                        ) : live && message.canViewPhoto ? (
+                          <>
+                            <PhotoButton
+                              preview={message.preview}
+                              online={online}
+                              open={() => openPhoto(message.id)}
+                            />
+                            {message.text !== 'Photo' && (
+                              <span>
+                                <Formatted
+                                  text={message.text.replace(/^Photo · /, '')}
+                                  term={term}
+                                />
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="flex items-center gap-2">
+                            <FileImage size={18} />
+                            <Highlight text={message.text} term={term} />
+                            {message.from === 'me' && message.operationId ? '' : ' · Unavailable'}
+                          </span>
+                        )
+                      ) : message.deleted ? (
+                        <em className="text-[var(--quiet)]">{message.text}</em>
+                      ) : (
+                        <MentionText message={message} people={details.people} term={term} />
+                      )}
+                      <time>
+                        {message.edited && <span>Edited</span>}
+                        {time(message.at)}
+                        {live && message.from === 'me' && <DeliveryMark value={message.delivery} />}
+                        {!live && message.from === 'me' && (
+                          <CheckCheck
+                            size={16}
+                            aria-label={demo ? 'Sent in demo' : 'Sent in mock'}
+                          />
                         )}
-                      </>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <FileImage size={18} />
-                        <Highlight text={message.text} term={term} />
-                        {message.from === 'me' && message.operationId ? '' : ' · Unavailable'}
-                      </span>
-                    )
-                  ) : message.deleted ? (
-                    <em className="text-[var(--quiet)]">{message.text}</em>
-                  ) : (
-                    <MentionText message={message} people={details.people} term={term} />
-                  )}
-                  <time>
-                    {message.edited && <span>Edited</span>}
-                    {time(message.at)}
-                    {live && message.from === 'me' && <DeliveryMark value={message.delivery} />}
-                    {!live && message.from === 'me' && (
-                      <CheckCheck size={16} aria-label={demo ? 'Sent in demo' : 'Sent in mock'} />
-                    )}
-                  </time>
-                  {actions && (
-                    <span className="row-actions">
-                      {canReact && message.canReact && (
-                        <button
-                          className="react-button"
-                          aria-label="React to message"
-                          title="React to message"
-                          disabled={!online}
-                          aria-haspopup="dialog"
-                          onClick={(event) => {
-                            anchorActions(event.currentTarget)
-                            chooseTarget(message.id)
-                          }}
-                        >
-                          <SmilePlus size={18} />
-                        </button>
-                      )}
-                      {writable && message.canQuote && (
-                        <button
-                          className="react-button"
-                          title="Reply to message"
-                          aria-label="Reply to message"
-                          onClick={() => {
-                            props.setQuote?.({
-                              id: message.id,
-                              from: message.from,
-                              sender: message.sender,
-                              text: quoteExcerpt(message.text),
-                            })
-                            touch(undefined)
-                            pickEmoji(false)
-                            composer.current?.focus()
-                          }}
-                        >
-                          <Reply size={18} />
-                        </button>
-                      )}
-                      {moreActions && (
-                        <button
-                          className="react-button"
-                          aria-label="More message actions"
-                          title="More message actions"
-                          aria-haspopup="dialog"
-                          disabled={!online}
-                          onClick={(event) => {
-                            anchorActions(event.currentTarget)
-                            touch(undefined)
-                            showActions(message)
-                          }}
-                        >
-                          <Ellipsis size={18} />
-                        </button>
-                      )}
-                    </span>
-                  )}
-                </div>
-                {(live || demo) &&
-                  (message.reaction || message.myReaction || !!message.groupReactions?.length) && (
-                    <div className="reaction">
-                      {group && <GroupReactions message={message} people={details.people} />}
-                      {message.reaction && (
-                        <span role="img" aria-label={chat.name + ' reacted ' + message.reaction}>
-                          {message.reaction}
-                        </span>
-                      )}
-                      {message.myReaction && (
-                        <span
-                          className="own-reaction"
-                          role="img"
-                          aria-label={'You reacted ' + message.myReaction}
-                        >
-                          {message.myReaction} <small>You</small>
+                      </time>
+                      {actions && (
+                        <span className="row-actions">
+                          {canReact && message.canReact && (
+                            <button
+                              className="react-button"
+                              aria-label="React to message"
+                              title="React to message"
+                              disabled={!online}
+                              aria-haspopup="dialog"
+                              onClick={(event) => {
+                                anchorActions(event.currentTarget)
+                                chooseTarget(message.id)
+                              }}
+                            >
+                              <SmilePlus size={18} />
+                            </button>
+                          )}
+                          {writable && message.canQuote && (
+                            <button
+                              className="react-button"
+                              title="Reply to message"
+                              aria-label="Reply to message"
+                              onClick={() => {
+                                props.setQuote?.({
+                                  id: message.id,
+                                  from: message.from,
+                                  sender: message.sender,
+                                  text: quoteExcerpt(message.text),
+                                })
+                                touch(undefined)
+                                pickEmoji(false)
+                                composer.current?.focus()
+                              }}
+                            >
+                              <Reply size={18} />
+                            </button>
+                          )}
+                          {moreActions && (
+                            <button
+                              className="react-button"
+                              aria-label="More message actions"
+                              title="More message actions"
+                              aria-haspopup="dialog"
+                              disabled={!online}
+                              onClick={(event) => {
+                                anchorActions(event.currentTarget)
+                                touch(undefined)
+                                showActions(message)
+                              }}
+                            >
+                              <Ellipsis size={18} />
+                            </button>
+                          )}
                         </span>
                       )}
                     </div>
-                  )}
-              </div>
-            )
-          })}
+                    {(live || demo) &&
+                      (message.reaction ||
+                        message.myReaction ||
+                        !!message.groupReactions?.length) && (
+                        <div className="reaction">
+                          {group && <GroupReactions message={message} people={details.people} />}
+                          {message.reaction && (
+                            <span
+                              role="img"
+                              aria-label={chat.name + ' reacted ' + message.reaction}
+                            >
+                              {message.reaction}
+                            </span>
+                          )}
+                          {message.myReaction && (
+                            <span
+                              className="own-reaction"
+                              role="img"
+                              aria-label={'You reacted ' + message.myReaction}
+                            >
+                              {message.myReaction} <small>You</small>
+                            </span>
+                          )}
+                        </div>
+                      )}
+                  </div>
+                )
+              }}
+            </ConversationRows>
+          )}
           {pending && (
             <div className="row me">
               <div className="bubble">

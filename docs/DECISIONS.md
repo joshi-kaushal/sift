@@ -257,3 +257,7 @@ Extend D29 to a selection of up to five existing destinations. Review the full l
 ## D52 · Local emoji data
 
 Use the pinned English catalog from emoji-picker-element-data in both the browser and the API. Load its separate browser chunk when a picker opens, search in memory and use the system emoji font. This avoids an external service, persistent usage history and a duplicate picker framework. The API accepts only complete catalog entries or removal, excluding standalone modifiers. Older device fonts may lack newer glyphs.
+
+## D53 · Group photos visually
+
+The synced message contract has no album identifier. Present up to four consecutive photos from one sender within 60 seconds of the first as a grid. Require a matching member ID for incoming group photos. Split at the new-message divider, date changes and quoted or restricted media. Keep each bubble, caption, read eligibility and action target independent. Never fetch originals to build the grid.

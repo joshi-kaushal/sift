@@ -9,7 +9,7 @@
 - [x] Load chat and contact results while searching or scrolling. Keep contact queries local.
 - [x] Confirm up to five forward destinations, including groups. Show individual uncertain outcomes and never retry automatically.
 - [x] Pick emoji locally, including skin tones, in replies and reactions.
-- [ ] Group consecutive photos without combining their actions or read status.
+- [x] Group consecutive photos without combining their actions or read status.
 - [ ] Virtualize measured conversation rows while preserving position, search and receipts.
 - [ ] Respect reduced motion and verify keyboard, phone layouts, read boundaries and release checks.
 

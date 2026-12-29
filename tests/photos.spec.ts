@@ -204,3 +204,72 @@ for (const width of [390, 1366]) {
     },
   )
 }
+
+for (const width of [390, 1366])
+  test(
+    'a three-photo grid preserves per-photo actions and on-demand fetching at ' + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 780 })
+      await page.route('http://127.0.0.1:3199/', async (route) => {
+        const response = await route.fetch()
+        await route.fulfill({
+          response,
+          body: (await response.text()).replace('<html ', '<html data-pairing="true" '),
+        })
+      })
+      const chatId = '101@lid'
+      const jpeg = await page.evaluate(() => {
+        const c = document.createElement('canvas')
+        c.width = c.height = 32
+        return c.toDataURL('image/jpeg').split(',')[1]
+      })
+      const messages = Array.from({ length: 3 }, (_, i) => ({
+        id: 'pic' + i,
+        chatId,
+        type: 'attachment',
+        text: i ? 'Photo' : 'Photo · Lake',
+        from: 'them',
+        canViewPhoto: true,
+        canQuote: true,
+        canReact: true,
+        preview: { jpeg, width: 32, height: 32 },
+        at: 1000 + i,
+      }))
+      const requested: string[] = []
+      await page.route('**/api/**', (route) => {
+        const part = new URL(route.request().url()).pathname.split('/').at(-1)!
+        if (part === 'photo') {
+          requested.push(route.request().postDataJSON().messageId)
+          return route.fulfill({ status: 404 })
+        }
+        const data: Record<string, unknown> = {
+          owner: { setup: false, signedIn: true },
+          session: { state: 'connected' },
+          personal: {
+            chats: [
+              { id: chatId, name: 'Taylor', kind: 'personal', avatar: null, last: messages[2] },
+            ],
+            next: null,
+          },
+          history: { messages, next: null, earlierUnavailable: true },
+        }
+        return data[part] ? route.fulfill({ json: data[part] }) : route.abort()
+      })
+      await page.goto('/')
+      await page.getByText('Open personal chats').click()
+      await page.getByText('Taylor', { exact: true }).click()
+      const grid = page.getByRole('group', { name: '3 photos' })
+      await expect(grid).toBeInViewport()
+      await expect(grid.locator('[data-bubble]')).toHaveCount(3)
+      const tiles = grid.getByRole('button', { name: 'View photo' })
+      const boxes = await tiles.evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().width),
+      )
+      expect(boxes[1]).toBeGreaterThan(130)
+      expect(boxes[0]).toBeGreaterThan(boxes[1] * 1.8)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      expect(requested).toHaveLength(0)
+      await tiles.nth(2).click()
+      await expect.poll(() => requested).toEqual(['pic2'])
+    },
+  )
